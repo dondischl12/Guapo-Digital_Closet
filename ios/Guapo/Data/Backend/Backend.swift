@@ -1,0 +1,55 @@
+import Foundation
+import GuapoCore
+
+/// Who is signed in, as far as the app cares.
+nonisolated struct AuthSnapshot: Equatable, Sendable {
+    let userID: UUID?
+    let email: String?
+
+    static let signedOut = AuthSnapshot(userID: nil, email: nil)
+}
+
+/// Sign-in by emailed code or magic link.
+///
+/// Swift note: a `protocol` is an interface (like a Python Protocol/ABC). The
+/// app talks only to these protocols, so Supabase and the in-memory demo
+/// backend are interchangeable, and previews and tests never touch the network.
+@MainActor
+protocol AuthService: AnyObject {
+    /// Emits the current state immediately, then every change.
+    func authStates() -> AsyncStream<AuthSnapshot>
+    func sendCode(to email: String) async throws
+    func verify(email: String, code: String) async throws
+    func handleRedirect(_ url: URL) async throws
+    func signOut() async throws
+}
+
+/// Items and their wear stats, fetched together.
+nonisolated struct ClosetFetch: Sendable {
+    let items: [Item]
+    let stats: [WearStats]
+}
+
+/// Everything the closet needs from a server.
+@MainActor
+protocol ClosetBackend: AnyObject {
+    /// Items (newest first) and wear stats, fetched concurrently.
+    func fetchCloset() async throws -> ClosetFetch
+    func fetchWearStats() async throws -> [WearStats]
+    func insert(_ item: Item, aiTags: ItemTags?) async throws -> Item
+    func update(_ item: Item) async throws -> Item
+    func setStatus(_ status: ItemStatus, for itemID: UUID) async throws
+    /// Deletes the row only; `ClosetStore` removes the photos after it, so a
+    /// failure there can be queued and retried instead of forgotten.
+    func delete(_ item: Item) async throws
+    func logWear(itemIDs: [UUID], on day: CalendarDay) async throws -> WearLogEntry
+
+    func uploadPhotos(original: Data, cutout: Data, for item: Item) async throws
+    func deletePhotos(at paths: [String]) async throws
+    func downloadPhoto(at path: String) async throws -> Data
+
+    func tag(jpeg: Data) async throws -> TagItemResponse
+
+    func fetchFitProfile() async throws -> FitProfile?
+    func saveFitProfile(_ profile: FitProfile) async throws
+}

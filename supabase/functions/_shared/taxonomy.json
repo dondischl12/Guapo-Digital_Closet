@@ -1,0 +1,175 @@
+{
+  "$comment": "Single source of truth for Guapo's closet vocabulary. The tag-item Edge Function builds its zod + JSON schema from this file, the Postgres CHECK constraints in supabase/migrations must match it (enforced by supabase/functions/_shared/taxonomy_test.ts), and GuapoCore's Swift enums are checked against it by TaxonomyContractTests. Change all three together.",
+  "version": 1,
+  "categories": [
+    {
+      "id": "top",
+      "label": "Top",
+      "subcategories": [
+        "t-shirt",
+        "long-sleeve tee",
+        "polo",
+        "shirt",
+        "oxford shirt",
+        "overshirt",
+        "henley",
+        "tank",
+        "sweater",
+        "crewneck",
+        "quarter-zip",
+        "cardigan",
+        "turtleneck",
+        "hoodie",
+        "sweatshirt",
+        "blouse"
+      ]
+    },
+    {
+      "id": "bottom",
+      "label": "Bottom",
+      "subcategories": [
+        "jeans",
+        "chinos",
+        "trousers",
+        "wide-leg trousers",
+        "cargos",
+        "joggers",
+        "sweatpants",
+        "shorts",
+        "skirt"
+      ]
+    },
+    {
+      "id": "outerwear",
+      "label": "Outerwear",
+      "subcategories": [
+        "coat",
+        "overcoat",
+        "trench coat",
+        "puffer",
+        "parka",
+        "bomber",
+        "denim jacket",
+        "leather jacket",
+        "chore jacket",
+        "blazer",
+        "fleece",
+        "rain jacket",
+        "vest"
+      ]
+    },
+    {
+      "id": "shoes",
+      "label": "Shoes",
+      "subcategories": [
+        "sneakers",
+        "running shoes",
+        "loafers",
+        "boots",
+        "chelsea boots",
+        "derbies",
+        "oxfords",
+        "sandals",
+        "slides"
+      ]
+    },
+    {
+      "id": "accessory",
+      "label": "Accessory",
+      "subcategories": [
+        "cap",
+        "beanie",
+        "scarf",
+        "belt",
+        "bag",
+        "sunglasses",
+        "watch",
+        "jewelry",
+        "gloves"
+      ]
+    },
+    {
+      "id": "full_body",
+      "label": "Full look",
+      "subcategories": ["dress", "jumpsuit", "overalls", "suit"]
+    }
+  ],
+  "patterns": [
+    { "id": "solid", "label": "Solid" },
+    { "id": "stripe", "label": "Stripe" },
+    { "id": "plaid", "label": "Plaid" },
+    { "id": "graphic", "label": "Graphic" },
+    { "id": "floral", "label": "Floral" },
+    { "id": "print", "label": "Print" },
+    { "id": "camo", "label": "Camo" },
+    { "id": "colorblock", "label": "Colorblock" },
+    { "id": "textured", "label": "Textured" }
+  ],
+  "fits": [
+    { "id": "slim", "label": "Slim" },
+    { "id": "regular", "label": "Regular" },
+    { "id": "relaxed", "label": "Relaxed" },
+    { "id": "oversized", "label": "Oversized" },
+    { "id": "cropped", "label": "Cropped" }
+  ],
+  "seasons": [
+    { "id": "spring", "label": "Spring" },
+    { "id": "summer", "label": "Summer" },
+    { "id": "fall", "label": "Fall" },
+    { "id": "winter", "label": "Winter" }
+  ],
+  "statuses": [
+    { "id": "available", "label": "Available" },
+    { "id": "laundry", "label": "In the wash" },
+    { "id": "stored", "label": "Stored" }
+  ],
+  "vibes": [
+    { "id": "minimal", "label": "Minimal" },
+    { "id": "classic", "label": "Classic" },
+    { "id": "prep", "label": "Prep" },
+    { "id": "old_money", "label": "Old money" },
+    { "id": "tailored", "label": "Tailored" },
+    { "id": "smart_casual", "label": "Smart casual" },
+    { "id": "streetwear", "label": "Streetwear" },
+    { "id": "workwear", "label": "Workwear" },
+    { "id": "athleisure", "label": "Athleisure" },
+    { "id": "outdoor", "label": "Outdoor" },
+    { "id": "vintage", "label": "Vintage" },
+    { "id": "edgy", "label": "Edgy" },
+    { "id": "grunge", "label": "Grunge" },
+    { "id": "bohemian", "label": "Bohemian" },
+    { "id": "y2k", "label": "Y2K" }
+  ],
+  "colors": [
+    { "id": "black", "label": "Black", "hex": "#1A1A1A", "temperature": "neutral", "neutral": true },
+    { "id": "charcoal", "label": "Charcoal", "hex": "#3B3B3D", "temperature": "cool", "neutral": true },
+    { "id": "grey", "label": "Grey", "hex": "#8C8C8C", "temperature": "cool", "neutral": true },
+    { "id": "light_grey", "label": "Light grey", "hex": "#C9C9C7", "temperature": "cool", "neutral": true },
+    { "id": "white", "label": "White", "hex": "#F7F7F5", "temperature": "neutral", "neutral": true },
+    { "id": "cream", "label": "Cream", "hex": "#EFE6D2", "temperature": "warm", "neutral": true },
+    { "id": "oatmeal", "label": "Oatmeal", "hex": "#D9CCB4", "temperature": "warm", "neutral": true },
+    { "id": "beige", "label": "Beige", "hex": "#D6C3A1", "temperature": "warm", "neutral": true },
+    { "id": "tan", "label": "Tan", "hex": "#C2A178", "temperature": "warm", "neutral": true },
+    { "id": "camel", "label": "Camel", "hex": "#B8864B", "temperature": "warm", "neutral": true },
+    { "id": "brown", "label": "Brown", "hex": "#7A5233", "temperature": "warm", "neutral": true },
+    { "id": "chocolate", "label": "Chocolate", "hex": "#4E3326", "temperature": "warm", "neutral": true },
+    { "id": "khaki", "label": "Khaki", "hex": "#A89F7A", "temperature": "warm", "neutral": true },
+    { "id": "olive", "label": "Olive", "hex": "#6B6B3A", "temperature": "warm", "neutral": true },
+    { "id": "sage", "label": "Sage", "hex": "#A3B09A", "temperature": "cool", "neutral": false },
+    { "id": "forest_green", "label": "Forest green", "hex": "#2F4A36", "temperature": "cool", "neutral": false },
+    { "id": "green", "label": "Green", "hex": "#4E8A4F", "temperature": "cool", "neutral": false },
+    { "id": "navy", "label": "Navy", "hex": "#1F2A44", "temperature": "cool", "neutral": true },
+    { "id": "indigo", "label": "Indigo", "hex": "#33406E", "temperature": "cool", "neutral": true },
+    { "id": "blue", "label": "Blue", "hex": "#3E6DB5", "temperature": "cool", "neutral": false },
+    { "id": "light_blue", "label": "Light blue", "hex": "#A9C4E0", "temperature": "cool", "neutral": false },
+    { "id": "burgundy", "label": "Burgundy", "hex": "#6D2433", "temperature": "warm", "neutral": false },
+    { "id": "red", "label": "Red", "hex": "#B3322E", "temperature": "warm", "neutral": false },
+    { "id": "rust", "label": "Rust", "hex": "#A4512B", "temperature": "warm", "neutral": false },
+    { "id": "orange", "label": "Orange", "hex": "#D9772B", "temperature": "warm", "neutral": false },
+    { "id": "mustard", "label": "Mustard", "hex": "#C99A2E", "temperature": "warm", "neutral": false },
+    { "id": "yellow", "label": "Yellow", "hex": "#E8C94A", "temperature": "warm", "neutral": false },
+    { "id": "pink", "label": "Pink", "hex": "#E3A6B4", "temperature": "warm", "neutral": false },
+    { "id": "purple", "label": "Purple", "hex": "#6B4C8A", "temperature": "cool", "neutral": false },
+    { "id": "lavender", "label": "Lavender", "hex": "#B9A8D6", "temperature": "cool", "neutral": false }
+  ]
+}

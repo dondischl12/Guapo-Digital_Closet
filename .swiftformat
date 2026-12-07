@@ -1,0 +1,18 @@
+# SwiftFormat: run `make format` (or `make lint` to check without changing).
+--swiftversion 6.2
+--exclude ios/Guapo.xcodeproj,**/.build,**/DerivedData
+
+--indent 4
+--max-width 140
+--wrap-arguments before-first
+--wrap-parameters before-first
+--wrap-collections before-first
+--closing-paren balanced
+--trailing-commas collections-only
+--self remove
+--import-grouping alpha,testable-last
+--ranges no-space
+--test-case-name-format preserve
+--header ignore
+--extension-acl on-declarations
+--mark-types if-not-empty

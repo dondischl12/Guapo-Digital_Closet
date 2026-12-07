@@ -1,0 +1,131 @@
+# XcodeGen spec: the single source of truth for the Xcode project.
+# Regenerate with `make project` (or `cd ios && xcodegen`). The generated
+# Guapo.xcodeproj is git-ignored, so merge conflicts in project files can't happen.
+
+name: Guapo
+
+options:
+  bundleIdPrefix: app.guapo
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: false
+  xcodeVersion: "27.2"
+
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    # Swift 6.2 "approachable concurrency": code runs on the main actor unless
+    # marked otherwise; heavy work opts out with `nonisolated` / `@concurrent`.
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: 2.55.0
+  GuapoCore:
+    path: Packages/GuapoCore
+
+targets:
+  Guapo:
+    type: application
+    platform: iOS
+    sources:
+      - path: Guapo
+    dependencies:
+      - package: Supabase
+        product: Supabase
+      - package: GuapoCore
+    settings:
+      base:
+        PRODUCT_NAME: Guapo
+        PRODUCT_BUNDLE_IDENTIFIER: $(GUAPO_BUNDLE_ID)
+        INFOPLIST_FILE: Guapo/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+    info:
+      path: Guapo/Info.plist
+      properties:
+        CFBundleDisplayName: Guapo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIUserInterfaceStyle: Light
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
+        NSCameraUsageDescription: Guapo uses the camera to photograph clothes for your closet.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.guapo.auth
+            CFBundleURLSchemes:
+              - guapo
+        NSAppTransportSecurity:
+          # Lets the Simulator talk to a local `supabase start` over http.
+          NSAllowsLocalNetworking: true
+        GuapoSupabaseURL: $(GUAPO_SUPABASE_URL)
+        GuapoSupabasePublishableKey: $(GUAPO_SUPABASE_PUBLISHABLE_KEY)
+
+  GuapoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: GuapoTests
+    dependencies:
+      - target: Guapo
+      - package: GuapoCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(GUAPO_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+schemes:
+  Guapo:
+    build:
+      targets:
+        Guapo: all
+        GuapoTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - Guapo
+      # GuapoCore's own tests run on the Mac (`make test-core`): they need no
+      # Simulator, and they read supabase/ files from the repository.
+      targets:
+        - name: GuapoTests
+          parallelizable: false
+    profile:
+      config: Release
+    archive:
+      config: Release

@@ -1,0 +1,110 @@
+# Every push and pull request: GuapoCore tests on the Mac, the app tests in the
+# Simulator, the Edge Function checks, and the Row Level Security tests against
+# a real local Postgres. Needs no secrets: nothing here reaches Gemini or your project.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS app
+    # The macos-26 image stops at Xcode 26.x; GitHub ships Xcode 27 on its own
+    # image. Keep the version in step with xcodeVersion in ios/project.yml.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "27.2"
+
+      - name: Install tools
+        run: brew install xcodegen swiftformat swiftlint
+
+      - name: Lint
+        run: |
+          swiftformat --lint . --reporter github-actions-log
+          swiftlint lint --strict --quiet --reporter github-actions-logging
+
+      - name: GuapoCore tests
+        run: make test-core
+
+      - name: Generate project
+        run: make project
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/Guapo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Test
+        run: |
+          set -o pipefail
+          mkdir -p build
+          # The full log goes to a file; the console shows results and errors.
+          # pipefail makes the step's status xcodebuild's, never grep's.
+          xcodebuild test \
+            -project ios/Guapo.xcodeproj \
+            -scheme Guapo \
+            -destination "$(scripts/simulator-destination.sh)" \
+            -derivedDataPath build/DerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath build/TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/xcodebuild.log \
+            | { grep --line-buffered -E "^(✔ Suite|✘|error:|.*recorded an issue|\*\* TEST)" || true; }
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            build/TestResults.xcresult
+            build/xcodebuild.log
+          retention-days: 7
+
+  functions:
+    name: Edge Functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Format, lint, type check, test
+        run: deno task ci
+
+  database:
+    name: Database (RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start Postgres and apply the migrations
+        run: supabase db start
+      - name: pgTAP tests
+        run: supabase test db

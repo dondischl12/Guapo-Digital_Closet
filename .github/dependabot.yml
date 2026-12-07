@@ -1,0 +1,11 @@
+# Keeps the CI actions current. Swift packages are pinned by Package.resolved
+# and updated by hand (Dependabot can't read an XcodeGen project).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

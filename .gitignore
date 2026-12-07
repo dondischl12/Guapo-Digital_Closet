@@ -1,0 +1,35 @@
+# --- Secrets: never commit ---------------------------------------------------
+ios/Config/Secrets.xcconfig
+supabase/functions/.env
+supabase/.env
+*.p8
+*.mobileprovision
+
+# --- Xcode / XcodeGen --------------------------------------------------------
+# The project is generated from ios/project.yml (run `make project`), except
+# its Package.resolved: that pins every Swift package version, so it is kept.
+ios/Guapo.xcodeproj/*
+!ios/Guapo.xcodeproj/project.xcworkspace/
+ios/Guapo.xcodeproj/project.xcworkspace/*
+!ios/Guapo.xcodeproj/project.xcworkspace/xcshareddata/
+ios/Guapo.xcodeproj/project.xcworkspace/xcshareddata/*
+!ios/Guapo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+ios/Guapo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+!ios/Guapo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+ios/*.xcworkspace/
+DerivedData/
+build/
+*.xcresult
+xcuserdata/
+*.xcuserstate
+.swiftpm/
+.build/
+Package.resolved.lock
+
+# --- Tooling -----------------------------------------------------------------
+.DS_Store
+*.swp
+.vscode/
+.idea/
+node_modules/
+coverage/

@@ -1,0 +1,168 @@
+import Foundation
+import GuapoCore
+import Observation
+import OSLog
+import UIKit
+
+/// Photo → on-device lift → AI tags → your edits → saved piece.
+@Observable
+final class AddItemModel {
+    enum Stage: Equatable {
+        case choosing
+        case lifting
+        case review
+        case saving
+    }
+
+    enum Tagging: Equatable {
+        case running
+        case done
+        case failed(String)
+    }
+
+    private(set) var stage: Stage = .choosing
+    private(set) var tagging: Tagging = .running
+    private(set) var subject: LiftedSubject?
+    private(set) var problem: String?
+    var draft = ItemDraft()
+    /// Validation messages appear only after the first save attempt.
+    private(set) var triedToSave = false
+
+    /// Chosen up front so the photos' storage paths exist before the row does.
+    let itemID = UUID()
+
+    @ObservationIgnored private let backend: any ClosetBackend
+    @ObservationIgnored private let closet: ClosetStore
+    @ObservationIgnored private let images: ImageStore
+    @ObservationIgnored private let ownerID: UUID
+    @ObservationIgnored private var aiTags: ItemTags?
+    @ObservationIgnored private var work: Task<Void, Never>?
+
+    init(backend: any ClosetBackend, closet: ClosetStore, images: ImageStore, ownerID: UUID) {
+        self.backend = backend
+        self.closet = closet
+        self.images = images
+        self.ownerID = ownerID
+    }
+
+    // MARK: Intents
+
+    /// Photo bytes already in hand.
+    func process(_ imageData: Data) {
+        importPhoto { imageData }
+    }
+
+    /// A camera capture, encoded off the main thread while lifting shows.
+    func process(_ image: UIImage) {
+        importPhoto { await CaptureEncoding.jpeg(image) }
+    }
+
+    /// A library pick. The lifting state shows at once, because loading can
+    /// take seconds when the photo has to come down from iCloud first.
+    func importPhoto(_ load: @escaping () async throws -> Data?) {
+        work?.cancel()
+        problem = nil
+        stage = .lifting
+        work = Task {
+            do {
+                guard let imageData = try await load() else { throw SubjectLiftError.unreadableImage }
+                try Task.checkCancellation()
+                let lifted = try await SubjectLifter.lift(imageData)
+                try Task.checkCancellation()
+                subject = lifted
+                stage = .review
+                await tag(lifted)
+            } catch is CancellationError {
+                return
+            } catch {
+                stage = .choosing
+                problem = UserFacingError.from(error, while: "read that photo").message
+            }
+        }
+    }
+
+    func retryTagging() {
+        guard let subject else { return }
+        work?.cancel()
+        work = Task { await tag(subject) }
+    }
+
+    /// Skips the AI and fills in the form by hand.
+    func tagManually() {
+        work?.cancel()
+        tagging = .done
+    }
+
+    func startOver() {
+        work?.cancel()
+        subject = nil
+        aiTags = nil
+        draft = ItemDraft()
+        tagging = .running
+        problem = nil
+        triedToSave = false
+        stage = .choosing
+    }
+
+    /// - Returns: The saved item, or nil if validation or the upload failed.
+    func save() async -> Item? {
+        triedToSave = true
+        guard let subject, draft.isValid, stage == .review else { return nil }
+        stage = .saving
+        problem = nil
+        let item = draft.makeItem(id: itemID, owner: ownerID)
+        images.store(subject.cutoutPNG, preview: subject.preview, for: item.cutoutPath)
+        do {
+            let saved = try await closet.add(
+                item,
+                aiTags: aiTags,
+                original: subject.originalJPEG,
+                cutout: subject.cutoutPNG
+            )
+            Log.capture.info("Saved new piece in category \(saved.category.rawValue, privacy: .public)")
+            return saved
+        } catch {
+            images.forget([item.cutoutPath])
+            stage = .review
+            problem = UserFacingError.from(error, while: "save this piece").message
+            return nil
+        }
+    }
+
+    func cancel() {
+        work?.cancel()
+    }
+
+    // MARK: Private
+
+    private func tag(_ subject: LiftedSubject) async {
+        tagging = .running
+        do {
+            let response = try await backend.tag(jpeg: subject.taggingJPEG)
+            guard !Task.isCancelled else { return }
+            aiTags = response.tags
+            // Vision saw one object: probably a single shoe. Two: a pair. You can change it.
+            draft = ItemDraft(tags: response.tags, singleShoe: subject.instanceCount == 1)
+            tagging = .done
+            Log.capture
+                .info("Tagged by \(response.model, privacy: .public) in \(response.latencyMs) ms after \(response.attempts) attempt(s)")
+        } catch is CancellationError {
+            return
+        } catch {
+            // "Fill in myself" or Start over cancelled this; whatever the
+            // request threw on the way out isn't news to the user.
+            guard !Task.isCancelled else { return }
+            Log.capture.notice("Tagging failed: \(String(describing: error), privacy: .public)")
+            tagging = .failed(UserFacingError.from(error, while: "tag this piece").message)
+        }
+    }
+}
+
+/// JPEG for a camera capture (orientation kept in EXIF). A 48 MP photo takes
+/// long enough to encode that it must not run on the main thread.
+private nonisolated enum CaptureEncoding {
+    @concurrent
+    static func jpeg(_ image: UIImage) async -> Data? {
+        image.jpegData(compressionQuality: 0.95)
+    }
+}

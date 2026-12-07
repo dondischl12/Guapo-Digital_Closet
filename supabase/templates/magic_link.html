@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>Your Guapo sign-in code</title>
+  </head>
+  <body style="margin:0;padding:0;background:#F6F3EE;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F3EE;">
+      <tr>
+        <td align="center" style="padding:48px 24px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+            style="max-width:440px;background:#FBF9F5;border:1px solid #E2DCD2;border-radius:24px;">
+            <tr>
+              <td style="padding:40px 36px 36px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif;color:#111110;">
+                <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#6E6A63;">
+                  Sign in · Guapo
+                </p>
+                <h1 style="margin:0 0 24px;font-family:'Instrument Serif','New York',Georgia,serif;font-weight:400;font-size:34px;line-height:1.1;">
+                  Ponte <em>guapo.</em>
+                </h1>
+                <p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#6E6A63;">
+                  Type this code into the app:
+                </p>
+                <p style="margin:0 0 28px;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:34px;letter-spacing:0.28em;color:#111110;">
+                  {{ .Token }}
+                </p>
+                <p style="margin:0 0 28px;font-size:15px;line-height:1.5;color:#6E6A63;">
+                  Or, on your iPhone, tap below to open Guapo directly.
+                </p>
+                <a href="{{ .ConfirmationURL }}"
+                  style="display:inline-block;padding:14px 28px;border-radius:999px;background:#111110;color:#FBF9F5;font-size:15px;text-decoration:none;">
+                  Open Guapo
+                </a>
+                <p style="margin:32px 0 0;font-size:12px;line-height:1.5;color:#6E6A63;">
+                  The code expires in an hour. If you didn't ask for it, ignore this email.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

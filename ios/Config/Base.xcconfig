@@ -1,0 +1,16 @@
+// Values shared by Debug and Release. Build settings themselves live in
+// ios/project.yml; this file only holds per-developer variables, with safe
+// defaults, and pulls your private overrides from Secrets.xcconfig.
+//
+// Copy Secrets.example.xcconfig to Secrets.xcconfig and fill it in. Without it
+// the app still builds and runs, in demo mode with a sample closet.
+
+GUAPO_SUPABASE_URL =
+GUAPO_SUPABASE_PUBLISHABLE_KEY =
+
+// A free Apple ID can sign the app for your own iPhone, but the bundle id must
+// be unique to you. Override it in Secrets.xcconfig, e.g. com.yourname.guapo.
+GUAPO_BUNDLE_ID = app.guapo.ios
+DEVELOPMENT_TEAM =
+
+#include? "Secrets.xcconfig"

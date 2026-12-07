@@ -1,0 +1,77 @@
+# SwiftLint: run `make lint`. SwiftFormat owns layout (wrapping, commas,
+# spacing); SwiftLint checks the things a formatter can't.
+included:
+  - ios/Guapo
+  - ios/GuapoTests
+  - ios/Packages/GuapoCore/Sources
+  - ios/Packages/GuapoCore/Tests
+  - scripts
+excluded:
+  - ios/Guapo.xcodeproj
+  - ios/Packages/GuapoCore/.build
+
+disabled_rules:
+  - trailing_comma # SwiftFormat decides
+  - opening_brace # SwiftFormat decides
+  - todo # TODOs are tracked in the README roadmap instead
+  - modifier_order # SwiftFormat decides
+
+opt_in_rules:
+  - array_init
+  - closure_end_indentation
+  - collection_alignment
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - discouraged_optional_boolean
+  - empty_collection_literal
+  - empty_count
+  - empty_string
+  - explicit_init
+  - fatal_error_message
+  - first_where
+  - flatmap_over_map_reduce
+  - identical_operands
+  - last_where
+  - legacy_multiple
+  - literal_expression_end_indentation
+  - multiline_parameters
+  - overridden_super_call
+  - prefer_zero_over_explicit_init
+  - private_swiftui_state
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - static_operator
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - unowned_variable_capture
+  - vertical_parameter_alignment_on_call
+  - yoda_condition
+
+line_length:
+  warning: 140
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+
+identifier_name:
+  excluded:
+    [id, x, y, z, to, at, on, of, a, b, c,  # coordinates, prepositions, comparator pairs, a decoding container
+     xxs, xs, s, m, l, xl, xxl]              # the spacing scale
+
+type_name:
+  max_length: 50
+
+function_body_length:
+  warning: 80
+
+type_body_length:
+  warning: 400
+
+file_length:
+  warning: 600
+
+nesting:
+  type_level: 2
+
+large_tuple:
+  warning: 3
