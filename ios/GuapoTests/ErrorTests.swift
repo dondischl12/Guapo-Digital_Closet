@@ -145,7 +145,7 @@ struct SupabaseErrorTranslationTests {
             message: "The tagger is busy. Try again, or tag it yourself."
         ))
         #expect(translated(FunctionsError.httpError(code: 401, data: Data("Unauthorized".utf8))) == .notSignedIn)
-        #expect(translated(FunctionsError.httpError(code: 500, data: Data())) == .server("tag-item returned 500"))
+        #expect(translated(FunctionsError.httpError(code: 500, data: Data())) == .server("edge function returned 500"))
         #expect(translated(FunctionsError.relayError) == .server("functions relay error"))
     }
 

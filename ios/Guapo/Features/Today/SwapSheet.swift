@@ -1,12 +1,13 @@
 import GuapoCore
 import SwiftUI
 
-/// Swap one piece of Today's look, with the rest held in place.
+/// Swap one piece of the look on screen, with the rest held in place. The
+/// best three come first, ranked by the same rubric the stylist's looks pass
+/// through, each saying what it does better; everything else follows.
 struct SwapSheet: View {
     let slot: OutfitSlot
 
     @Environment(TodayModel.self) private var today
-    @Environment(ClosetStore.self) private var closet
     @Environment(\.dismiss) private var dismiss
     @State private var lean: Lean = .any
 
@@ -20,49 +21,51 @@ struct SwapSheet: View {
 
     var body: some View {
         let current = today.pieces[slot]
-        let options = Self.filter(today.builder.swapOptions(for: slot, in: today.look), lean: lean, relativeTo: current)
+        let ranked = today.swapOptions(for: slot)
+        let best = Array(ranked.prefix(3))
+        let rankedIDs = Set(ranked.map(\.item.id))
+        let others = ranked.dropFirst(best.count).map(\.item)
+            + today.allOptions(for: slot).filter { !rankedIDs.contains($0.id) }
+        let rest = Self.filter(others, lean: lean, relativeTo: current)
 
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
-                HStack(alignment: .top, spacing: Spacing.m) {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Kicker(current == nil ? "Add" : "Swap")
-                        EditorialTitle(lead: current == nil ? "Add " : "Swap the ", emphasis: slot.noun, size: 32)
-                        if let current {
-                            Text("Now: \(current.name)")
-                                .font(Typography.small)
+                header(current: current)
+
+                if ranked.isEmpty, others.isEmpty {
+                    Text("Nothing else in your closet fits this spot right now.")
+                        .font(Typography.body)
+                        .foregroundStyle(Palette.taupe)
+                        .padding(.vertical, Spacing.l)
+                } else if !best.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        Kicker("Best swaps")
+                        ForEach(Array(best.enumerated()), id: \.element.id) { index, option in
+                            bestRow(option, rank: index + 1)
+                        }
+                    }
+                }
+
+                if !others.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        Kicker("Everything else")
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Spacing.xs) {
+                                ForEach(Lean.allCases) { option in
+                                    ChoiceChip(title: option.title, isSelected: lean == option) { lean = option }
+                                }
+                            }
+                        }
+                        .scrollClipDisabled()
+                        if rest.isEmpty {
+                            Text("Nothing \(lean.rawValue) for this spot. Try another lean.")
+                                .font(Typography.body)
                                 .foregroundStyle(Palette.taupe)
-                                .lineLimit(2)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    FlatLayView(pieces: today.pieces, highlightedSlot: slot)
-                        .frame(width: 112)
-                        .accessibilityHidden(true)
-                }
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Spacing.xs) {
-                        ForEach(Lean.allCases) { option in
-                            ChoiceChip(title: option.title, isSelected: lean == option) { lean = option }
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-
-                if options.isEmpty {
-                    Text(
-                        lean == .any
-                            ? "Nothing else in your closet fits this spot right now."
-                            : "Nothing \(lean.rawValue) for this spot. Try another lean."
-                    )
-                    .font(Typography.body)
-                    .foregroundStyle(Palette.taupe)
-                    .padding(.vertical, Spacing.l)
-                } else {
-                    LazyVGrid(columns: columns, spacing: Spacing.s) {
-                        ForEach(options) { item in
-                            option(item)
+                                .padding(.vertical, Spacing.m)
+                        } else {
+                            LazyVGrid(columns: columns, spacing: Spacing.s) {
+                                ForEach(rest) { item in tile(item) }
+                            }
                         }
                     }
                 }
@@ -80,8 +83,66 @@ struct SwapSheet: View {
         .animation(.snappy(duration: 0.25), value: lean)
     }
 
-    private func option(_ item: Item) -> some View {
-        let idle = today.builder.idleDays(item)
+    private func header(current: Item?) -> some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Kicker(current == nil ? "Add" : "Swap")
+                EditorialTitle(lead: current == nil ? "Add " : "Swap the ", emphasis: slot.noun, size: 32)
+                if let current {
+                    Text("Now: \(current.name)")
+                        .font(Typography.small)
+                        .foregroundStyle(Palette.taupe)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+            FlatLayView(pieces: today.pieces, highlightedSlot: slot)
+                .frame(width: 112)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func bestRow(_ option: SwapOption, rank: Int) -> some View {
+        Button {
+            today.swap(slot, to: option.item)
+            dismiss()
+        } label: {
+            HStack(spacing: Spacing.m) {
+                GarmentImage(item: option.item)
+                    .frame(width: 72, height: 72)
+                    .padding(Spacing.xs)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.paper))
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(option.item.name)
+                        .font(Typography.bodyEmphasis)
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !option.highlights.isEmpty {
+                        Text(option.highlights.joined(separator: " · "))
+                            .font(Typography.small)
+                            .foregroundStyle(Palette.taupe)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text("\(rank)")
+                    .font(Typography.numeral)
+                    .foregroundStyle(Palette.outline)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(option.item.name)
+        .accessibilityValue(option.highlights.joined(separator: ", "))
+        .accessibilityHint("Number \(rank) of the best swaps")
+    }
+
+    private func tile(_ item: Item) -> some View {
+        let idle = today.pool.idleDays(item)
         return Button {
             today.swap(slot, to: item)
             dismiss()

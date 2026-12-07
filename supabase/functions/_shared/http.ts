@@ -12,6 +12,8 @@ export type ErrorCode =
   | "model_timeout"
   | "client_closed_request"
   | "image_rejected"
+  | "request_rejected"
+  | "not_an_outfit"
   | "invalid_model_output"
   | "server_misconfigured"
   | "internal";

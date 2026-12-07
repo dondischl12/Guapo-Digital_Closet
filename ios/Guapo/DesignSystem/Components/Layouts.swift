@@ -142,3 +142,12 @@ struct StatBlock: View {
     }
     .background(Palette.ground)
 }
+
+extension View {
+    /// Lets a tab's last control scroll clear of the floating tab bar. Goes on
+    /// the tab's own ScrollView: an inset added outside the tab's
+    /// NavigationStack doesn't reach the scroll view inside it.
+    func clearsTabBar() -> some View {
+        safeAreaPadding(.bottom, Metrics.tabBarClearance)
+    }
+}

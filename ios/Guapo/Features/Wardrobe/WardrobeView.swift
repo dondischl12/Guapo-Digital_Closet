@@ -36,6 +36,7 @@ struct WardrobeView: View {
                 .padding(.bottom, Spacing.l)
             }
             .scrollDismissesKeyboard(.immediately)
+            .clearsTabBar()
             .background(Palette.ground)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .refreshable { await app.refresh() }

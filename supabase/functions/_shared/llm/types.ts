@@ -1,7 +1,7 @@
 /**
- * Provider-neutral interface for "look at this image, answer in JSON".
- * Swapping Gemini for another provider means adding one file that implements
- * VisionModel and one case in ./index.ts. Nothing else changes.
+ * Provider-neutral interface for "read this (and maybe look at this image),
+ * answer in JSON". Swapping Gemini for another provider means adding one file
+ * that implements VisionModel and one case in ./index.ts. Nothing else changes.
  */
 
 export interface ImageInput {
@@ -14,9 +14,16 @@ export interface ImageInput {
 export interface StructuredRequest {
   readonly system: string;
   readonly prompt: string;
-  readonly image: ImageInput;
+  /** Omitted for text-only calls (style's outfits mode). */
+  readonly image?: ImageInput;
   /** JSON Schema the provider should constrain its output to. */
   readonly jsonSchema: Record<string, unknown>;
+  /**
+   * Cap on generated tokens, thinking included. The provider's default suits a
+   * short answer with minimal thinking (tagging); callers that think longer or
+   * answer at length raise it.
+   */
+  readonly maxOutputTokens?: number;
   /**
    * Optional per-call abort signal (the provider adds its own timeout too).
    * Aborting with a "TimeoutError" DOMException (as `AbortSignal.timeout`

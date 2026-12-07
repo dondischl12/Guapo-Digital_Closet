@@ -20,6 +20,7 @@ final class AppModel {
     let closet: ClosetStore
     let fitProfile: FitProfileStore
     let images: ImageStore
+    let weather: WeatherService
     let today: TodayModel
     let toasts = ToastCenter()
 
@@ -35,14 +36,16 @@ final class AppModel {
     /// - Parameters:
     ///   - backend: Overrides the one the configuration names (previews, tests).
     ///   - cacheContainer: Nil runs without the offline cache.
-    ///   - defaults: Where Today remembers its look.
+    ///   - defaults: Where Today remembers its looks and the weather its place.
     ///   - imageDirectory: The on-disk photo cache; nil keeps photos in memory only.
+    ///   - weather: Overrides the forecast source (tests). Demo mode never asks for location.
     init(
         configuration: AppConfiguration,
         backend: (any AuthService & ClosetBackend)? = nil,
         cacheContainer: ModelContainer?,
         defaults: UserDefaults = .standard,
-        imageDirectory: URL? = ImageStore.defaultDirectory()
+        imageDirectory: URL? = ImageStore.defaultDirectory(),
+        weather: WeatherService? = nil
     ) {
         self.configuration = configuration
         let service: any AuthService & ClosetBackend = backend ?? {
@@ -59,7 +62,15 @@ final class AppModel {
         closet = ClosetStore(backend: service, cache: cache)
         fitProfile = FitProfileStore(backend: service, cache: cache)
         images = ImageStore(backend: service, directory: imageDirectory)
-        today = TodayModel(closet: closet, defaults: defaults)
+        let forecast = weather ?? WeatherService(demo: configuration.isDemo, defaults: defaults)
+        self.weather = forecast
+        today = TodayModel(
+            closet: closet,
+            backend: service,
+            profile: fitProfile,
+            weather: forecast,
+            defaults: defaults
+        )
     }
 
     static func live() -> AppModel {
@@ -120,7 +131,8 @@ final class AppModel {
         images.retryFailed()
         async let closetRefresh: Void = closet.refresh()
         async let profileRefresh: Void = fitProfile.refresh()
-        _ = await (closetRefresh, profileRefresh)
+        async let weatherRefresh: Void = weather.refresh()
+        _ = await (closetRefresh, profileRefresh, weatherRefresh)
     }
 
     /// Magic-link redirects (`guapo://auth-callback#…`).
@@ -155,6 +167,7 @@ final class AppModel {
         closet.reset()
         fitProfile.reset()
         today.reset()
+        weather.reset()
         images.removeAll()
         cache?.removeAll()
         isAddingItem = false

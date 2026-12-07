@@ -42,7 +42,8 @@ protocol ClosetBackend: AnyObject {
     /// Deletes the row only; `ClosetStore` removes the photos after it, so a
     /// failure there can be queued and retried instead of forgotten.
     func delete(_ item: Item) async throws
-    func logWear(itemIDs: [UUID], on day: CalendarDay) async throws -> WearLogEntry
+    /// `meta` names the look on its `outfits` row (occasion, name, reason, weather).
+    func logWear(itemIDs: [UUID], on day: CalendarDay, meta: OutfitMeta) async throws -> WearLogEntry
 
     func uploadPhotos(original: Data, cutout: Data, for item: Item) async throws
     func deletePhotos(at paths: [String]) async throws
@@ -52,4 +53,11 @@ protocol ClosetBackend: AnyObject {
 
     func fetchFitProfile() async throws -> FitProfile?
     func saveFitProfile(_ profile: FitProfile) async throws
+
+    /// Outfits from the stylist model, by ref. The caller checks and reranks them.
+    func style(_ request: StyleRequest) async throws -> StyleResponse
+    /// A mirror photo read by the model. The photo is not stored anywhere.
+    func fitCheck(_ request: FitCheckRequest) async throws -> FitCheckResponse
+    /// Keeps the written result of a fit check (never the photo).
+    func saveFitCheck(_ result: FitCheckResult) async throws
 }

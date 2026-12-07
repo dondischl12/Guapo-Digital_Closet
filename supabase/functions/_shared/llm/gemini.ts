@@ -5,6 +5,7 @@
  * Docs: https://ai.google.dev/gemini-api/docs/structured-output
  *       https://ai.google.dev/api/generate-content (FinishReason)
  *       https://ai.google.dev/gemini-api/docs/generate-content/gemini-3 (sampling parameters)
+ *       https://ai.google.dev/gemini-api/docs/thinking (thought tokens count toward maxOutputTokens)
  */
 import {
   ModelError,
@@ -27,6 +28,8 @@ export interface GeminiOptions {
 
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_TIMEOUT_MS = 25_000;
+/** Thinking tokens count against this too (docs: thinking), so callers that think raise it. */
+const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
 
 /**
  * Finish reasons that can come with an empty answer without the model having
@@ -86,7 +89,7 @@ export class GeminiVisionModel implements VisionModel {
     const generationConfig: Record<string, unknown> = {
       responseMimeType: "application/json",
       responseJsonSchema: request.jsonSchema,
-      maxOutputTokens: 1024,
+      maxOutputTokens: request.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
     };
     if (this.#options.thinkingLevel) {
       generationConfig.thinkingConfig = { thinkingLevel: this.#options.thinkingLevel };
@@ -97,10 +100,12 @@ export class GeminiVisionModel implements VisionModel {
       contents: [
         {
           role: "user",
-          parts: [
-            { inlineData: { mimeType: request.image.mimeType, data: request.image.base64 } },
-            { text: request.prompt },
-          ],
+          parts: request.image
+            ? [
+              { inlineData: { mimeType: request.image.mimeType, data: request.image.base64 } },
+              { text: request.prompt },
+            ]
+            : [{ text: request.prompt }],
         },
       ],
       generationConfig,

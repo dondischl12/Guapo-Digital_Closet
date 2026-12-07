@@ -1,0 +1,48 @@
+{
+  "outfits": [
+    {
+      "pieces": {
+        "outerwear": "c2",
+        "top": "c3",
+        "bottom": "c6",
+        "shoes": "c10"
+      },
+      "name": "The charcoal layer",
+      "reason": "The coat handles 6–11° and the rain; the rest keeps it easy."
+    },
+    {
+      "pieces": {
+        "outerwear": "c2",
+        "top": "c4",
+        "bottom": "c7",
+        "shoes": "c9"
+      },
+      "name": "The navy column",
+      "reason": "The coat handles 6–11° and the rain; the rest keeps it easy."
+    },
+    {
+      "pieces": {
+        "outerwear": "c2",
+        "top": "c5",
+        "bottom": "c7",
+        "shoes": "c10",
+        "accessory": "c12"
+      },
+      "name": "The quiet edit",
+      "reason": "The coat handles 6–11° and the rain; the rest keeps it easy."
+    }
+  ],
+  "read_as": {
+    "formality": {
+      "min": 2,
+      "max": 3
+    },
+    "vibe": [
+      "minimal"
+    ]
+  },
+  "missing": [],
+  "model": "scripted-1",
+  "attempts": 1,
+  "latency_ms": 0
+}

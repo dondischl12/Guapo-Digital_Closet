@@ -214,14 +214,14 @@ final class ClosetStore {
 
     /// Logs a worn look. Shows the new counts at once, then reconciles with the
     /// server (which ignores a repeat of the same look on the same day).
-    func logWear(_ itemIDs: [UUID], on day: CalendarDay) async throws {
+    func logWear(_ itemIDs: [UUID], on day: CalendarDay, meta: OutfitMeta = .none) async throws {
         try await change { epoch in
             let previous = stats
             for id in Set(itemIDs) {
                 stats[id] = (stats[id] ?? WearStats(itemID: id, wearCount: 0, lastWornOn: nil)).recordingWear(on: day)
             }
             do {
-                _ = try await backend.logWear(itemIDs: itemIDs, on: day)
+                _ = try await backend.logWear(itemIDs: itemIDs, on: day, meta: meta)
             } catch {
                 if epoch == self.epoch { stats = previous }
                 throw error

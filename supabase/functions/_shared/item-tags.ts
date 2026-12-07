@@ -4,6 +4,7 @@
  * whatever comes back is validated with zod before anyone trusts it.
  */
 import { z } from "zod";
+import { parseModelJson } from "./llm/json.ts";
 import { CATEGORY_IDS, COLOR_IDS, FIT_IDS, PATTERN_IDS, SEASON_IDS, VIBE_IDS } from "./taxonomy.ts";
 
 /** Raw shape requested from the model. Kept free of transforms so it maps 1:1 to JSON Schema. */
@@ -124,14 +125,10 @@ export type TagsParseResult =
 
 /** Parses model text into validated, normalized tags, or explains what was wrong. */
 export function parseTags(text: string): TagsParseResult {
-  let json: unknown;
-  try {
-    json = JSON.parse(stripCodeFence(text));
-  } catch (error) {
-    return { ok: false, reason: `Output was not valid JSON (${(error as Error).message}).` };
-  }
+  const json = parseModelJson(text);
+  if (!json.ok) return json;
 
-  const result = ItemTagsSchema.safeParse(json);
+  const result = ItemTagsSchema.safeParse(json.value);
   if (!result.success) {
     const issues = result.error.issues
       .slice(0, 8)
@@ -140,13 +137,6 @@ export function parseTags(text: string): TagsParseResult {
     return { ok: false, reason: `Output did not match the schema: ${issues}.` };
   }
   return { ok: true, tags: normalizeTags(result.data) };
-}
-
-/** Models occasionally wrap JSON in ```json fences even in JSON mode. */
-function stripCodeFence(text: string): string {
-  const trimmed = text.trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
-  return fenced?.[1] ?? trimmed;
 }
 
 /**

@@ -10,6 +10,7 @@ extension View {
             .environment(model.fitProfile)
             .environment(model.images)
             .environment(model.today)
+            .environment(model.weather)
             .environment(model.toasts)
     }
 }

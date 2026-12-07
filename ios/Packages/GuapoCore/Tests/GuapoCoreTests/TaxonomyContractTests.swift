@@ -23,6 +23,7 @@ struct TaxonomyContractTests {
         let statuses: [Entry]
         let vibes: [Entry]
         let colors: [Entry]
+        let occasions: [Entry]
     }
 
     let taxonomy: Taxonomy
@@ -59,6 +60,10 @@ struct TaxonomyContractTests {
             #expect(color?.temperature.rawValue == entry.temperature, "\(entry.id) temperature")
             #expect(color?.isNeutral == entry.neutral, "\(entry.id) neutral")
         }
+    }
+
+    @Test func occasionsMatch() {
+        #expect(Occasion.allCases.map(\.rawValue) == taxonomy.occasions.map(\.id))
     }
 
     @Test func everyCategoryMapsToItsOwnSlot() {

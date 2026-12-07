@@ -13,6 +13,7 @@ struct FitProfileView: View {
     @State private var newNote = ""
     @State private var isSaving = false
     @State private var isConfirmingSignOut = false
+    @State private var fitCheck: FitCheckModel?
     @FocusState private var isAddingNote: Bool
 
     static let suggestions = [
@@ -48,6 +49,7 @@ struct FitProfileView: View {
                         }
                     }
 
+                    mirrorCheckCard
                     heightSection
                     notesSection
 
@@ -62,7 +64,6 @@ struct FitProfileView: View {
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
 
-                    mirrorCheckCard
                     accountSection
                 }
                 .padding(.horizontal, Spacing.gutter)
@@ -71,6 +72,7 @@ struct FitProfileView: View {
                 .animation(.snappy(duration: 0.25), value: isDirty)
             }
             .scrollDismissesKeyboard(.interactively)
+            .clearsTabBar()
             .background(Palette.ground)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .refreshable { await store.refresh() }
@@ -174,16 +176,23 @@ struct FitProfileView: View {
     private var mirrorCheckCard: some View {
         PaperCard(padding: Spacing.l) {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                HStack(spacing: Spacing.xs) {
-                    AccentDot()
-                    Kicker("Coming in v1")
-                }
                 EditorialTitle(lead: "Mirror ", emphasis: "check", size: 28)
-                Text("Snap a fit pic and get an honest read on proportion, color and fit, measured against these notes.")
+                Text(Copy.mirrorCheckIntro)
                     .font(Typography.body)
                     .foregroundStyle(Palette.taupe)
                     .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    fitCheck = FitCheckModel(app: app)
+                } label: {
+                    Label("Check a fit", systemImage: "camera.viewfinder")
+                }
+                .buttonStyle(.primaryCapsule)
+                .padding(.top, Spacing.xs)
             }
+        }
+        .fullScreenCover(item: $fitCheck) { model in
+            FitCheckFlow(model: model)
+                .appEnvironment(app)
         }
     }
 

@@ -136,9 +136,9 @@ final class SupabaseService: AuthService, ClosetBackend {
         }
     }
 
-    func logWear(itemIDs: [UUID], on day: CalendarDay) async throws -> WearLogEntry {
+    func logWear(itemIDs: [UUID], on day: CalendarDay, meta: OutfitMeta) async throws -> WearLogEntry {
         try await translating {
-            try await client.rpc("log_wear", params: LogWearParams(itemIDs: itemIDs, wornOn: day))
+            try await client.rpc("log_wear", params: LogWearParams(itemIDs: itemIDs, wornOn: day, meta: meta))
                 .single()
                 .execute()
                 .value
@@ -186,6 +186,39 @@ final class SupabaseService: AuthService, ClosetBackend {
                 "tag-item",
                 options: FunctionInvokeOptions(body: TagItemRequest(jpeg: jpeg), timeoutInterval: 45)
             )
+        }
+    }
+
+    // MARK: Stylist
+
+    /// The model's budget is 40 s; this outlasts it so the server's own
+    /// timeout error (with a sentence for people) arrives first.
+    private static let modelTimeout: TimeInterval = 45
+
+    func style(_ request: StyleRequest) async throws -> StyleResponse {
+        try await translating {
+            try await client.functions.invoke(
+                "style",
+                options: FunctionInvokeOptions(body: request, timeoutInterval: Self.modelTimeout)
+            )
+        }
+    }
+
+    func fitCheck(_ request: FitCheckRequest) async throws -> FitCheckResponse {
+        try await translating {
+            try await client.functions.invoke(
+                "fit-check",
+                options: FunctionInvokeOptions(body: request, timeoutInterval: Self.modelTimeout)
+            )
+        }
+    }
+
+    func saveFitCheck(_ result: FitCheckResult) async throws {
+        let owner = try userID
+        try await translating {
+            try await client.from("fit_checks")
+                .insert(FitCheckInsert(ownerID: owner, result: result), returning: .minimal)
+                .execute()
         }
     }
 
@@ -291,7 +324,7 @@ final class SupabaseService: AuthService, ClosetBackend {
             if let body = try? JSONDecoder().decode(EdgeFunctionError.self, from: data) {
                 return .edgeFunction(status: code, code: body.error.code, message: body.error.message)
             }
-            return code == 401 ? .notSignedIn : .server("tag-item returned \(code)")
+            return code == 401 ? .notSignedIn : .server("edge function returned \(code)")
         case .relayError:
             return .server("functions relay error")
         }

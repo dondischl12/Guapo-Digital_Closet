@@ -6,25 +6,12 @@ import GuapoCore
 nonisolated enum Copy {
     /// "six", "eleven", then digits: the mockup writes "waited six weeks".
     static func spelled(_ number: Int) -> String {
-        guard (0...12).contains(number) else { return number.formatted() }
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .spellOut
-        return formatter.string(from: NSNumber(value: number)) ?? number.formatted()
+        LookCopy.spelled(number)
     }
 
     /// "41 days", "six weeks", "three months".
     static func duration(days: Int) -> String {
-        switch days {
-        case ..<1: "today"
-        case 1: "a day"
-        case 2..<14: "\(days) days"
-        case 14..<60:
-            "\(spelled(Int((Double(days) / 7).rounded()))) weeks"
-        case 60..<365:
-            "\(spelled(Int((Double(days) / 30.4).rounded()))) months"
-        default:
-            days < 730 ? "over a year" : "\(spelled(days / 365)) years"
-        }
+        LookCopy.duration(days: days)
     }
 
     /// "1 second", "42 seconds".
@@ -84,32 +71,80 @@ nonisolated enum Copy {
 
     /// Garment nouns are plural more often than not: jeans, loafers, chelsea boots.
     static func isPlural(_ noun: String) -> Bool {
-        guard let last = noun.split(separator: " ").last?.lowercased() else { return false }
-        return last.hasSuffix("s") && !last.hasSuffix("ss")
+        LookCopy.isPlural(noun)
     }
 
     /// Editorial look names in the spirit of "The quiet layer", from color and structure.
     static func lookName(for items: [Item]) -> (lead: String, emphasis: String) {
         guard !items.isEmpty else { return ("Lay it ", "out") }
-        let noun = if items.contains(where: { $0.category == .outerwear }) {
-            "layer"
-        } else if items.contains(where: { $0.category == .fullBody }) {
-            "silhouette"
-        } else {
-            "edit"
+        return titleParts(LookCopy.name(for: items))
+    }
+
+    /// A look's name as the editorial title draws it: the last word in italics.
+    static func titleParts(_ name: String) -> (lead: String, emphasis: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let space = trimmed.lastIndex(of: " ") else { return ("", trimmed) }
+        return (String(trimmed[...space]), String(trimmed[trimmed.index(after: space)...]))
+    }
+
+    // MARK: Stylist
+
+    /// "Read as smart casual to dressy · minimal, classic", from how the model
+    /// understood a dress code or vibe in your words.
+    static func readAs(_ readAs: StyleResponse.ReadAs) -> String? {
+        var parts: [String] = []
+        if let range = readAs.formality?.range {
+            let low = formalityWord(range.lowerBound)
+            let high = formalityWord(range.upperBound)
+            parts.append(low == high ? low : "\(low) to \(high)")
         }
-        let colors = items.compactMap(\.dominantColor)
-        let accents = colors.filter { !$0.isNeutral }
-        let adjective: String = if accents.count == 1, let accent = accents.first {
-            accent.label.lowercased()
-        } else if accents.count > 1 {
-            "bold"
-        } else if Set(colors.map(\.temperature)).subtracting([.neutral]).count <= 1 {
-            colors.allSatisfy { $0.luminance < 0.2 } ? "dark" : "tonal"
-        } else {
-            "quiet"
+        if !readAs.vibes.isEmpty {
+            parts.append(readAs.vibes.prefix(3).map { $0.label.lowercased() }.joined(separator: ", "))
         }
-        return ("The \(adjective) ", noun)
+        return parts.isEmpty ? nil : "Read as " + parts.joined(separator: " · ")
+    }
+
+    static func formalityWord(_ level: Int) -> String {
+        switch level {
+        case ...1: "very casual"
+        case 2: "casual"
+        case 3: "smart casual"
+        case 4: "dressy"
+        default: "formal"
+        }
+    }
+
+    static let inspoIntro = "A look from Pinterest, a friend, the street. "
+        + "The stylist finds the closest outfit you own and names what's missing. The photo isn't kept."
+
+    static let mirrorCheckIntro = "Snap a fit pic and get an honest read on proportion, color and fit, "
+        + "measured against these notes. The photo isn't kept."
+
+    static let stylistMissedNote = "The stylist's picks didn't fit today, so these were put together on your phone."
+
+    /// Why the looks on screen came from the phone instead of the stylist.
+    static func fallbackNote(for error: any Error) -> String {
+        switch error {
+        case BackendError.offline:
+            "You're offline, so these were put together on your phone."
+        case let error as URLError where [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(error.code):
+            "You're offline, so these were put together on your phone."
+        case BackendError.rateLimited:
+            "The stylist needs a breather, so these were put together on your phone."
+        default:
+            "The stylist didn't answer, so these were put together on your phone."
+        }
+    }
+
+    /// When nothing in the closet quite met the day's rules.
+    static func relaxedNote(_ relaxed: Set<CandidatePool.Relaxation>) -> String? {
+        if relaxed.contains(.formality) {
+            return "Nothing in your closet sits at that dress code, so these get as close as they can."
+        }
+        if relaxed.contains(.weather) {
+            return "Your closet is short on pieces for this weather, so these stretch it."
+        }
+        return nil
     }
 }
 

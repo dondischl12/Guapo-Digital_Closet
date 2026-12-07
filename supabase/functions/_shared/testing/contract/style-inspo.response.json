@@ -1,0 +1,24 @@
+{
+  "outfits": [
+    {
+      "pieces": {
+        "outerwear": "c1",
+        "top": "c4",
+        "bottom": "c7",
+        "shoes": "c9"
+      },
+      "name": "The camel layer",
+      "reason": "Your trench and overshirt stand in for the photo's long coat and shirt jacket."
+    }
+  ],
+  "read_as": null,
+  "missing": [
+    {
+      "slot": "accessory",
+      "description": "A charcoal wool scarf"
+    }
+  ],
+  "model": "scripted-1",
+  "attempts": 1,
+  "latency_ms": 0
+}

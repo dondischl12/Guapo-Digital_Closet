@@ -62,6 +62,25 @@ Deno.test("sends image, prompt and JSON schema in Gemini's REST shape", async ()
   });
 });
 
+Deno.test("a text-only request sends just the prompt, with no inlineData part", async () => {
+  const captured: Captured = {};
+  const ok = Response.json({ candidates: [{ content: { parts: [{ text: "{}" }] } }] });
+  const { image: _image, ...textOnly } = REQUEST;
+  await model(stubFetch(ok, captured)).generateStructured(textOnly);
+
+  const body = JSON.parse(String(captured.init?.body));
+  assertEquals(body.contents, [{ role: "user", parts: [{ text: "prompt text" }] }]);
+  assertEquals(body.systemInstruction.parts[0].text, "system text");
+});
+
+Deno.test("caps output at 1024 tokens unless the call asks for more", () => {
+  const gemini = model(stubFetch(new Response()));
+  const config = (request: StructuredRequest) =>
+    gemini.buildBody(request).generationConfig as Record<string, unknown>;
+  assertEquals(config(REQUEST).maxOutputTokens, 1024);
+  assertEquals(config({ ...REQUEST, maxOutputTokens: 8192 }).maxOutputTokens, 8192);
+});
+
 Deno.test("leaves sampling at the model's defaults, as Google asks for Gemini 3.x", () => {
   const config = model(stubFetch(new Response())).buildBody(REQUEST).generationConfig as Record<
     string,
@@ -210,6 +229,42 @@ Deno.test("createVisionModelFromEnv defaults to Gemini and the default model", (
   const env = new Map([["GEMINI_API_KEY", "k"]]);
   const vision = createVisionModelFromEnv({ get: (key: string) => env.get(key) });
   assertEquals(vision.id, `gemini:${DEFAULT_GEMINI_MODEL}`);
+});
+
+Deno.test("styling defaults to the tagging model, thinking a little more", () => {
+  const env = new Map([["GEMINI_API_KEY", "k"], ["GEMINI_THINKING_LEVEL", "minimal"]]);
+  const styling = createVisionModelFromEnv({ get: (key: string) => env.get(key) }, "styling");
+  assertEquals(styling.id, `gemini:${DEFAULT_GEMINI_MODEL}`);
+  assertInstanceOf(styling, GeminiVisionModel);
+  const config = styling.buildBody(REQUEST).generationConfig as Record<string, unknown>;
+  assertEquals(
+    config.thinkingConfig,
+    { thinkingLevel: "low" },
+    "GEMINI_THINKING_LEVEL is tagging's",
+  );
+});
+
+Deno.test("GEMINI_STYLE_MODEL and GEMINI_STYLE_THINKING_LEVEL change styling, not tagging", () => {
+  const env = new Map([
+    ["GEMINI_API_KEY", "k"],
+    ["GEMINI_MODEL", "gemini-base"],
+    ["GEMINI_STYLE_MODEL", "gemini-stronger"],
+    ["GEMINI_STYLE_THINKING_LEVEL", "medium"],
+  ]);
+  const get = (key: string) => env.get(key);
+  const styling = createVisionModelFromEnv({ get }, "styling");
+  const tagging = createVisionModelFromEnv({ get });
+  assertEquals(styling.id, "gemini:gemini-stronger");
+  assertEquals(tagging.id, "gemini:gemini-base");
+  assertInstanceOf(styling, GeminiVisionModel);
+  assertInstanceOf(tagging, GeminiVisionModel);
+  const thinking = (gemini: GeminiVisionModel) =>
+    (gemini.buildBody(REQUEST).generationConfig as Record<string, unknown>).thinkingConfig;
+  assertEquals(thinking(styling), { thinkingLevel: "medium" });
+  assertEquals(thinking(tagging), { thinkingLevel: "minimal" });
+
+  env.delete("GEMINI_STYLE_MODEL");
+  assertEquals(createVisionModelFromEnv({ get }, "styling").id, "gemini:gemini-base");
 });
 
 Deno.test("createVisionModelFromEnv fails loudly without a key or with an unknown provider", () => {

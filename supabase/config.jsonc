@@ -513,6 +513,18 @@
       "verify_jwt": true,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/tag-item/index.ts"
+    },
+    "style": {
+      "enabled": true,
+      "verify_jwt": true,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/style/index.ts"
+    },
+    "fit-check": {
+      "enabled": true,
+      "verify_jwt": true,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/fit-check/index.ts"
     }
   }
 }

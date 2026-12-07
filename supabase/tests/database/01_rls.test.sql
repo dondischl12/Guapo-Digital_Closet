@@ -71,9 +71,12 @@ select is_empty(
   'anon has no privilege on any table or view in public'
 );
 
-select function_privs_are('public', 'log_wear', array['uuid[]', 'date', 'text'], 'authenticated',
+-- log_wear's current signature (v1 migration); 02_v1_stylist covers the rest of it.
+select function_privs_are('public', 'log_wear',
+  array['uuid[]', 'date', 'text', 'text', 'text', 'text', 'jsonb'], 'authenticated',
   array['EXECUTE'], 'authenticated may call log_wear');
-select function_privs_are('public', 'log_wear', array['uuid[]', 'date', 'text'], 'anon',
+select function_privs_are('public', 'log_wear',
+  array['uuid[]', 'date', 'text', 'text', 'text', 'text', 'jsonb'], 'anon',
   array[]::text[], 'anon may not call log_wear');
 
 -- -----------------------------------------------------------------------------

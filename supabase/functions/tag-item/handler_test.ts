@@ -1,61 +1,13 @@
-import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { assertEquals, assertStringIncludes } from "@std/assert";
 import { VALID_TAGS } from "../_shared/testing/fixtures.ts";
-import {
-  ModelError,
-  type StructuredRequest,
-  type StructuredResponse,
-  type VisionModel,
-} from "../_shared/llm/index.ts";
+import { ScriptedModel, StalledModel } from "../_shared/testing/models.ts";
+import { ModelError, type VisionModel } from "../_shared/llm/index.ts";
 import { GeminiVisionModel } from "../_shared/llm/gemini.ts";
 import { silentLogger } from "../_shared/log.ts";
 import { createTagItemHandler, parseAllowedEmails, type TagItemDeps } from "./handler.ts";
 
 const USER = { id: "11111111-1111-4111-8111-111111111111", email: "me@guapo.test" };
 const IMAGE_B64 = "A".repeat(400);
-
-type Step = string | ModelError;
-
-/** A model that replays scripted answers and records every request. */
-class ScriptedModel implements VisionModel {
-  readonly id = "scripted";
-  readonly requests: StructuredRequest[] = [];
-  #steps: Step[];
-  #onCall: () => void;
-
-  /** `onCall` runs during each call: advance a fake clock, abort the client… */
-  constructor(steps: Step[], onCall: () => void = () => {}) {
-    this.#steps = [...steps];
-    this.#onCall = onCall;
-  }
-
-  generateStructured(request: StructuredRequest): Promise<StructuredResponse> {
-    this.requests.push(request);
-    this.#onCall();
-    const step = this.#steps.shift();
-    if (step === undefined) throw new Error("ScriptedModel ran out of steps");
-    if (step instanceof ModelError) return Promise.reject(step);
-    return Promise.resolve({ text: step, model: "scripted-1" });
-  }
-}
-
-/** A model that never answers: it fails only when its call's signal aborts, as a provider would. */
-class StalledModel implements VisionModel {
-  readonly id = "stalled";
-  readonly requests: StructuredRequest[] = [];
-
-  generateStructured(request: StructuredRequest): Promise<StructuredResponse> {
-    this.requests.push(request);
-    const signal = request.signal;
-    assert(signal, "the handler passes every call a signal");
-    return new Promise((_resolve, reject) => {
-      signal.addEventListener("abort", () => {
-        const timedOut = signal.reason instanceof DOMException &&
-          signal.reason.name === "TimeoutError";
-        reject(new ModelError(timedOut ? "timeout" : "cancelled", "aborted"));
-      }, { once: true });
-    });
-  }
-}
 
 function handlerWith(model: VisionModel, overrides: Partial<TagItemDeps> = {}) {
   return createTagItemHandler({

@@ -60,6 +60,15 @@ test-core: ## GuapoCore tests on the Mac (seconds, no Simulator)
 test-functions: ## Edge Function format, lint, type check and tests
 	cd $(FUNCTIONS) && deno task ci
 
+# The app encodes the requests, the functions answer them, the app reads the
+# answers: three steps, in that order, after an intended wire change.
+.PHONY: contract
+contract: ## Re-record the app <-> function wire goldens, then check both sides
+	cd $(IOS)/Packages/GuapoCore && GUAPO_RECORD_CONTRACT=1 swift test --quiet --filter WireContract
+	cd $(FUNCTIONS) && GUAPO_RECORD_CONTRACT=1 deno test --allow-read=.. --allow-env \
+		--allow-write=_shared/testing/contract _shared/contract_test.ts
+	cd $(IOS)/Packages/GuapoCore && swift test --quiet --filter WireContract
+
 .PHONY: test-db
 test-db: ## Row Level Security tests (pgTAP); needs `make db-start`
 	supabase test db
@@ -101,6 +110,17 @@ smoke: ## Tag one photo with real Gemini: make smoke IMAGE=/path/to/photo.jpg
 	@test -n "$(IMAGE)" || { echo "usage: make smoke IMAGE=/path/to/photo.jpg"; exit 64; }
 	@test -f $(FUNCTIONS)/.env || { echo "Copy $(FUNCTIONS)/.env.example to .env and add GEMINI_API_KEY"; exit 1; }
 	cd $(FUNCTIONS) && deno task smoke "$(abspath $(IMAGE))"
+
+.PHONY: smoke-style
+smoke-style: ## Real looks for the sample closet; INSPO=/path/to/photo.jpg matches a photo instead
+	@test -f $(FUNCTIONS)/.env || { echo "Copy $(FUNCTIONS)/.env.example to .env and add GEMINI_API_KEY"; exit 1; }
+	cd $(FUNCTIONS) && deno task smoke:style $(if $(INSPO),--inspo "$(abspath $(INSPO))")
+
+.PHONY: smoke-fit-check
+smoke-fit-check: ## One real mirror check: make smoke-fit-check PHOTO=/path/to/mirror.jpg
+	@test -n "$(PHOTO)" || { echo "usage: make smoke-fit-check PHOTO=/path/to/mirror.jpg"; exit 64; }
+	@test -f $(FUNCTIONS)/.env || { echo "Copy $(FUNCTIONS)/.env.example to .env and add GEMINI_API_KEY"; exit 1; }
+	cd $(FUNCTIONS) && deno task smoke:fit-check "$(abspath $(PHOTO))"
 
 # --- Assets -------------------------------------------------------------------
 

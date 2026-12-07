@@ -12,6 +12,7 @@ final class DemoBackend: AuthService, ClosetBackend {
     private var profile: FitProfile
     private var photos: [String: Data] = [:]
     private var wearLog: [WearLogEntry] = []
+    private(set) var fitChecks: [FitCheckResult] = []
     /// Simulated network latency, so loading states are visible in demo mode.
     private let latency: Duration
     private let authContinuation: AsyncStream<AuthSnapshot>.Continuation
@@ -95,7 +96,7 @@ final class DemoBackend: AuthService, ClosetBackend {
         stats[item.id] = nil
     }
 
-    func logWear(itemIDs: [UUID], on day: CalendarDay) async throws -> WearLogEntry {
+    func logWear(itemIDs: [UUID], on day: CalendarDay, meta _: OutfitMeta) async throws -> WearLogEntry {
         try await pause()
         let ids = Array(Set(itemIDs)).sorted { $0.uuidString < $1.uuidString }
         // Same contract as the SQL function: logging the same look twice in a day is a no-op.
@@ -155,5 +156,97 @@ final class DemoBackend: AuthService, ClosetBackend {
     func saveFitProfile(_ profile: FitProfile) async throws {
         try await pause()
         self.profile = profile
+    }
+
+    // MARK: Stylist
+
+    /// Demo mode has no model: the on-phone stylist answers in the model's
+    /// shape, so the whole Today flow (refs, checks, reranking) runs for real.
+    func style(_ request: StyleRequest) async throws -> StyleResponse {
+        if latency > .zero { try await Task.sleep(for: .seconds(1.6)) }
+        let allowed = Set(request.refs.values)
+        let pool = CandidatePool(
+            items: items.filter { allowed.contains($0.id) },
+            stats: stats,
+            today: .today(),
+            context: request.styleContext,
+            profile: profile
+        )
+        let refs = Dictionary(request.refs.map { ($0.value, $0.key) }, uniquingKeysWith: { first, _ in first })
+        var generator = SeededGenerator(seed: .random(in: .min ... .max))
+        let outfits = LocalStylist(pool: pool).styledLooks(count: request.count, using: &generator).map { styled in
+            var pieces: [String: String] = [:]
+            for slot in styled.look.filledSlots {
+                if let id = styled.look[slot], let ref = refs[id] { pieces[slot.rawValue] = ref }
+            }
+            return StyleResponse.Outfit(pieces: pieces, name: styled.name, reason: styled.reason)
+        }
+        let context = request.styleContext
+        let readAs = context.request.map { _ in
+            StyleResponse.ReadAs(
+                formality: FormalityBounds(context.formality),
+                vibes: Vibe.allCases.filter { context.favoredVibes.contains($0) }
+            )
+        }
+        let missing = request.mode == .inspo
+            ? [StyleResponse.Missing(slot: nil, description: "Demo mode can't read photos: this is your closest look")]
+            : []
+        return StyleResponse(outfits: outfits, readAs: readAs, missing: missing, model: "demo")
+    }
+
+    /// A sample check built from the pieces you named, so the screen can be
+    /// tried without a model. The result says it's a sample.
+    func fitCheck(_ request: FitCheckRequest) async throws -> FitCheckResponse {
+        if latency > .zero { try await Task.sleep(for: .seconds(2)) }
+        let top = request.pieces.first { $0.slot == .top || $0.slot == .fullBody }
+        let bottom = request.pieces.first { $0.slot == .bottom }
+        let shoes = request.pieces.first { $0.slot == .shoes }
+        var points = [
+            FitCheckResponse.Point(
+                x: 0.5,
+                y: 0.3,
+                kind: .works,
+                title: "Shoulders sit clean",
+                detail: "A sample point: a real check reads where seams land on you.",
+                fix: nil,
+                ref: top?.ref
+            ),
+        ]
+        if let bottom {
+            points.append(FitCheckResponse.Point(
+                x: 0.48,
+                y: 0.55,
+                kind: .issue,
+                title: "Watch the hem line",
+                detail: "Where a top ends against the \(bottom.name.lowercased()) decides your proportions.",
+                fix: "Tuck the front to show the waist.",
+                ref: top?.ref
+            ))
+        }
+        // One note to keep, so saving can be tried without a model.
+        let notes = bottom == nil ? [] : [FitCheckResponse.Note(ref: top?.ref, note: "Sits best with a front tuck.")]
+        if let shoes {
+            points.append(FitCheckResponse.Point(
+                x: 0.5,
+                y: 0.92,
+                kind: .works,
+                title: "Shoes anchor it",
+                detail: "The \(shoes.name.lowercased()) set the tone for the rest.",
+                fix: nil,
+                ref: shoes.ref
+            ))
+        }
+        return FitCheckResponse(
+            verdict: bottom == nil ? .works : .adjust,
+            headline: bottom == nil ? "Sample check: this one works" : "Sample check: close, with one small fix",
+            points: points,
+            fitNotes: notes,
+            model: "demo"
+        )
+    }
+
+    func saveFitCheck(_ result: FitCheckResult) async throws {
+        try await pause()
+        fitChecks.append(result)
     }
 }

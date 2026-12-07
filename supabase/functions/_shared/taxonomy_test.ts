@@ -1,16 +1,17 @@
 /**
  * Contract tests: taxonomy.json is internally sound, and the database CHECK
  * constraints accept exactly the same values. If you add a category, fit,
- * pattern, season, status, color or vibe, this fails until the migration
- * matches it. (Subcategories are only suggestions, so the database doesn't
- * constrain them.)
+ * pattern, season, status, color, vibe or occasion, this fails until the
+ * migrations match it. (Subcategories are only suggestions, so the database
+ * doesn't constrain them.)
  */
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertThrows } from "@std/assert";
 import {
   CATEGORY_IDS,
   COLOR_IDS,
   COLORS,
   FIT_IDS,
+  OCCASION_IDS,
   PATTERN_IDS,
   SEASON_IDS,
   STATUS_IDS,
@@ -85,6 +86,32 @@ function checkValues(sql: string, table: string, column: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Values in the `check (<column> in (...))` of the constraint a migration
+ * last added by this name, failing if a later migration dropped it again.
+ * The occasion checks are added by ALTER TABLE (v1 replaced outfits' length
+ * check), so they can't be read from CREATE TABLE like items' checks.
+ */
+function addedCheckValues(sql: string, constraint: string, column: string): string[] {
+  const text = sql.replace(/--[^\n]*/g, "");
+  const touches = [
+    ...text.matchAll(
+      new RegExp(`\\b(add|drop)\\s+constraint\\s+(?:if\\s+exists\\s+)?${constraint}\\b`, "gi"),
+    ),
+  ];
+  const last = touches.at(-1);
+  assert(last, `no migration adds ${constraint}`);
+  assertEquals(last[1]!.toLowerCase(), "add", `${constraint} is dropped after it was last added`);
+  const rest = text.slice(last.index! + last[0].length);
+  const list = new RegExp(`^\\s*check\\s*\\(\\s*${column}\\s+in\\s*\\(([^)]*)\\)`, "i")
+    .exec(rest);
+  assert(list, `${constraint} is not a "check (${column} in (...))"`);
+  return list[1]!
+    .split(",")
+    .map((value) => value.trim().replace(/^'|'$/g, ""))
+    .filter(Boolean);
+}
+
 function assertUnique(values: readonly string[], label: string): void {
   assertEquals(new Set(values).size, values.length, `${label} has duplicate ids`);
 }
@@ -99,6 +126,7 @@ Deno.test("taxonomy ids are unique, snake_case and non-empty", () => {
       statuses: STATUS_IDS,
       vibes: VIBE_IDS,
       colors: COLORS.map((color) => color.id),
+      occasions: OCCASION_IDS,
     })
   ) {
     assert(values.length > 0, `${label} is empty`);
@@ -129,6 +157,39 @@ Deno.test("database CHECK constraints match the taxonomy", async () => {
   assertEquals(checkValues(sql, "items", "status"), [...STATUS_IDS], "items.status");
   assertEquals(checkValues(sql, "items", "colors"), [...COLOR_IDS], "items.colors");
   assertEquals(checkValues(sql, "items", "vibe"), [...VIBE_IDS], "items.vibe");
+});
+
+Deno.test("the occasion CHECKs on outfits and fit_checks match the taxonomy", async () => {
+  const sql = await allMigrationsSql();
+  assertEquals(
+    addedCheckValues(sql, "outfits_occasion_check", "occasion"),
+    [...OCCASION_IDS],
+    "outfits.occasion",
+  );
+  assertEquals(
+    addedCheckValues(sql, "fit_checks_occasion_check", "occasion"),
+    [...OCCASION_IDS],
+    "fit_checks.occasion",
+  );
+});
+
+Deno.test("addedCheckValues reads the last definition, and notices a later drop", () => {
+  const sql = `
+    alter table public.outfits add constraint outfits_occasion_check check (occasion in ('a'));
+    -- add constraint outfits_occasion_check check (occasion in ('commented'))
+    alter table public.outfits drop constraint outfits_occasion_check;
+    alter table public.outfits
+      add constraint outfits_occasion_check check (
+        occasion in ('b', 'c')
+      );`;
+  assertEquals(addedCheckValues(sql, "outfits_occasion_check", "occasion"), ["b", "c"]);
+  assertThrows(() =>
+    addedCheckValues(
+      `${sql}\nalter table public.outfits drop constraint outfits_occasion_check;`,
+      "outfits_occasion_check",
+      "occasion",
+    )
+  );
 });
 
 Deno.test("no migration changes a taxonomy CHECK outside CREATE TABLE, where it's read", async () => {

@@ -3,7 +3,9 @@
 <!--
   Privacy manifest: what Guapo collects and why, in Apple's vocabulary.
   Nothing is used for tracking or advertising, and nothing is shared beyond
-  the owner's own Supabase project (and Gemini, for tagging a photo).
+  the owner's own Supabase project (and Gemini, through it, for tagging,
+  styling and mirror checks). Open-Meteo gets a location rounded to about a
+  kilometre, with no identity attached, to fetch the forecast.
 -->
 <plist version="1.0">
 <dict>
@@ -39,6 +41,19 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
+		<!-- Approximate location, rounded, for the weather forecast. Not linked to you. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCoarseLocation</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
 		<!-- Tags, fit notes, height and wear history. -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
@@ -55,7 +70,7 @@
 	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- UserDefaults holds today's look and the demo-mode switch; app-only. -->
+		<!-- UserDefaults holds today's looks, the weather place and the demo-mode switch; app-only. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>

@@ -1,7 +1,9 @@
 # Guapo: notes for AI assistants
 
-Personal closet/stylist iOS app. SwiftUI + Supabase + one Gemini-backed Edge
-Function. Single user, $0 to run. Read README.md and docs/ARCHITECTURE.md first.
+Personal closet/stylist iOS app. SwiftUI + Supabase + three Gemini-backed Edge
+Functions (`tag-item`, `style`, `fit-check`). Single user, $0 to run. Read
+README.md and docs/ARCHITECTURE.md first; docs/STYLIST_API.md is the contract
+for `style` and `fit-check`.
 
 ## Commands
 
@@ -10,6 +12,9 @@ Function. Single user, $0 to run. Read README.md and docs/ARCHITECTURE.md first.
 - `make test-core` (seconds, Mac), `make test-ios` (Simulator), `make test-functions`, `make lint`.
 - `make test-db` needs `make db-start` (Docker). Stop it after: the dev Mac has 8 GB of RAM.
 - `make format` before finishing; CI runs `swiftformat --lint` and `swiftlint --strict`.
+- `make contract` after an intended change to a `style`/`fit-check` request or
+  response: it re-records the golden JSON on both sides, in order. Review the
+  diff in `supabase/functions/_shared/testing/contract` before keeping it.
 
 ## Rules
 
@@ -26,14 +31,20 @@ Function. Single user, $0 to run. Read README.md and docs/ARCHITECTURE.md first.
   `UserFacingError.from(error, while: "verb phrase")`.
 - **Copy:** plain, a little warm, never cute. User-facing strings that are
   generated live in `Support/Copy.swift`.
-- **Taxonomy:** categories, colors, vibes etc. are defined in
+- **Taxonomy:** categories, colors, vibes, occasions etc. are defined in
   `supabase/functions/_shared/taxonomy.json`. Change it there, in the GuapoCore
-  enums, and in the `items` check constraints of the migration together (every
-  list except subcategories, which are only suggestions); the contract tests
-  catch drift.
+  enums, and in the migrations' check constraints together (`items` for every
+  list except subcategories, which are only suggestions; `outfits.occasion` and
+  `fit_checks.occasion` for occasions); the contract tests catch drift.
 - **Database privileges:** hosted Supabase grants nothing on new tables. A new
   table or view needs RLS policies *and* matching GRANTs to `authenticated` in
   the same migration, plus pgTAP checks; without them the app gets 42501.
+- **Model calls:** a new model-backed function goes through
+  `createModelHandler` (`_shared/model-handler.ts`): guards, allowlist,
+  deadline, retries and logs come with it. The model sees refs (`c1`…), never
+  UUIDs, and the server drops any ref it didn't send.
+- **Photos for a model** go through `ModelPhoto` (≤1600 px, re-encoded, no
+  EXIF/GPS) and are never stored.
 - **Commits:** only when the owner asks.
 
 ## Gotchas
@@ -50,6 +61,11 @@ Function. Single user, $0 to run. Read README.md and docs/ARCHITECTURE.md first.
 - Store writes go through `ClosetStore.change { … }`: it bumps the counters
   that stop an overlapping refresh from undoing the write, and hands over the
   epoch to check before applying a result (sign-out bumps it).
+- The tab bar floats over content. A tab's ScrollView needs `.clearsTabBar()`
+  so its last control can scroll clear of it; an inset outside the tab's
+  NavigationStack doesn't reach the scroll view.
+- A sheet's content closure re-runs on every parent redraw. A model the sheet
+  owns goes in `@State` via `init(model:)`, or it's rebuilt mid-flow.
 - Check new screens at the largest accessibility text size
   (`xcrun simctl ui <device> content_size accessibility-extra-extra-extra-large`).
   Rows of fixed chrome cap with `.dynamicTypeSize(...)`; grids and stat rows

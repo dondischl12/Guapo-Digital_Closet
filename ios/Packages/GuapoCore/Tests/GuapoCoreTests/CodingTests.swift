@@ -143,10 +143,41 @@ struct CodingTests {
 
     @Test func logWearParamsMatchTheRPCSignature() throws {
         let id = try #require(UUID(uuidString: "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA"))
-        let body = try json(LogWearParams(itemIDs: [id], wornOn: testToday, occasion: nil))
+        let body = try json(LogWearParams(itemIDs: [id], wornOn: testToday))
         #expect(body["p_item_ids"] as? [String] == ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"])
         #expect(body["p_worn_on"] as? String == "2026-12-07")
         #expect(body["p_occasion"] is NSNull)
+        #expect(body["p_source"] == nil, "a plain wear keeps the 'manual' default")
+        #expect(body["p_name"] == nil && body["p_reason"] == nil && body["p_weather"] == nil)
+    }
+
+    @Test func logWearCarriesAStyledLooksDetails() throws {
+        let brief = WeatherBrief(lowC: 6, highC: 11, wet: true, windy: false, wetFrom: nil, summary: "6–11° · rain")
+        let meta = OutfitMeta(
+            occasion: .goingOut,
+            name: "Night shift",
+            reason: String(repeating: "r", count: 500),
+            generated: true,
+            weather: WeatherWire(brief)
+        )
+        let body = try json(LogWearParams(itemIDs: [UUID()], wornOn: testToday, meta: meta))
+        #expect(body["p_occasion"] as? String == "going_out")
+        #expect(body["p_name"] as? String == "Night shift")
+        #expect((body["p_reason"] as? String)?.count == 400)
+        #expect(body["p_source"] as? String == "generated")
+        let weather = try #require(body["p_weather"] as? [String: Any])
+        #expect(weather["summary"] as? String == "6–11° · rain")
+        #expect(weather["wet"] as? Bool == true)
+    }
+
+    @Test func looksEncodeBySlotName() throws {
+        let top = UUID()
+        let dress = UUID()
+        let look = Look([.top: top, .fullBody: dress])
+        let data = try JSONEncoder().encode(look)
+        let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: String])
+        #expect(body == ["full_body": dress.uuidString], "full body replaces the top")
+        #expect(try JSONDecoder().decode(Look.self, from: data) == look)
     }
 
     @Test func fitProfileUpsertDropsBlankNotes() throws {

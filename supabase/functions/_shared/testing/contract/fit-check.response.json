@@ -1,0 +1,33 @@
+{
+  "verdict": "adjust",
+  "headline": "Close: the trousers are the one thing off",
+  "points": [
+    {
+      "x": 0.5,
+      "y": 0.18,
+      "kind": "works",
+      "title": "Coat shoulders",
+      "detail": "The shoulder seam sits right at your shoulder.",
+      "fix": null,
+      "ref": "c1"
+    },
+    {
+      "x": 0.48,
+      "y": 0.82,
+      "kind": "issue",
+      "title": "Trouser break",
+      "detail": "The hem pools on the boot and shortens your leg.",
+      "fix": "Take the hem up about 2 cm.",
+      "ref": "c3"
+    }
+  ],
+  "fit_notes": [
+    {
+      "ref": "c3",
+      "note": "Runs long; hem for boots"
+    }
+  ],
+  "model": "scripted-1",
+  "attempts": 1,
+  "latency_ms": 0
+}

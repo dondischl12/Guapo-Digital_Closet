@@ -56,8 +56,9 @@ nonisolated enum Metrics {
     static let minTapTarget: CGFloat = 44
     static let primaryButtonHeight: CGFloat = 56
     static let accentDot: CGFloat = 6
-    /// Room left under scroll content for the floating tab bar.
-    static let tabBarClearance: CGFloat = 104
+    /// Room under a tab's scroll content, above the home indicator, for the
+    /// floating tab bar: its height plus a little air.
+    static let tabBarClearance: CGFloat = 84
 }
 
 nonisolated extension Color {

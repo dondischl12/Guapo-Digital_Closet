@@ -5,6 +5,8 @@ import SwiftUI
 struct ItemDetailView: View {
     let itemID: UUID
 
+    @Environment(AppModel.self) private var app
+    @Environment(TodayModel.self) private var todayModel
     @Environment(ClosetStore.self) private var closet
     @Environment(ImageStore.self) private var images
     @Environment(ToastCenter.self) private var toasts
@@ -67,6 +69,18 @@ struct ItemDetailView: View {
                     .foregroundStyle(Palette.taupe)
                 }
 
+                if item.isAvailable {
+                    Button {
+                        todayModel.pin(item)
+                        dismiss()
+                        app.selectedTab = .today
+                    } label: {
+                        Label("Build a look around this", systemImage: "sparkles")
+                    }
+                    .buttonStyle(.primaryCapsule)
+                    .accessibilityHint("Styles today's looks around this piece")
+                }
+
                 statusPicker(item)
                 fitNotesSection(item)
                 facts(item)
@@ -87,6 +101,7 @@ struct ItemDetailView: View {
             .padding(.vertical, Spacing.m)
         }
         .scrollDismissesKeyboard(.interactively)
+        .clearsTabBar()
         .sheet(isPresented: $isEditing) {
             EditItemSheet(item: item)
         }

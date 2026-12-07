@@ -13,7 +13,9 @@
     "fmt": "deno fmt",
     "fmt:check": "deno fmt --check",
     "ci": "deno fmt --check && deno lint && deno check **/*.ts && deno test --allow-read=.. --allow-env",
-    "smoke": "deno run --allow-read --allow-env --allow-net=generativelanguage.googleapis.com --env-file=.env tag-item/smoke.ts"
+    "smoke": "deno run --allow-read --allow-env --allow-net=generativelanguage.googleapis.com --env-file=.env tag-item/smoke.ts",
+    "smoke:style": "deno run --allow-read --allow-env --allow-net=generativelanguage.googleapis.com --env-file=.env style/smoke.ts",
+    "smoke:fit-check": "deno run --allow-read --allow-env --allow-net=generativelanguage.googleapis.com --env-file=.env fit-check/smoke.ts"
   },
   "fmt": {
     "lineWidth": 100,

@@ -1,0 +1,97 @@
+{
+  "image" : {
+    "data" : "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3",
+    "mime_type" : "image/jpeg"
+  },
+  "occasion" : "date",
+  "pieces" : [
+    {
+      "colors" : [
+        "charcoal"
+      ],
+      "fabric" : "wool blend",
+      "fit" : "relaxed",
+      "fit_notes" : null,
+      "formality" : 4,
+      "idle_days" : 41,
+      "name" : "Long charcoal coat",
+      "pattern" : "solid",
+      "ref" : "c1",
+      "slot" : "outerwear",
+      "subcategory" : "overcoat",
+      "vibe" : [
+        "minimal",
+        "tailored"
+      ],
+      "warmth" : 5
+    },
+    {
+      "colors" : [
+        "oatmeal"
+      ],
+      "fabric" : "wool blend",
+      "fit" : "relaxed",
+      "fit_notes" : null,
+      "formality" : 2,
+      "idle_days" : 90,
+      "name" : "Oatmeal crewneck",
+      "pattern" : "textured",
+      "ref" : "c2",
+      "slot" : "top",
+      "subcategory" : "crewneck",
+      "vibe" : [
+        "minimal",
+        "classic"
+      ],
+      "warmth" : 4
+    },
+    {
+      "colors" : [
+        "grey"
+      ],
+      "fabric" : "wool",
+      "fit" : "relaxed",
+      "fit_notes" : null,
+      "formality" : 4,
+      "idle_days" : 3,
+      "name" : "Grey wide-leg trousers",
+      "pattern" : "solid",
+      "ref" : "c3",
+      "slot" : "bottom",
+      "subcategory" : "wide-leg trousers",
+      "vibe" : [
+        "tailored",
+        "minimal"
+      ],
+      "warmth" : 3
+    },
+    {
+      "colors" : [
+        "brown"
+      ],
+      "fabric" : "suede",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 3,
+      "idle_days" : 19,
+      "name" : "Suede boots",
+      "pattern" : "solid",
+      "ref" : "c4",
+      "slot" : "shoes",
+      "subcategory" : "chelsea boots",
+      "vibe" : [
+        "classic",
+        "workwear"
+      ],
+      "warmth" : 3
+    }
+  ],
+  "profile" : {
+    "height_cm" : 183,
+    "notes" : [
+      "Long torso",
+      "Prefer relaxed tops",
+      "Size down in knitwear"
+    ]
+  }
+}

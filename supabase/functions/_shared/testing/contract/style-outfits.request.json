@@ -1,0 +1,273 @@
+{
+  "candidates" : [
+    {
+      "colors" : [
+        "camel"
+      ],
+      "fabric" : "wool gabardine",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 4,
+      "idle_days" : 45,
+      "name" : "Camel wool trench",
+      "pattern" : "solid",
+      "ref" : "c1",
+      "slot" : "outerwear",
+      "subcategory" : "trench coat",
+      "vibe" : [
+        "old_money",
+        "classic"
+      ],
+      "warmth" : 4
+    },
+    {
+      "colors" : [
+        "charcoal"
+      ],
+      "fabric" : "wool blend",
+      "fit" : "relaxed",
+      "fit_notes" : null,
+      "formality" : 4,
+      "idle_days" : 41,
+      "name" : "Long charcoal coat",
+      "pattern" : "solid",
+      "ref" : "c2",
+      "slot" : "outerwear",
+      "subcategory" : "overcoat",
+      "vibe" : [
+        "minimal",
+        "tailored"
+      ],
+      "warmth" : 5
+    },
+    {
+      "colors" : [
+        "oatmeal"
+      ],
+      "fabric" : "wool blend",
+      "fit" : "relaxed",
+      "fit_notes" : null,
+      "formality" : 2,
+      "idle_days" : 90,
+      "name" : "Oatmeal crewneck",
+      "pattern" : "textured",
+      "ref" : "c3",
+      "slot" : "top",
+      "subcategory" : "crewneck",
+      "vibe" : [
+        "minimal",
+        "classic"
+      ],
+      "warmth" : 4
+    },
+    {
+      "colors" : [
+        "navy"
+      ],
+      "fabric" : "cotton twill",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 3,
+      "idle_days" : 33,
+      "name" : "Navy overshirt",
+      "pattern" : "solid",
+      "ref" : "c4",
+      "slot" : "top",
+      "subcategory" : "overshirt",
+      "vibe" : [
+        "workwear",
+        "smart_casual"
+      ],
+      "warmth" : 3
+    },
+    {
+      "colors" : [
+        "chocolate"
+      ],
+      "fabric" : "merino wool",
+      "fit" : "regular",
+      "fit_notes" : "Hem sits high on me; best with high-rise bottoms.",
+      "formality" : 3,
+      "idle_days" : 6,
+      "name" : "Brown quarter-zip",
+      "pattern" : "solid",
+      "ref" : "c5",
+      "slot" : "top",
+      "subcategory" : "quarter-zip",
+      "vibe" : [
+        "old_money",
+        "classic"
+      ],
+      "warmth" : 4
+    },
+    {
+      "colors" : [
+        "olive"
+      ],
+      "fabric" : "cotton ripstop",
+      "fit" : "relaxed",
+      "fit_notes" : null,
+      "formality" : 2,
+      "idle_days" : 58,
+      "name" : "Olive cargos",
+      "pattern" : "solid",
+      "ref" : "c6",
+      "slot" : "bottom",
+      "subcategory" : "cargos",
+      "vibe" : [
+        "streetwear",
+        "outdoor"
+      ],
+      "warmth" : 3
+    },
+    {
+      "colors" : [
+        "grey"
+      ],
+      "fabric" : "wool",
+      "fit" : "relaxed",
+      "fit_notes" : null,
+      "formality" : 4,
+      "idle_days" : 3,
+      "name" : "Grey wide-leg trousers",
+      "pattern" : "solid",
+      "ref" : "c7",
+      "slot" : "bottom",
+      "subcategory" : "wide-leg trousers",
+      "vibe" : [
+        "tailored",
+        "minimal"
+      ],
+      "warmth" : 3
+    },
+    {
+      "colors" : [
+        "indigo"
+      ],
+      "fabric" : "denim",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 2,
+      "idle_days" : 2,
+      "name" : "Indigo straight jeans",
+      "pattern" : "solid",
+      "ref" : "c8",
+      "slot" : "bottom",
+      "subcategory" : "jeans",
+      "vibe" : [
+        "classic",
+        "workwear"
+      ],
+      "warmth" : 3
+    },
+    {
+      "colors" : [
+        "black"
+      ],
+      "fabric" : "leather",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 4,
+      "idle_days" : 72,
+      "name" : "Black penny loafers",
+      "pattern" : "solid",
+      "ref" : "c9",
+      "slot" : "shoes",
+      "subcategory" : "loafers",
+      "vibe" : [
+        "prep",
+        "old_money"
+      ],
+      "warmth" : 2
+    },
+    {
+      "colors" : [
+        "brown"
+      ],
+      "fabric" : "suede",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 3,
+      "idle_days" : 19,
+      "name" : "Suede boots",
+      "pattern" : "solid",
+      "ref" : "c10",
+      "slot" : "shoes",
+      "subcategory" : "chelsea boots",
+      "vibe" : [
+        "classic",
+        "workwear"
+      ],
+      "warmth" : 3
+    },
+    {
+      "colors" : [
+        "white"
+      ],
+      "fabric" : "leather",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 2,
+      "idle_days" : 1,
+      "name" : "White sneakers",
+      "pattern" : "solid",
+      "ref" : "c11",
+      "slot" : "shoes",
+      "subcategory" : "sneakers",
+      "vibe" : [
+        "minimal",
+        "streetwear"
+      ],
+      "warmth" : 2
+    },
+    {
+      "colors" : [
+        "grey"
+      ],
+      "fabric" : "wool",
+      "fit" : "regular",
+      "fit_notes" : null,
+      "formality" : 1,
+      "idle_days" : 12,
+      "name" : "Grey ribbed beanie",
+      "pattern" : "textured",
+      "ref" : "c12",
+      "slot" : "accessory",
+      "subcategory" : "beanie",
+      "vibe" : [
+        "streetwear",
+        "outdoor"
+      ],
+      "warmth" : 4
+    }
+  ],
+  "context" : {
+    "comfort" : false,
+    "formality" : {
+      "max" : 4,
+      "min" : 2
+    },
+    "occasion" : "date",
+    "pinned" : "c2",
+    "rediscover" : true,
+    "request" : "nothing too dressy, a bit minimal",
+    "weather" : {
+      "high_c" : 11,
+      "low_c" : 6,
+      "summary" : "6–11°",
+      "wet" : true,
+      "windy" : false
+    }
+  },
+  "count" : 3,
+  "image" : null,
+  "mode" : "outfits",
+  "profile" : {
+    "height_cm" : 183,
+    "notes" : [
+      "Long torso",
+      "Prefer relaxed tops",
+      "Size down in knitwear"
+    ]
+  }
+}

@@ -82,7 +82,10 @@ targets:
         UIAppFonts:
           - InstrumentSerif-Regular.ttf
           - InstrumentSerif-Italic.ttf
-        NSCameraUsageDescription: Guapo uses the camera to photograph clothes for your closet.
+        NSCameraUsageDescription: Guapo uses the camera to photograph clothes for your closet and for mirror checks.
+        NSLocationWhenInUseUsageDescription: Guapo uses your approximate location to dress you for today's weather.
+        # Approximate by default: a forecast needs a city, not a street.
+        NSLocationDefaultAccuracyReduced: true
         CFBundleURLTypes:
           - CFBundleURLName: app.guapo.auth
             CFBundleURLSchemes:

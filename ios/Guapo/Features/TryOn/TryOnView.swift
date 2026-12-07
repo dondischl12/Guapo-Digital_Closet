@@ -48,6 +48,7 @@ struct TryOnView: View {
                 .padding(.top, Spacing.s)
                 .padding(.bottom, Spacing.l)
             }
+            .clearsTabBar()
             .background(Palette.ground)
             .toolbarVisibility(.hidden, for: .navigationBar)
         }

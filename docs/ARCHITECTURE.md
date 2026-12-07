@@ -1,7 +1,7 @@
 # Architecture
 
-Guapo is small on purpose: one iOS app, one Postgres database, one Edge
-Function. This page explains how the pieces connect and why they're shaped the
+Guapo is small on purpose: one iOS app, one Postgres database, three Edge
+Functions that each make one kind of model call. This page explains how the pieces connect and why they're shaped the
 way they are.
 
 ## The layers
@@ -11,7 +11,7 @@ Features (SwiftUI views + per-screen models)
    │  read stores from the environment, call intents
    ▼
 Stores (@Observable, main actor)          AppModel: composition root
-   ClosetStore · FitProfileStore · ImageStore · TodayModel · ToastCenter
+   ClosetStore · FitProfileStore · ImageStore · WeatherService · TodayModel · ToastCenter
    │  talk only to protocols
    ▼
 AuthService / ClosetBackend protocols
@@ -21,6 +21,8 @@ AuthService / ClosetBackend protocols
 GuapoCore (Swift package, Foundation only)
    Item, ItemDraft, ItemTags, WearStats, Look, LookBuilder, Freshness,
    ClosetQuery, FlatLayLayout, CalendarDay, SampleCloset
+   Styling/: Occasion, Weather, OpenMeteo, StyleContext, CandidatePool,
+   OutfitRubric, LocalStylist, StyleWire, FitCheck, LookCopy
 ```
 
 **GuapoCore** holds every decision that isn't UI or I/O: how a look is
@@ -88,12 +90,62 @@ PhotosPicker / camera
 
 Images are re-encoded from pixels at each step, which strips EXIF (including GPS).
 
+### Styling a day
+
+```
+TodayModel: occasion · dress code or vibe · Rediscover · comfort · a pinned piece
+  + WeatherService: today's forecast (Open-Meteo; approximate location or a city you pick)
+  → CandidatePool (GuapoCore): the hard filters. Clean pieces only, nothing your
+      fit notes rule out, warm enough for the forecast, inside the occasion's
+      formality range. Each survivor gets a short ref: c1, c2…
+  → style Edge Function → Gemini, answering in a JSON Schema built from this
+      request's refs → each outfit checked against the rules and dropped on its own
+  → StyleRequest.looks(from:): refs back to items, rechecked, scored with
+      OutfitRubric and reranked (the model's own order breaks near-ties)
+  → nothing usable, or the call failed: LocalStylist builds the looks itself
+```
+
+The split is deliberate. The phone owns the closet and every rule that can be
+checked mechanically (is it clean, is it warm enough, does it fit the
+occasion); the model does the creative part, combining pieces and saying why.
+Because the model only sees refs, an invented or misspelled piece can't reach
+the screen: the function drops refs it didn't send, and the phone maps refs to
+its own items. The rubric runs on both kinds of looks, so Today ranks the
+model's looks and its own the same way.
+
+Swaps never call the model. `LocalStylist.swapOptions` holds the rest of the
+look in place, scores every piece that fits the slot, and the sheet shows the
+top three with the reason each ranks where it does. The weather nudge works the
+same way: when the forecast turns colder or wetter after the looks were built,
+`LocalStylist.layer(for:)` names the layer to add.
+
+An inspo match is the same `style` call in `inspo` mode, with the photo
+attached: one outfit, the closest you own, plus what's missing.
+
+### The mirror check
+
+```
+camera / library → ModelPhoto: upright, ≤1600 px, re-encoded from pixels (no EXIF, no GPS)
+  + what you're wearing (refs, defaulting to today's look) · occasion · fit profile
+  → fit-check Edge Function → Gemini → verdict, headline, points at [y, x] in 0–1000,
+      notes worth keeping
+  → FitCheckRequest.result(from:): points to 0–1 and numbered, refs to items
+  → numbered pins on the photo; "Save" adds a note to the piece's fit notes or
+      your fit profile
+  → saved to fit_checks without the photo
+```
+
+The photo exists in memory for the length of the check. Neither the app nor
+the function writes it anywhere, and `fit_checks.photo_path` stays null.
+
 ### Wearing a look
 
 `log_wear` is a Postgres function: it records the look and its items in one
 transaction and ignores a repeat of the same look on the same day, even when
-two arrive at once. Wear counts
-come from the `item_wear_stats` view, so they're derived, never stored twice.
+two arrive at once. It also keeps the look's occasion, name, reason, whether
+it was generated or put together by hand, and the weather it was built for, so
+a worn look can be read back later. Wear counts come from the `item_wear_stats` view, so they're
+derived, never stored twice.
 
 ## Security model
 
@@ -104,8 +156,13 @@ come from the `item_wear_stats` view, so they're derived, never stored twice.
 | A user sees only their own photos | Storage policies: first path segment must equal `auth.uid()` |
 | A row can't reference someone else's files | Check constraints on every storage path (`items`, `fit_profile`, `outfits`, `fit_checks`) |
 | A look can't include someone else's items | `assert_items_owned()` trigger on `outfits` and `wear_log` |
-| Only the owner spends the Gemini quota | `tag-item` requires a user JWT, then checks `ALLOWED_EMAILS` (empty refuses everyone) |
+| Only the owner spends the Gemini quota | All three functions require a user JWT, then check `ALLOWED_EMAILS` (empty refuses everyone) |
 | The Gemini key never reaches a device | It exists only in Edge Function secrets |
+| The stylist can't add a piece you don't own | Refs only: the response schema lists this request's refs, the function drops any other, the phone maps refs to its own items |
+| A look only records real occasions | Check constraints on `outfits.occasion` and `fit_checks.occasion`, tested against `taxonomy.json` |
+| A mirror or inspo photo isn't kept | Held in memory for one call; the functions don't write to the database or storage |
+| Photos don't carry location | Every photo is re-encoded from pixels before it leaves the phone (`ModelPhotoTests`) |
+| Weather doesn't track you | Reduced-accuracy location, rounded to 0.01° (about 1 km) before it reaches Open-Meteo |
 
 The pgTAP suite (`supabase/tests/database`) signs in as two users and proves
 each row of this table from the outside.
@@ -126,19 +183,36 @@ annotations. Pure value types and helpers are marked `nonisolated`, and
 expensive work (Vision, image encoding, disk I/O) is `@concurrent`, so it runs
 off the main actor and the UI never stalls.
 
-## The Edge Function
+## The Edge Functions
 
-`tag-item` is a thin shell over a tested core:
+`tag-item`, `style` and `fit-check` share one shell,
+`_shared/model-handler.ts` (`createModelHandler`): request guards (size, MIME
+type), the allowlist, one 40 s deadline for every model call (the app waits
+45 s), at most one corrective retry for unusable output plus one for an outage,
+structured logs, and error bodies (`{"error": {"code", "message"}}`). Each
+function supplies only its request schema, what to ask the model, and how to
+read the answer (`answer.ts`), so every branch is unit-tested without a network.
 
-- `handler.ts`: request validation (size, MIME type), the allowlist, retries
-  inside one 40 s deadline (the app waits 45 s), structured logs, and error
-  bodies (`{"error": {"code", "message"}}`).
 - `_shared/llm/`: a `VisionModel` interface with one implementation (Gemini).
   Switching providers is one new class and the `LLM_PROVIDER` secret.
-- `_shared/item-tags.ts`: the zod schema for a model answer. Gemini's response
+  `GEMINI_STYLE_MODEL` lets the stylist use a different model from tagging.
+- `_shared/item-tags.ts`: the zod schema for a tagging answer. Gemini's response
   schema is derived from the same taxonomy (`taxonomy.json`), which the Swift
-  side also tests against (`TaxonomyContractTests`), so the app, the function
-  and the database agree on every category, color and vibe.
+  side also tests against (`TaxonomyContractTests`), so the app, the functions
+  and the database agree on every category, color, vibe and occasion.
+- `_shared/stylist-prompt.ts`: the stylist's voice and rules, which
+  `style/prompt.ts` and `fit-check/prompt.ts` build on.
+
+### The wire contract
+
+[STYLIST_API.md](STYLIST_API.md) is the contract for `style` and `fit-check`,
+and golden files keep both sides to it. GuapoCore's `WireContractTests` encode
+three fixed requests into `supabase/functions/_shared/testing/contract`;
+`contract_test.ts` runs each through the real handler with a scripted model and
+compares the response to its golden; `WireContractTests` then decodes those
+responses and checks what the app makes of them. A field renamed on one side
+fails CI on the other. `make contract` re-records all six after an intended
+change.
 
 ## Why these choices
 
@@ -151,3 +225,7 @@ off the main actor and the UI never stalls.
   browsing possible.
 - **Gemini free tier behind an Edge Function:** $0, and the key stays on the
   server. The provider seam keeps the choice reversible.
+- **Filtering and ranking on the phone:** the closet is already there, the
+  rules are deterministic and tested in GuapoCore, and the prompt stays small.
+  It also means Today, swaps and the weather nudge all work offline.
+- **Open-Meteo for weather:** free, no key, no account, and nothing to proxy.

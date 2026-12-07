@@ -60,3 +60,21 @@ public struct Look: Hashable, Sendable {
         Look(pieces.filter { available.contains($0.value) })
     }
 }
+
+/// Stored as `{ "top": "<uuid>", … }`, keyed by slot id, so a saved look reads
+/// the same in UserDefaults and in logs.
+extension Look: Codable {
+    public init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode([String: UUID].self)
+        var pieces: [OutfitSlot: UUID] = [:]
+        for (key, id) in raw {
+            if let slot = OutfitSlot(rawValue: key) { pieces[slot] = id }
+        }
+        self.init(pieces)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(Dictionary(uniqueKeysWithValues: pieces.map { ($0.key.rawValue, $0.value) }))
+    }
+}

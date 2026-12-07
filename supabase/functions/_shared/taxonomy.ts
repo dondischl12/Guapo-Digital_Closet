@@ -21,6 +21,8 @@ export const SEASON_IDS: NonEmpty<string> = ids(taxonomy.seasons, "seasons");
 export const STATUS_IDS: NonEmpty<string> = ids(taxonomy.statuses, "statuses");
 export const VIBE_IDS: NonEmpty<string> = ids(taxonomy.vibes, "vibes");
 export const COLOR_IDS: NonEmpty<string> = ids(taxonomy.colors, "colors");
+/** What you're dressing for: style's context and the occasion CHECKs on outfits and fit_checks. */
+export const OCCASION_IDS: NonEmpty<string> = ids(taxonomy.occasions, "occasions");
 
 /** Suggested subcategories per category, used to steer the tagger. */
 export const SUBCATEGORIES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
@@ -38,5 +40,8 @@ export interface ColorEntry {
 export const COLORS: readonly ColorEntry[] = taxonomy.colors as readonly ColorEntry[];
 
 export const VIBES: readonly { readonly id: string; readonly label: string }[] = taxonomy.vibes;
+
+export const OCCASIONS: readonly { readonly id: string; readonly label: string }[] =
+  taxonomy.occasions;
 
 export const RAW_TAXONOMY: typeof taxonomy = taxonomy;

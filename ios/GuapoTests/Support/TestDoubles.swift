@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import GuapoCore
 import UIKit
@@ -11,6 +12,7 @@ final class ScriptedBackend: ClosetBackend {
     enum Operation: Hashable {
         case fetchCloset, fetchWearStats, insert, update, setStatus, delete, logWear
         case uploadPhotos, deletePhotos, downloadPhoto, tag, fetchFitProfile, saveFitProfile
+        case style, fitCheck, saveFitCheck
     }
 
     let demo: DemoBackend
@@ -28,6 +30,14 @@ final class ScriptedBackend: ClosetBackend {
     private(set) var calls: [Operation] = []
     private(set) var deletedPhotoPaths: [String] = []
     private(set) var savedProfiles: [FitProfile] = []
+    private(set) var styleRequests: [StyleRequest] = []
+    private(set) var loggedMeta: [OutfitMeta] = []
+    private(set) var fitCheckRequests: [FitCheckRequest] = []
+    private(set) var savedFitChecks: [FitCheckResult] = []
+    /// Answers `style` instead of the demo backend's on-phone stylist.
+    var styleAnswer: ((StyleRequest) -> StyleResponse)?
+    /// Answers `fitCheck` instead of the demo backend's sample.
+    var fitCheckAnswer: ((FitCheckRequest) -> FitCheckResponse)?
 
     init(snapshot: SampleCloset.Snapshot = SampleCloset.snapshot()) {
         demo = DemoBackend(snapshot: snapshot, latency: .zero)
@@ -79,10 +89,11 @@ final class ScriptedBackend: ClosetBackend {
         try await demo.delete(item)
     }
 
-    func logWear(itemIDs: [UUID], on day: CalendarDay) async throws -> WearLogEntry {
+    func logWear(itemIDs: [UUID], on day: CalendarDay, meta: OutfitMeta) async throws -> WearLogEntry {
         try perform(.logWear)
+        loggedMeta.append(meta)
         try await answer(.logWear)
-        return try await demo.logWear(itemIDs: itemIDs, on: day)
+        return try await demo.logWear(itemIDs: itemIDs, on: day, meta: meta)
     }
 
     func uploadPhotos(original: Data, cutout: Data, for item: Item) async throws {
@@ -118,6 +129,74 @@ final class ScriptedBackend: ClosetBackend {
         savedProfiles.append(profile)
         try await answer(.saveFitProfile)
         try await demo.saveFitProfile(profile)
+    }
+
+    func style(_ request: StyleRequest) async throws -> StyleResponse {
+        try perform(.style)
+        styleRequests.append(request)
+        try await answer(.style)
+        if let styleAnswer { return styleAnswer(request) }
+        return try await demo.style(request)
+    }
+
+    func fitCheck(_ request: FitCheckRequest) async throws -> FitCheckResponse {
+        try perform(.fitCheck)
+        fitCheckRequests.append(request)
+        try await answer(.fitCheck)
+        if let fitCheckAnswer { return fitCheckAnswer(request) }
+        return try await demo.fitCheck(request)
+    }
+
+    func saveFitCheck(_ result: FitCheckResult) async throws {
+        try perform(.saveFitCheck)
+        savedFitChecks.append(result)
+        try await answer(.saveFitCheck)
+        try await demo.saveFitCheck(result)
+    }
+}
+
+/// Open-Meteo answers on demand: today's hours at a set feels-like range.
+final nonisolated class StubWeatherFetcher: WeatherFetching, @unchecked Sendable {
+    private let lock = NSLock()
+    private var low = 18.0
+    private var high = 22.0
+    private var rain = 0
+    private(set) var requests: [URL] = []
+
+    func set(low: Double, high: Double, rain: Int = 0) {
+        lock.withLock {
+            self.low = low
+            self.high = high
+            self.rain = rain
+        }
+    }
+
+    func data(from url: URL) async throws -> Data {
+        let (low, high, rain) = lock.withLock {
+            requests.append(url)
+            return (self.low, self.high, self.rain)
+        }
+        let start = CalendarDay.today().startDate()
+        let hours = Array(0..<24)
+        let body: [String: Any] = ["hourly": [
+            "time": hours.map { start.addingTimeInterval(Double($0) * 3600).timeIntervalSince1970 },
+            "temperature_2m": hours.map { _ in high },
+            "apparent_temperature": hours.map { $0 < 12 ? low : high },
+            "precipitation_probability": hours.map { _ in rain },
+            "weather_code": hours.map { _ in rain >= 50 ? 61 : 3 },
+            "wind_speed_10m": hours.map { _ in 10.0 },
+        ]]
+        return try JSONSerialization.data(withJSONObject: body)
+    }
+}
+
+/// Always somewhere in Boston.
+struct StubLocator: Locating {
+    var error: (any Error)?
+
+    func approximateLocation() async throws -> CLLocationCoordinate2D {
+        if let error { throw error }
+        return CLLocationCoordinate2D(latitude: 42.3601, longitude: -71.0589)
     }
 }
 

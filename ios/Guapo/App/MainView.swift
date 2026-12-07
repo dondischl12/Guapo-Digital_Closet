@@ -9,19 +9,14 @@ import UIKit
 struct MainView: View {
     @Environment(AppModel.self) private var model
 
-    /// Room for the floating bar under scrolling content.
-    private static let barClearance: CGFloat = 84
-
     var body: some View {
         @Bindable var model = model
         ZStack(alignment: .bottom) {
             ZStack {
                 ForEach(AppTab.allCases) { tab in
                     let isSelected = model.selectedTab == tab
+                    // Each tab's ScrollView makes room for the bar itself (`clearsTabBar`).
                     content(for: tab)
-                        .safeAreaInset(edge: .bottom, spacing: 0) {
-                            Color.clear.frame(height: Self.barClearance)
-                        }
                         .opacity(isSelected ? 1 : 0)
                         .allowsHitTesting(isSelected)
                         .accessibilityHidden(!isSelected)

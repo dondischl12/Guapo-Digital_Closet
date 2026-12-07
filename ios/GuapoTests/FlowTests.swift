@@ -128,7 +128,7 @@ struct AppModelTests {
     private func signedInAndLoaded() async throws {
         app.start()
         try #require(await eventually {
-            app.account != nil && !app.closet.items.isEmpty && !app.today.look.isEmpty
+            app.account != nil && !app.closet.items.isEmpty && !app.today.looks.isEmpty
                 && app.fitProfile.phase == .loaded
         })
     }
@@ -155,11 +155,11 @@ struct AppModelTests {
         #expect(await eventually { app.session == .signedOut })
         #expect(app.closet.items.isEmpty)
         #expect(app.fitProfile.profile == .empty)
-        #expect(app.today.look.isEmpty)
+        #expect(app.today.looks.isEmpty)
         #expect(app.selectedTab == .today)
         #expect(!app.isAddingItem)
         #expect(ClosetCache(container: container).value(ClosetSnapshot.self, for: ClosetCache.Key.closet(testUserID)) == nil)
-        #expect(scratch.defaults.data(forKey: "guapo.today.\(testUserID.lowercasedString)") == nil)
+        #expect(scratch.defaults.data(forKey: "guapo.today.v1.\(testUserID.lowercasedString)") == nil)
     }
 
     @Test func signingBackInReloads() async throws {
@@ -168,7 +168,7 @@ struct AppModelTests {
         #expect(await eventually { app.session == .signedOut })
 
         try await backend.verify(email: "me@example.com", code: "123456")
-        #expect(await eventually { app.account != nil && !app.closet.items.isEmpty && !app.today.look.isEmpty })
+        #expect(await eventually { app.account != nil && !app.closet.items.isEmpty && !app.today.looks.isEmpty })
     }
 
     @Test func foreignLinksAreIgnored() async throws {

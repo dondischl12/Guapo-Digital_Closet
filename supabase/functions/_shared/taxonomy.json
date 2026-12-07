@@ -1,5 +1,5 @@
 {
-  "$comment": "Single source of truth for Guapo's closet vocabulary. The tag-item Edge Function builds its zod + JSON schema from this file, the Postgres CHECK constraints in supabase/migrations must match it (enforced by supabase/functions/_shared/taxonomy_test.ts), and GuapoCore's Swift enums are checked against it by TaxonomyContractTests. Change all three together.",
+  "$comment": "Single source of truth for Guapo's closet vocabulary. The Edge Functions build their zod + JSON schemas from this file, the Postgres CHECK constraints in supabase/migrations must match it (enforced by supabase/functions/_shared/taxonomy_test.ts), and GuapoCore's Swift enums are checked against it by TaxonomyContractTests. Change all three together.",
   "version": 1,
   "categories": [
     {
@@ -139,6 +139,16 @@
     { "id": "grunge", "label": "Grunge" },
     { "id": "bohemian", "label": "Bohemian" },
     { "id": "y2k", "label": "Y2K" }
+  ],
+  "occasions": [
+    { "id": "everyday", "label": "Everyday" },
+    { "id": "class", "label": "Class" },
+    { "id": "work", "label": "Work" },
+    { "id": "date", "label": "Date" },
+    { "id": "interview", "label": "Interview" },
+    { "id": "going_out", "label": "Going out" },
+    { "id": "gym", "label": "Gym" },
+    { "id": "family_dinner", "label": "Family dinner" }
   ],
   "colors": [
     { "id": "black", "label": "Black", "hex": "#1A1A1A", "temperature": "neutral", "neutral": true },

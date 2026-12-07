@@ -74,29 +74,65 @@ public struct WearLogEntry: Codable, Hashable, Sendable {
     }
 }
 
+/// What a styled look carries onto the `outfits` row when you wear it.
+public struct OutfitMeta: Hashable, Sendable {
+    public var occasion: Occasion?
+    public var name: String?
+    public var reason: String?
+    /// True for a look the stylist (or the on-phone stylist) built.
+    public var generated: Bool
+    public var weather: WeatherWire?
+
+    public init(
+        occasion: Occasion? = nil,
+        name: String? = nil,
+        reason: String? = nil,
+        generated: Bool = false,
+        weather: WeatherWire? = nil
+    ) {
+        self.occasion = occasion
+        self.name = name
+        self.reason = reason
+        self.generated = generated
+        self.weather = weather
+    }
+
+    public static let none = OutfitMeta()
+}
+
 /// Parameters for the `log_wear` RPC.
 public struct LogWearParams: Encodable, Sendable {
     public let itemIDs: [UUID]
     public let wornOn: CalendarDay
-    public let occasion: String?
+    public let meta: OutfitMeta
 
-    public init(itemIDs: [UUID], wornOn: CalendarDay, occasion: String? = nil) {
+    public init(itemIDs: [UUID], wornOn: CalendarDay, meta: OutfitMeta = .none) {
         self.itemIDs = itemIDs
         self.wornOn = wornOn
-        self.occasion = occasion
+        self.meta = meta
     }
 
     enum CodingKeys: String, CodingKey {
         case itemIDs = "p_item_ids"
         case wornOn = "p_worn_on"
         case occasion = "p_occasion"
+        case name = "p_name"
+        case reason = "p_reason"
+        case source = "p_source"
+        case weather = "p_weather"
     }
 
+    /// The outfit details go only when present, so the function's defaults
+    /// (`source` = manual) still apply to a plain "wore it".
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(itemIDs.map(\.lowercasedString), forKey: .itemIDs)
         try c.encode(wornOn, forKey: .wornOn)
-        try c.encode(occasion, forKey: .occasion)
+        try c.encode(meta.occasion, forKey: .occasion)
+        try c.encodeIfPresent(meta.name.map { String($0.prefix(60)) }, forKey: .name)
+        try c.encodeIfPresent(meta.reason.map { String($0.prefix(400)) }, forKey: .reason)
+        if meta.generated { try c.encode("generated", forKey: .source) }
+        try c.encodeIfPresent(meta.weather, forKey: .weather)
     }
 }
 
