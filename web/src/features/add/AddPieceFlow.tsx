@@ -14,6 +14,7 @@ import { isDraftValid, STAGE_ASPECT_RATIO } from "../../core";
 import type { ItemDraft } from "../../core";
 import { useAccount } from "../../app/AccountContext";
 import { cutoutTool, type CutoutSupport } from "../../data/cutout/cutoutTool";
+import type { CutoutPicture } from "../../data/cutout/protocol";
 import { isCancellation, userMessage } from "../../data/errors";
 import {
     CUTOUT_SOURCE_MAX_SIDE,
@@ -41,10 +42,12 @@ import {
     newPieceItem,
     savedImage,
     showsCutout,
+    shownCutout,
     taggingFailure,
     taggingImage,
     type AddPieceState,
     type Cutout,
+    type CutoutImage,
     type CutoutStep,
     type PreparedPhoto,
 } from "./addPiece";
@@ -111,13 +114,15 @@ function AddPieceSession({ open, onClose }: Props) {
         };
     }, [previewUrl]);
 
-    const cutoutUrl = state.photo?.cutout?.previewUrl;
+    const touchedUpUrl = state.photo?.cutout?.touchedUp.previewUrl;
+    const plainUrl = state.photo?.cutout?.plain.previewUrl;
     useEffect(() => {
-        if (!cutoutUrl) return undefined;
+        if (!touchedUpUrl || !plainUrl) return undefined;
         return () => {
-            URL.revokeObjectURL(cutoutUrl);
+            URL.revokeObjectURL(touchedUpUrl);
+            URL.revokeObjectURL(plainUrl);
         };
-    }, [cutoutUrl]);
+    }, [touchedUpUrl, plainUrl]);
 
     // A new stage replaces the button that led to it: focus its heading, so
     // keyboard and screen-reader users land at the top of what's new. The
@@ -226,9 +231,17 @@ function AddPieceSession({ open, onClose }: Props) {
             const result = await tool.cut(source, cutting.signal);
             if (cutting.signal.aborted) return;
             if (result.kind === "cutout") {
-                const { png, forTagging, width, height, pieces } = result;
-                const previewUrl = URL.createObjectURL(png);
-                cutout = { png, forTagging, previewUrl, width, height, pieces };
+                const { touchedUp, plain, forTagging, pieces } = result;
+                const withPreview = (image: CutoutPicture): CutoutImage => ({
+                    ...image,
+                    previewUrl: URL.createObjectURL(image.png),
+                });
+                cutout = {
+                    touchedUp: withPreview(touchedUp),
+                    plain: withPreview(plain),
+                    forTagging,
+                    pieces,
+                };
             } else {
                 note = CUTOUT_NOTES.unclear;
             }
@@ -389,6 +402,9 @@ function AddPieceSession({ open, onClose }: Props) {
                         }}
                         onKeepBackground={(keep) => {
                             dispatch({ type: "keepBackground", keep });
+                        }}
+                        onKeepOriginalLook={(keep) => {
+                            dispatch({ type: "keepOriginalLook", keep });
                         }}
                         onRetake={startOver}
                         onFillIn={fillInMyself}
@@ -566,6 +582,7 @@ function Review({
     heading,
     onEdit,
     onKeepBackground,
+    onKeepOriginalLook,
     onRetake,
     onFillIn,
     onRetry,
@@ -576,6 +593,7 @@ function Review({
     readonly heading: RefObject<HTMLDivElement | null>;
     readonly onEdit: (draft: ItemDraft) => void;
     readonly onKeepBackground: (keep: boolean) => void;
+    readonly onKeepOriginalLook: (keep: boolean) => void;
     readonly onRetake: () => void;
     readonly onFillIn: () => void;
     readonly onRetry: () => void;
@@ -584,7 +602,7 @@ function Review({
     const isSaving = state.stage === "saving";
     const tagging = state.tagging;
     const photo = state.photo;
-    const cutout = showsCutout(state) ? photo?.cutout : null;
+    const cutout = shownCutout(state);
 
     return (
         <div className={styles.review}>
@@ -623,17 +641,32 @@ function Review({
                         </div>
                     </Linen>
                     {photo.cutout ? (
-                        <Button
-                            variant="quiet"
-                            className={styles.backgroundToggle}
-                            disabled={isSaving}
-                            aria-pressed={state.keepsBackground}
-                            onClick={() => {
-                                onKeepBackground(!state.keepsBackground);
-                            }}
-                        >
-                            Keep the background
-                        </Button>
+                        <div className={styles.cutoutToggles}>
+                            {state.keepsBackground ? null : (
+                                <Button
+                                    variant="quiet"
+                                    className={styles.toggle}
+                                    disabled={isSaving}
+                                    aria-pressed={state.keepsOriginalLook}
+                                    onClick={() => {
+                                        onKeepOriginalLook(!state.keepsOriginalLook);
+                                    }}
+                                >
+                                    Original look
+                                </Button>
+                            )}
+                            <Button
+                                variant="quiet"
+                                className={styles.toggle}
+                                disabled={isSaving}
+                                aria-pressed={state.keepsBackground}
+                                onClick={() => {
+                                    onKeepBackground(!state.keepsBackground);
+                                }}
+                            >
+                                Keep the background
+                            </Button>
+                        </div>
                     ) : null}
                     {!photo.cutout && state.cutoutNote ? (
                         <p className={styles.hint}>{state.cutoutNote}</p>

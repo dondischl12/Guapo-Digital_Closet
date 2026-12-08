@@ -1,5 +1,6 @@
-import CoreImage
+import CoreVideo
 import Foundation
+import GuapoCore
 import OSLog
 import UIKit
 import Vision
@@ -8,20 +9,27 @@ import Vision
 nonisolated struct LiftedSubject: Sendable {
     /// Upright, ≤2048 px JPEG: kept as `original.jpg` for v1/v2 features.
     let originalJPEG: Data
-    /// Transparent PNG cropped to the garment: what the app draws everywhere.
-    let cutoutPNG: Data
-    /// Cutout flattened on white, ≤768 px: what the tagger sees. Small enough
-    /// to keep the Edge Function request well under its limit.
+    /// What the app draws everywhere: the catalog cutout (straightened and
+    /// touched up), or the whole photo when nothing could be lifted.
+    let cutout: CutoutPicture
+    /// The cutout as shot, for "Original look"; nil when nothing was lifted.
+    let plainCutout: CutoutPicture?
+    /// The catalog cutout flattened on white, ≤768 px: what the tagger sees.
+    /// Small enough to keep the Edge Function request well under its limit.
     let taggingJPEG: Data
-    let preview: UIImage
     /// Separate foreground objects Vision found. Two usually means a pair of shoes.
     let instanceCount: Int
-    /// Width ÷ height of the cutout.
-    let aspectRatio: Double
+    let elapsed: Duration
+
     /// False when Vision found no subject (or isn't available, as in some
     /// Simulators): the whole photo is used as is.
-    let wasLifted: Bool
-    let elapsed: Duration
+    var wasLifted: Bool { plainCutout != nil }
+}
+
+/// One version of a cutout: a transparent PNG and its preview.
+nonisolated struct CutoutPicture: Sendable {
+    let png: Data
+    let preview: UIImage
 }
 
 nonisolated enum SubjectLiftError: LocalizedError {
@@ -37,13 +45,13 @@ nonisolated enum SubjectLiftError: LocalizedError {
 }
 
 /// Background removal with Vision's foreground instance mask (the same model
-/// as "lift subject" in Photos). Runs entirely on-device and costs nothing.
+/// as "lift subject" in Photos), then GuapoCore's catalog touch-up: turned
+/// upright, white-balanced, evened out. Runs entirely on-device and costs
+/// nothing.
 nonisolated enum SubjectLifter {
     static let originalMaxPixels = 2048
     static let cutoutMaxPixels = 1400
     static let taggingMaxPixels = 768
-
-    private static let ciContext = CIContext(options: [.cacheIntermediates: false])
 
     /// - Parameter imageData: Camera or library data in any format ImageIO reads (HEIC, JPEG, PNG…).
     @concurrent
@@ -59,26 +67,18 @@ nonisolated enum SubjectLifter {
         }
         try Task.checkCancellation()
 
-        var cutout: CGImage?
+        var lifted: CatalogCutout?
         var instanceCount = 0
         do {
             let handler = ImageRequestHandler(base)
             if let observation = try await handler.perform(GenerateForegroundInstanceMaskRequest()),
                !observation.allInstances.isEmpty
             {
-                instanceCount = observation.allInstances.count
-                let buffer = try observation.generateMaskedImage(
-                    for: observation.allInstances,
-                    imageFrom: handler,
-                    croppedToInstancesExtent: true
-                )
-                let image = CIImage(cvPixelBuffer: buffer)
-                cutout = ciContext.createCGImage(
-                    image,
-                    from: image.extent,
-                    format: .RGBA8,
-                    colorSpace: CGColorSpace(name: CGColorSpace.sRGB)
-                )
+                let buffer = try observation.generateScaledMask(for: observation.allInstances, scaledToImageFrom: handler)
+                try Task.checkCancellation()
+                lifted = maskBytes(buffer, width: base.width, height: base.height).flatMap { catalogCutout(base, mask: $0) }
+                // Counted only for a cutout: a kept photo is never "one shoe".
+                instanceCount = lifted == nil ? 0 : observation.allInstances.count
             }
         } catch is CancellationError {
             throw CancellationError()
@@ -89,31 +89,101 @@ nonisolated enum SubjectLifter {
         }
         try Task.checkCancellation()
 
-        let wasLifted = cutout != nil
-        let subject = cutout.flatMap { ImageProcessing.scaled($0, maxPixelSize: cutoutMaxPixels) }
+        let shown = lifted?.touchedUp
             ?? ImageProcessing.scaled(base, maxPixelSize: cutoutMaxPixels)
             ?? base
-        guard let cutoutPNG = ImageProcessing.pngData(subject),
-              let flattened = ImageProcessing.flattenedOnWhite(subject, maxPixelSize: taggingMaxPixels),
+        guard let cutout = picture(shown),
+              let flattened = ImageProcessing.flattenedOnWhite(shown, maxPixelSize: taggingMaxPixels),
               let taggingJPEG = ImageProcessing.jpegData(flattened, quality: 0.8)
         else {
             throw SubjectLiftError.encodingFailed
         }
+        let plainCutout = lifted.flatMap { picture($0.plain) }
 
         let elapsed = clock.now - start
         let duration = elapsed.formatted(.units(allowed: [.milliseconds]))
+        let angle = lifted?.angle ?? 0
+        let size = "\(shown.width)x\(shown.height)"
         Log.capture.info(
-            "Lifted=\(wasLifted) instances=\(instanceCount) cutout=\(subject.width)x\(subject.height) in \(duration, privacy: .public)"
+            "Lifted=\(lifted != nil) instances=\(instanceCount) turned=\(angle)° cutout=\(size) in \(duration, privacy: .public)"
         )
         return LiftedSubject(
             originalJPEG: originalJPEG,
-            cutoutPNG: cutoutPNG,
+            cutout: cutout,
+            plainCutout: plainCutout,
             taggingJPEG: taggingJPEG,
-            preview: UIImage(cgImage: subject),
             instanceCount: instanceCount,
-            aspectRatio: Double(subject.width) / Double(max(subject.height, 1)),
-            wasLifted: wasLifted,
             elapsed: elapsed
         )
+    }
+
+    /// Both versions of a cutout, at most `cutoutMaxPixels`, cropped to the piece.
+    struct CatalogCutout {
+        /// Turned upright and touched up.
+        let touchedUp: CGImage
+        /// As shot.
+        let plain: CGImage
+        /// Degrees it was turned clockwise.
+        let angle: Double
+    }
+
+    /// The cutout as shot, and the catalog version: turned upright (unless the
+    /// piece runs off the photo, where turning would tilt the cut line) and
+    /// touched up, with the light read off the photo's own background.
+    static func catalogCutout(_ photo: CGImage, mask: [UInt8]) -> CatalogCutout? {
+        guard let whole = CutoutRenderer.masked(photo, mask: mask),
+              let crop = TouchUp.opaqueBounds(rgba: whole.rgba, width: whole.width, height: whole.height),
+              let maskImage = CutoutRenderer.maskImage(mask, width: photo.width, height: photo.height),
+              let plain = CutoutRenderer.cutout(of: photo, mask: maskImage, crop: crop, degrees: 0, maxPixelSize: cutoutMaxPixels)
+        else { return nil }
+        let backdrop = TouchUp.measureBackdrop(rgba: whole.rgba, width: whole.width, height: whole.height)
+        let angle = TouchUp.runsOffPhoto(rgba: whole.rgba, width: whole.width, height: whole.height)
+            ? 0
+            : TouchUp.levelAngle(rgba: plain.rgba, width: plain.width, height: plain.height)
+        let turned = angle == 0
+            ? plain
+            : CutoutRenderer.cutout(of: photo, mask: maskImage, crop: crop, degrees: angle, maxPixelSize: cutoutMaxPixels) ?? plain
+        var touchedUp = turned
+        touchedUp.rgba = TouchUp.apply(rgba: turned.rgba, width: turned.width, height: turned.height, backdrop: backdrop)
+        guard let touchedUpImage = CutoutRenderer.image(touchedUp), let plainImage = CutoutRenderer.image(plain) else { return nil }
+        return CatalogCutout(touchedUp: touchedUpImage, plain: plainImage, angle: angle)
+    }
+
+    /// Vision's mask as one byte a pixel at the photo's size, rows top to
+    /// bottom; nil for a pixel format it doesn't use for masks.
+    static func maskBytes(_ buffer: CVPixelBuffer, width: Int, height: Int) -> [UInt8]? {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        let maskWidth = CVPixelBufferGetWidth(buffer)
+        let maskHeight = CVPixelBufferGetHeight(buffer)
+        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        let read: (Int, Int) -> Double
+        switch CVPixelBufferGetPixelFormatType(buffer) {
+        case kCVPixelFormatType_OneComponent32Float:
+            read = { row, column in Double(base.load(fromByteOffset: row * rowBytes + column * 4, as: Float32.self)) }
+        case kCVPixelFormatType_OneComponent16Half:
+            read = { row, column in Double(base.load(fromByteOffset: row * rowBytes + column * 2, as: Float16.self)) }
+        case kCVPixelFormatType_OneComponent8:
+            read = { row, column in Double(base.load(fromByteOffset: row * rowBytes + column, as: UInt8.self)) / 255 }
+        default:
+            Log.capture.notice("Unexpected mask format \(CVPixelBufferGetPixelFormatType(buffer))")
+            return nil
+        }
+        // Normally the photo's own size; otherwise the nearest mask pixel.
+        var mask = [UInt8](repeating: 0, count: width * height)
+        for row in 0..<height {
+            let maskRow = min(maskHeight - 1, row * maskHeight / height)
+            for column in 0..<width {
+                let maskColumn = min(maskWidth - 1, column * maskWidth / width)
+                let value = min(max(read(maskRow, maskColumn), 0), 1)
+                mask[row * width + column] = UInt8((value * 255).rounded())
+            }
+        }
+        return mask
+    }
+
+    private static func picture(_ image: CGImage) -> CutoutPicture? {
+        ImageProcessing.pngData(image).map { CutoutPicture(png: $0, preview: UIImage(cgImage: image)) }
     }
 }

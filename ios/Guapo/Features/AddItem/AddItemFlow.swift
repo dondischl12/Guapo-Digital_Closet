@@ -174,11 +174,11 @@ private struct AddItemContent: View {
                     closeButton(onDark: false)
                 }
 
-                if let subject = model.subject {
+                if let subject = model.subject, let cutout = model.shownCutout {
                     LinenSurface(cornerRadius: Radius.stage)
                         .frame(height: 300)
                         .overlay {
-                            Image(uiImage: subject.preview)
+                            Image(uiImage: cutout.preview)
                                 .resizable()
                                 .scaledToFit()
                                 .garmentShadow()
@@ -192,7 +192,26 @@ private struct AddItemContent: View {
                             }
                         }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Your photo, with the background removed")
+                        .accessibilityLabel(
+                            !subject.wasLifted ? "Your photo"
+                                : model.keepsOriginalLook ? "Your photo, with the background removed"
+                                : "Your photo, with the background removed, straightened and touched up"
+                        )
+
+                    if subject.wasLifted {
+                        Button {
+                            model.keepsOriginalLook.toggle()
+                        } label: {
+                            Text("Original look")
+                                .underline(model.keepsOriginalLook)
+                                .foregroundStyle(model.keepsOriginalLook ? Palette.ink : Palette.taupe)
+                        }
+                        .buttonStyle(.quiet)
+                        .disabled(model.stage == .saving)
+                        .accessibilityAddTraits(model.keepsOriginalLook ? .isSelected : [])
+                        .accessibilityHint("Shows the cutout as you shot it, without the touch-up")
+                        .padding(.top, -Spacing.m)
+                    }
                 }
 
                 taggingStatus

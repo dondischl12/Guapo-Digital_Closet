@@ -10,6 +10,7 @@ import {
   newPieceItem,
   savedImage,
   showsCutout,
+  shownCutout,
   taggingFailure,
   taggingImage,
   type AddPieceAction,
@@ -29,11 +30,19 @@ const PHOTO: PreparedPhoto = {
 };
 
 const CUTOUT: Cutout = {
-  png: new Blob(["png"], { type: "image/png" }),
+  touchedUp: {
+    png: new Blob(["touched up"], { type: "image/png" }),
+    previewUrl: "blob:touched-up",
+    width: 940,
+    height: 1320,
+  },
+  plain: {
+    png: new Blob(["as shot"], { type: "image/png" }),
+    previewUrl: "blob:as-shot",
+    width: 900,
+    height: 1300,
+  },
   forTagging: new Blob(["cutout on white"], { type: "image/jpeg" }),
-  previewUrl: "blob:cutout",
-  width: 900,
-  height: 1300,
   pieces: 1,
 };
 
@@ -172,7 +181,28 @@ describe("Cutouts", () => {
     expect(showsCutout(review)).toBe(true);
     if (!review.photo) throw new Error("No photo");
     expect(taggingImage(review.photo)).toBe(CUTOUT.forTagging);
-    expect(savedImage(review)).toBe(CUTOUT.png);
+    expect(savedImage(review)).toBe(CUTOUT.touchedUp.png);
+  });
+
+  it("saves the touched-up cutout, or the original look when asked", () => {
+    const review = run(...cutting, { type: "cutoutFinished", cutout: CUTOUT, note: null });
+    expect(shownCutout(review)).toBe(CUTOUT.touchedUp);
+
+    const original = addPieceReducer(review, { type: "keepOriginalLook", keep: true });
+    expect(original.keepsOriginalLook).toBe(true);
+    expect(shownCutout(original)).toBe(CUTOUT.plain);
+    expect(savedImage(original)).toBe(CUTOUT.plain.png);
+
+    // The background wins over either look; turning it off brings the choice back.
+    const kept = addPieceReducer(original, { type: "keepBackground", keep: true });
+    expect(shownCutout(kept)).toBeNull();
+    expect(savedImage(kept)).toBe(PHOTO.display);
+    const back = addPieceReducer(kept, { type: "keepBackground", keep: false });
+    expect(savedImage(back)).toBe(CUTOUT.plain.png);
+
+    // Without a cutout there's no look to choose.
+    const photoOnly = run(...reviewing);
+    expect(addPieceReducer(photoOnly, { type: "keepOriginalLook", keep: true })).toBe(photoOnly);
   });
 
   it("asks before the download, then counts it up", () => {
@@ -236,7 +266,7 @@ describe("Cutouts", () => {
 
     const back = addPieceReducer(kept, { type: "keepBackground", keep: false });
     expect(back.draft.singleShoe).toBe(true);
-    expect(savedImage(back)).toBe(CUTOUT.png);
+    expect(savedImage(back)).toBe(CUTOUT.touchedUp.png);
 
     // Two shapes are a pair already; a coat is never one shoe.
     const pair = run(

@@ -26,16 +26,24 @@ export interface PreparedPhoto {
 
 /** A piece cut out on the device, as the iPhone app makes them. */
 export interface Cutout {
+  /** The catalog version: straightened and touched up. Shown and saved by default. */
+  readonly touchedUp: CutoutImage;
+  /** The cutout as shot: "Original look". */
+  readonly plain: CutoutImage;
+  /** The catalog version on white, ≤ 768 px JPEG: sent to the tagger, never stored. */
+  readonly forTagging: Blob;
+  /** Separate shapes in it: one shoe on its own is drawn as a pair. */
+  readonly pieces: number;
+}
+
+/** One version of a cutout. */
+export interface CutoutImage {
   /** Transparent PNG cropped to the piece, ≤ 1400 px: the piece's image. */
   readonly png: Blob;
-  /** The cutout on white, ≤ 768 px JPEG: sent to the tagger, never stored. */
-  readonly forTagging: Blob;
   /** An object URL of `png`, for the review stage. */
   readonly previewUrl: string;
   readonly width: number;
   readonly height: number;
-  /** Separate shapes in it: one shoe on its own is drawn as a pair. */
-  readonly pieces: number;
 }
 
 /** Why a piece keeps its background after the tool ran: one or two sentences. */
@@ -72,6 +80,8 @@ export interface AddPieceState {
   readonly cutoutStep: CutoutStep | null;
   /** "Keep the background": the cutout is set aside and the photo is saved instead. */
   readonly keepsBackground: boolean;
+  /** "Original look": the cutout as shot is saved, not the touched-up one. */
+  readonly keepsOriginalLook: boolean;
   /** Why there's no cutout, when the tool ran and decided against one. */
   readonly cutoutNote: string | null;
   readonly draft: ItemDraft;
@@ -89,6 +99,7 @@ export const INITIAL_ADD_STATE: AddPieceState = {
   photo: null,
   cutoutStep: null,
   keepsBackground: false,
+  keepsOriginalLook: false,
   cutoutNote: null,
   draft: makeItemDraft(),
   aiTags: null,
@@ -111,6 +122,7 @@ export type AddPieceAction =
       readonly note: string | null;
     }
   | { readonly type: "keepBackground"; readonly keep: boolean }
+  | { readonly type: "keepOriginalLook"; readonly keep: boolean }
   | { readonly type: "tagged"; readonly tags: ItemTags }
   | { readonly type: "tagFailed"; readonly message: string; readonly canRetry: boolean }
   | { readonly type: "tagManually" }
@@ -167,6 +179,9 @@ export function addPieceReducer(state: AddPieceState, action: AddPieceAction): A
         draft: { ...state.draft, singleShoe: state.draft.category === "shoes" && singleShoe },
       };
     }
+    case "keepOriginalLook":
+      if (state.stage !== "review" || !state.photo?.cutout) return state;
+      return { ...state, keepsOriginalLook: action.keep };
     case "tagged":
       // A late answer after "Fill in myself" or a retake isn't news.
       if (state.stage !== "review" || state.tagging.kind !== "running") return state;
@@ -207,6 +222,13 @@ export function addPieceReducer(state: AddPieceState, action: AddPieceAction): A
 /** Whether the piece will be saved (and is shown) as its cutout rather than its photo. */
 export function showsCutout(state: AddPieceState): boolean {
   return (state.photo?.cutout ?? null) !== null && !state.keepsBackground;
+}
+
+/** The cutout as it will be saved (and is shown): touched up, or as shot; null for the photo. */
+export function shownCutout(state: AddPieceState): CutoutImage | null {
+  const cutout = showsCutout(state) ? state.photo?.cutout : null;
+  if (!cutout) return null;
+  return state.keepsOriginalLook ? cutout.plain : cutout.touchedUp;
 }
 
 /** What the tagger reads: the cutout on white when there is one (fewer distractions). */
@@ -277,5 +299,5 @@ export function newPieceItem(
 export function savedImage(state: AddPieceState): Blob | null {
   const photo = state.photo;
   if (!photo) return null;
-  return showsCutout(state) && photo.cutout ? photo.cutout.png : photo.display;
+  return shownCutout(state)?.png ?? photo.display;
 }

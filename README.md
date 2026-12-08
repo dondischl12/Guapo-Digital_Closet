@@ -1,9 +1,10 @@
 # Guapo
 
 A closet and stylist for you and your friends, on iPhone and on the web.
-Photograph a piece of clothing, and Guapo tags it with AI (category, colors,
-formality, season, vibe…) and files it in your wardrobe (the iPhone app also
-lifts it off the background on-device). Each morning it
+Photograph a piece of clothing, and Guapo lifts it off the background,
+straightens it and touches it up like a catalog shot (all on your device),
+tags it with AI (category, colors, formality, season, vibe…) and files it in
+your wardrobe. Each morning it
 styles three looks from what you own for where you're going and today's
 weather, lays them out flat, and says why each one works. It can match a look
 from an inspo photo, and give an honest read on a mirror pic.

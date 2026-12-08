@@ -67,7 +67,13 @@ and `fit-check`.
 - A SwiftUI `Group { if let … }` with no content never fires `.onAppear`.
   Inject models through `init` with `State(initialValue:)` instead.
 - Vision's foreground mask doesn't run in the Simulator; `SubjectLifter` falls
-  back to the whole photo there. Check background removal on a device.
+  back to the whole photo there. Check background removal on a device; the
+  touch-up after it is covered by `CutoutRendererTests` with synthetic masks.
+- The touch-up (`GuapoCore/Images/TouchUp*.swift`) and its web port
+  (`web/src/core/images/touch-up.ts`) must stay step for step alike: change
+  both, then re-record `swift-parity.json` (see the recorder's `main.swift`).
+  GuapoCore builds with `-O` in Debug too (`Package.swift`); keep it that way
+  or adding a piece takes ~25 s in the Simulator.
 - The website's cutouts need `web/public/models/isnet-fp16-v1.onnx` (built by
   `web/scripts/cutout-model/build.py`, git-ignored) and WebGPU with
   `shader-f16`. Updating onnxruntime-web means updating `WASM_FILE` in

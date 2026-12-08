@@ -1,4 +1,12 @@
 import type { InferenceSession } from "onnxruntime-web/webgpu";
+import {
+  cropped,
+  levelAngle,
+  measureBackdrop,
+  opaqueBounds,
+  runsOffPhoto,
+  touchUp,
+} from "../../core/images/touch-up";
 import { CUTOUT_MAX_SIDE, fittedSize, FOR_TAGGING } from "../photos";
 import {
   countPieces,
@@ -9,13 +17,22 @@ import {
   photoCrop,
   toModelInput,
 } from "./mask";
-import type { CheckResult, CutoutReply, CutoutRequest, CutResult, ToolFile } from "./protocol";
+import type { Rect } from "./mask";
+import type {
+  CheckResult,
+  CutoutPicture,
+  CutoutReply,
+  CutoutRequest,
+  CutResult,
+  ToolFile,
+} from "./protocol";
 
 /**
  * The cutout worker: runs the background-removal model on the phone's or
  * computer's GPU (WebGPU), off the page's thread, so the sheet never
- * stutters. Nothing leaves the device: the photo goes in, a mask comes out.
- * The model and runtime are downloaded once and kept in Cache Storage.
+ * stutters, then straightens and touches up the cutout like a catalog shot.
+ * Nothing leaves the device: the photo goes in, cutouts come out. The model
+ * and runtime are downloaded once and kept in Cache Storage.
  */
 
 interface WorkerScope {
@@ -217,51 +234,40 @@ function hex(digest: ArrayBuffer): string {
 async function cut(photo: ImageBitmap): Promise<CutResult> {
   try {
     if (!ort || !session) throw new Error("The cutout tool isn't started.");
-    const mask = await predictMask(ort, session, photo);
-    if (!mask) return { kind: "rejected", reason: "empty" };
+    const predicted = await predictMask(ort, session, photo);
+    if (!predicted) return { kind: "rejected", reason: "empty" };
+    const { mask, square } = predicted;
     const verdict = judgeMask(measureMask(mask));
     if (!verdict.keep) return { kind: "rejected", reason: verdict.reason };
 
     const crop = photoCrop(verdict.bounds, photo);
-    const size = fittedSize(crop.width, crop.height, CUTOUT_MAX_SIDE);
-    const cutout = new OffscreenCanvas(size.width, size.height);
-    const context = context2d(cutout);
-    context.imageSmoothingQuality = "high";
-    context.drawImage(
-      photo,
-      crop.x,
-      crop.y,
-      crop.width,
-      crop.height,
-      0,
-      0,
-      size.width,
-      size.height,
-    );
-    // Keep the photo only where the mask is, as opaque as the mask is.
-    context.globalCompositeOperation = "destination-in";
-    const sx = MODEL_SIDE / photo.width;
-    const sy = MODEL_SIDE / photo.height;
-    context.drawImage(
-      maskImage(mask),
-      crop.x * sx,
-      crop.y * sy,
-      crop.width * sx,
-      crop.height * sy,
-      0,
-      0,
-      size.width,
-      size.height,
-    );
-    const png = await cutout.convertToBlob({ type: "image/png" });
-    if (png.size > MAX_PNG_BYTES) return { kind: "rejected", reason: "large" };
+    const masked = maskImage(mask);
+    const plain = render(photo, masked, crop, 0);
+    if (!plain) return { kind: "rejected", reason: "empty" };
 
+    // The light is read off the whole photo's background; a piece cut off
+    // by the photo's edge isn't turned (the cut line would tilt).
+    const whole = withMask(square, mask);
+    const backdrop = measureBackdrop(whole, MODEL_SIDE, MODEL_SIDE);
+    const angle = runsOffPhoto(whole, MODEL_SIDE, MODEL_SIDE)
+      ? 0
+      : levelAngle(plain.pixels, plain.width, plain.height);
+    const turned = (angle !== 0 && render(photo, masked, crop, angle)) || plain;
+    const touchedUp: Rendered = {
+      ...turned,
+      pixels: touchUp(turned.pixels, turned.width, turned.height, backdrop),
+    };
+
+    const touchedCanvas = canvasOf(touchedUp);
+    const pictures = [await picture(touchedCanvas), await picture(canvasOf(plain))] as const;
+    if (pictures.some((each) => each.png.size > MAX_PNG_BYTES)) {
+      return { kind: "rejected", reason: "large" };
+    }
     return {
       kind: "cutout",
-      png,
-      forTagging: await onWhite(cutout),
-      width: size.width,
-      height: size.height,
+      touchedUp: pictures[0],
+      plain: pictures[1],
+      forTagging: await onWhite(touchedCanvas),
       pieces: countPieces(mask),
     };
   } finally {
@@ -269,12 +275,104 @@ async function cut(photo: ImageBitmap): Promise<CutResult> {
   }
 }
 
-/** The model's mask for the photo, 0…1 per pixel of its square; null when it found nothing. */
+/** Pixels with the mask as their alpha (not premultiplied). */
+interface Rendered {
+  readonly pixels: Uint8ClampedArray<ArrayBuffer>;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The photo's crop with the mask as its alpha, turned clockwise by the
+ * angle, at most CUTOUT_MAX_SIDE px on its long side, trimmed to the piece;
+ * null when nothing of the piece is left.
+ */
+function render(
+  photo: ImageBitmap,
+  mask: OffscreenCanvas,
+  crop: Rect,
+  degrees: number,
+): Rendered | null {
+  const radians = (degrees * Math.PI) / 180;
+  const [cos, sin] = [Math.abs(Math.cos(radians)), Math.abs(Math.sin(radians))];
+  const turnedWidth = crop.width * cos + crop.height * sin;
+  const turnedHeight = crop.width * sin + crop.height * cos;
+  const scale = Math.min(1, CUTOUT_MAX_SIDE / Math.max(turnedWidth, turnedHeight));
+  const width = Math.max(1, Math.ceil(turnedWidth * scale));
+  const height = Math.max(1, Math.ceil(turnedHeight * scale));
+
+  const drawn = (source: CanvasImageSource, from: Rect) => {
+    const canvas = new OffscreenCanvas(width, height);
+    const context = context2d(canvas);
+    context.imageSmoothingQuality = "high";
+    context.translate(width / 2, height / 2);
+    context.rotate(radians);
+    context.scale(scale, scale);
+    context.drawImage(
+      source,
+      from.x,
+      from.y,
+      from.width,
+      from.height,
+      -crop.width / 2,
+      -crop.height / 2,
+      crop.width,
+      crop.height,
+    );
+    return context.getImageData(0, 0, width, height).data;
+  };
+  const pixels = drawn(photo, crop);
+  const [sx, sy] = [MODEL_SIDE / photo.width, MODEL_SIDE / photo.height];
+  const alpha = drawn(mask, {
+    x: crop.x * sx,
+    y: crop.y * sy,
+    width: crop.width * sx,
+    height: crop.height * sy,
+  });
+  for (let index = 3; index < pixels.length; index += 4) pixels[index] = alpha[index] ?? 0;
+
+  const bounds = opaqueBounds(pixels, width, height);
+  if (!bounds) return null;
+  return {
+    pixels: cropped(pixels, width, height, bounds),
+    width: bounds.width,
+    height: bounds.height,
+  };
+}
+
+/** The model's square of the photo, with the mask as its alpha. */
+function withMask(square: Uint8ClampedArray, mask: Float32Array): Uint8ClampedArray {
+  const pixels = new Uint8ClampedArray(square);
+  for (let index = 0; index < mask.length; index += 1) {
+    pixels[index * 4 + 3] = Math.round((mask[index] ?? 0) * 255);
+  }
+  return pixels;
+}
+
+function canvasOf(rendered: Rendered): OffscreenCanvas {
+  const canvas = new OffscreenCanvas(rendered.width, rendered.height);
+  context2d(canvas).putImageData(
+    new ImageData(rendered.pixels, rendered.width, rendered.height),
+    0,
+    0,
+  );
+  return canvas;
+}
+
+async function picture(canvas: OffscreenCanvas): Promise<CutoutPicture> {
+  const png = await canvas.convertToBlob({ type: "image/png" });
+  return { png, width: canvas.width, height: canvas.height };
+}
+
+/**
+ * The model's mask for the photo, 0…1 per pixel of its square, and the
+ * square itself (the photo stretched to it); null when it found nothing.
+ */
 async function predictMask(
   runtime: Ort,
   model: InferenceSession,
   photo: ImageBitmap,
-): Promise<Float32Array | null> {
+): Promise<{ mask: Float32Array; square: Uint8ClampedArray } | null> {
   // Stretched to the model's square, as rembg does; the mask is stretched back.
   const square = new OffscreenCanvas(MODEL_SIDE, MODEL_SIDE);
   const context = context2d(square);
@@ -295,7 +393,8 @@ async function predictMask(
   if (!(data instanceof Float32Array) || data.length !== MODEL_SIDE * MODEL_SIDE) {
     throw new Error("The cutout model answered in an unknown form.");
   }
-  return normalizeMask(Float32Array.from(data));
+  const mask = normalizeMask(Float32Array.from(data));
+  return mask && { mask, square: pixels };
 }
 
 /** The mask as an image whose alpha is the mask, at the model's square. */

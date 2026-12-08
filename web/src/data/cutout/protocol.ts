@@ -31,15 +31,22 @@ export type CheckResult =
   | { readonly kind: "unsupported"; readonly reason: string }
   | { readonly kind: "supported"; readonly missingBytes: number };
 
+/** A transparent PNG cropped to the piece, ≤ 1400 px on its long side. */
+export interface CutoutPicture {
+  readonly png: Blob;
+  readonly width: number;
+  readonly height: number;
+}
+
 export type CutResult =
   | {
       readonly kind: "cutout";
-      /** Transparent PNG cropped to the piece, ≤ 1400 px on its long side. */
-      readonly png: Blob;
-      /** The cutout on white, ≤ 768 px JPEG: what the tagger reads. */
+      /** The catalog version: straightened and touched up (see core/images/touch-up). */
+      readonly touchedUp: CutoutPicture;
+      /** The cutout as shot, for the review's "Original" toggle. */
+      readonly plain: CutoutPicture;
+      /** The catalog version on white, ≤ 768 px JPEG: what the tagger reads. */
       readonly forTagging: Blob;
-      readonly width: number;
-      readonly height: number;
       /** Separate shapes found; one shoe on its own is drawn as a pair. */
       readonly pieces: number;
     }

@@ -21,15 +21,18 @@ AuthService / ClosetBackend protocols
 GuapoCore (Swift package, Foundation only)
    Item, ItemDraft, ItemTags, WearStats, Look, LookBuilder, Freshness,
    ClosetQuery, FlatLayLayout, CalendarDay, SampleCloset
+   Images/: TouchUp (the catalog touch-up and straightening)
    Styling/: Occasion, Weather, OpenMeteo, StyleContext, CandidatePool,
    OutfitRubric, LocalStylist, StyleWire, FitCheck, LookCopy
 ```
 
 **GuapoCore** holds every decision that isn't UI or I/O: how a look is
 assembled, when a piece counts as stale, where each garment sits on the flat
-lay, how rows encode to JSON. It has no SwiftUI, SwiftData or networking, so
-its tests run on the Mac in about a second (`make test-core`), and its types
-are `Sendable` values that cross threads freely.
+lay, how rows encode to JSON, how a cutout is touched up. It has no SwiftUI,
+SwiftData or networking, so its tests run on the Mac in about a second
+(`make test-core`), and its types are `Sendable` values that cross threads
+freely. It's compiled optimized even in Debug builds (`Package.swift`): the
+touch-up's pixel loops would take ~25 s a photo unoptimized.
 
 **Stores** own state and make it observable. Views never call the backend
 directly; they call a store intent (`closet.setStatus(.laundry, for:)`) and
@@ -83,12 +86,29 @@ serial queue, so a sign-out's wipe can't be overtaken by a write queued before i
 PhotosPicker / camera
   → SubjectLifter (Vision foreground mask, on-device, @concurrent)
       original ≤2048 px JPEG · cutout ≤1400 px PNG · tagging ≤768 px JPEG on white
+  → TouchUp (GuapoCore): turned upright, white balance and exposure read off
+      the photo's background, light and colour evened out, wrinkles softened,
+      a catalog tone; the cutout as shot is kept for "Original look"
   → tag-item Edge Function → Gemini structured output → zod validation (1 retry)
   → TagEditor (every field editable; validation in ItemDraft)
   → ClosetStore.add: upload photos, insert row
 ```
 
 Images are re-encoded from pixels at each step, which strips EXIF (including GPS).
+
+**The catalog touch-up** (`TouchUp`, and its port `web/src/core/images/touch-up.ts`)
+is plain arithmetic on pixels, so it's free and runs on the device: no model,
+no network. The background tells it the light: the brighter half of the
+pixels outside the mask is the wall or sheet, so its tint is the white
+balance and its brightness the exposure (a coloured floor says nothing, and
+changes nothing). On the piece it evens out light from one side, a colour
+cast drifting across a one-colour piece, and wrinkle shading (an
+edge-keeping guided filter on log brightness, with the weave put back), then
+applies a bright tone curve, vibrance and a little sharpening, each weighted
+by the mask. Straightening looks for the turn (up to about 12°) at which the
+mask best matches its own mirror image; a lopsided piece, or one cut off by
+the photo's edge, stays as shot. Both apps make the same bytes from the same
+pixels, which `swift-parity.test.ts` checks.
 
 ### Styling a day
 
@@ -159,8 +179,9 @@ web and the other way round.
   candidate pool, rubric, on-device stylist, look copy and flat-lay geometry.
   Its tests are the Swift tests ported one for one, and `swift-parity.test.ts`
   replays outputs recorded from the Swift package (random draws, placements,
-  scores, looks, copy), so both clients style the same looks from the same
-  closet. The wire goldens are shared too.
+  scores, looks, copy, touched-up pixels), so both clients style the same
+  looks from the same closet and touch up a photo the same way. The wire
+  goldens are shared too.
 - **`web/src/data`** mirrors the app's Data layer: `ClosetStore` and
   `FitProfileStore` (cache first, optimistic writes with rollback, the same
   epoch and change counters), `SupabaseBackend` and an in-memory `DemoBackend`
@@ -181,6 +202,9 @@ web and the other way round.
   (≤1400 px) at `cutout.png`, tagged from a copy flattened on white; a photo,
   as a ≤1024 px JPEG at `cutout.jpg`, drawn as a print on the linen. One
   solid shape is taken for one shoe, as the app counts Vision's instances.
+  The worker then straightens and touches up the cutout with the same code
+  as the app (see "The catalog touch-up" above), keeping the cutout as shot
+  for "Original look".
   The model is built from rembg's export by `web/scripts/cutout-model/build.py`
   (pinned tools, byte-for-byte check), in the Pages workflow, not kept in git.
 - **What's different:** photos are re-encoded through a canvas, which drops

@@ -37,6 +37,14 @@ import {
 } from "./support/stable-random";
 import type { RandomNumberGenerator } from "./support/stable-random";
 import { VIBES } from "./taxonomy/taxonomy";
+import {
+  cropped,
+  levelAngle,
+  measureBackdrop,
+  opaqueBounds,
+  runsOffPhoto,
+  touchUp,
+} from "./images/touch-up";
 import { BOSTON, REPOSITORY_ROOT, TEST_TODAY, weather } from "./test-support";
 
 // MARK: The recording
@@ -129,6 +137,18 @@ interface Recording {
   readonly closet: Readonly<Record<string, readonly string[]>>;
   readonly summary: readonly number[];
   readonly sampleCreatedAt: readonly number[];
+  readonly touchUp: Readonly<Record<"wall" | "floor", TouchUpJson>> & {
+    readonly levelAngle: Readonly<Record<SceneKind, number>>;
+    readonly bounds: readonly [number, number, number, number];
+    readonly runsOff: { readonly whole: boolean; readonly cropped: boolean };
+  };
+}
+
+interface TouchUpJson {
+  readonly gains: readonly number[];
+  readonly exposure: number;
+  /** Every fifth pixel's colour of the touched-up scene, base64. */
+  readonly pixels: string;
 }
 
 const swift = JSON.parse(
@@ -438,5 +458,117 @@ describe("Swift parity: closet", () => {
       summary.inTheWash,
     ]).toEqual(swift.summary);
     expect(snapshot.items.map((item) => item.createdAt / 1000)).toEqual(swift.sampleCreatedAt);
+  });
+});
+
+// MARK: Touch-up
+
+type SceneKind = "wall" | "floor" | "leaning";
+
+/**
+ * The recorder's synthetic shirt photo, twin of touchUpScene in main.swift:
+ * integer arithmetic only (every division is of positive numbers, so
+ * Math.floor matches Swift's), so both languages start from the same bytes.
+ */
+function touchUpScene(kind: SceneKind, width: number, height: number): Uint8Array {
+  const rgba = new Uint8Array(width * height * 4);
+  const div = (numerator: number, denominator: number) => Math.floor(numerator / denominator);
+  const center = div(width, 2);
+  const middle = div(height, 2);
+  const isPiece = (column: number, row: number): boolean => {
+    if (column < 0 || column >= width) return false;
+    let x = column;
+    let y = row;
+    if (kind === "leaning") {
+      const [across, down] = [column - center, row - middle];
+      x = center + div(across * 60 + down * 11 + 61000, 61) - 1000;
+      y = middle + div(down * 60 - across * 11 + 61000, 61) - 1000;
+    }
+    const offset = Math.abs(x - center);
+    const shoulders = div(height, 4);
+    if (y < shoulders || y >= div(height * 7, 8)) return false;
+    return (
+      offset <= div(width, 5) || (y < shoulders + div(height, 6) && offset <= div(width * 2, 5))
+    );
+  };
+  for (let row = 0; row < height; row += 1) {
+    for (let column = 0; column < width; column += 1) {
+      const noise = (column * 7 + row * 13 + ((column * row) % 11)) % 16;
+      let pixel: number[];
+      if (isPiece(column, row)) {
+        if (kind === "floor") {
+          pixel =
+            row < div(height, 2)
+              ? [228 + div(noise, 2), 226 + div(noise, 2), 222 + div(noise, 2), 255]
+              : [30 + noise, 36 + noise, 64 + noise, 255];
+        } else {
+          const light = 120 - div(column * 50, width);
+          const crease = (column + div(row, 2)) % 9 < 2 ? 18 : 0;
+          pixel = [...[64, 96, 156].map((base) => div(base * light, 100) + noise - crease), 255];
+        }
+      } else {
+        const alpha = isPiece(column - 1, row) || isPiece(column + 1, row) ? 96 : 0;
+        if (kind === "floor") {
+          pixel = [150 + noise, 96 + noise, 52 + noise, alpha];
+        } else {
+          const shade = div(row * 14, height);
+          pixel = [...[236, 229, 212].map((base) => base - shade + div(noise, 2)), alpha];
+        }
+      }
+      rgba.set(pixel, (row * width + column) * 4);
+    }
+  }
+  return rgba;
+}
+
+function sampledColours(rgba: Uint8Array | Uint8ClampedArray): number[] {
+  const colours: number[] = [];
+  for (let pixel = 0; pixel < rgba.length / 4; pixel += 5) {
+    colours.push(...rgba.subarray(pixel * 4, pixel * 4 + 3));
+  }
+  return colours;
+}
+
+describe("Swift parity: touch-up", () => {
+  // pow, exp and log aren't correctly rounded, so V8's and Apple's can differ
+  // in the last bit; that may move a colour by one step, never more.
+  it.each(["wall", "floor"] as const)("the %s scene comes out the same", (kind) => {
+    const recorded = swift.touchUp[kind];
+    const scene = touchUpScene(kind, 96, 80);
+    const backdrop = measureBackdrop(scene, 96, 80);
+    backdrop.gains.forEach((gain, channel) => {
+      expect(gain).toBeCloseTo(recorded.gains[channel] ?? NaN, 12);
+    });
+    expect(backdrop.exposure).toBeCloseTo(recorded.exposure, 12);
+
+    const ours = sampledColours(touchUp(scene, 96, 80, backdrop));
+    const theirs = Array.from(Buffer.from(recorded.pixels, "base64"));
+    expect(ours).toHaveLength(theirs.length);
+    const furthest = Math.max(
+      ...ours.map((value, index) => Math.abs(value - (theirs[index] ?? 0))),
+    );
+    expect(furthest).toBeLessThanOrEqual(1);
+  });
+
+  it("straightening picks the same angles", () => {
+    const angles = Object.fromEntries(
+      (["wall", "floor", "leaning"] as const).map((kind) => [
+        kind,
+        levelAngle(touchUpScene(kind, 120, 100), 120, 100),
+      ]),
+    );
+    expect(angles).toEqual(swift.touchUp.levelAngle);
+  });
+
+  it("cropping and the photo-edge check agree", () => {
+    const scene = touchUpScene("wall", 96, 80);
+    const bounds = opaqueBounds(scene, 96, 80);
+    if (!bounds) throw new Error("The wall scene has no piece.");
+    expect([bounds.x, bounds.y, bounds.width, bounds.height]).toEqual(swift.touchUp.bounds);
+    const crop = cropped(scene, 96, 80, bounds);
+    expect({
+      whole: runsOffPhoto(scene, 96, 80),
+      cropped: runsOffPhoto(crop, bounds.width, bounds.height),
+    }).toEqual(swift.touchUp.runsOff);
   });
 });

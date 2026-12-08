@@ -36,6 +36,17 @@ struct AddItemModelTests {
         #expect(backend.count(.tag) == 1)
     }
 
+    @Test func theOriginalLookIsAChoiceThatStartingOverClears() async throws {
+        try await reviewing()
+        let subject = try #require(model.subject)
+        #expect(model.shownCutout?.png == subject.cutout.png, "the touched-up cutout by default")
+        model.keepsOriginalLook = true
+        #expect(model.shownCutout?.png == (subject.plainCutout ?? subject.cutout).png)
+        model.startOver()
+        #expect(!model.keepsOriginalLook)
+        #expect(model.shownCutout == nil)
+    }
+
     @Test func savingAddsThePieceToTheCloset() async throws {
         try await reviewing()
         let count = closet.items.count

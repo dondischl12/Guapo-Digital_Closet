@@ -23,6 +23,8 @@ final class AddItemModel {
     private(set) var stage: Stage = .choosing
     private(set) var tagging: Tagging = .running
     private(set) var subject: LiftedSubject?
+    /// "Original look": the cutout as shot is saved, not the touched-up one.
+    var keepsOriginalLook = false
     private(set) var problem: String?
     var draft = ItemDraft()
     /// Validation messages appear only after the first save attempt.
@@ -93,9 +95,16 @@ final class AddItemModel {
         tagging = .done
     }
 
+    /// The cutout as it will be saved (and is shown): touched up, or as shot.
+    var shownCutout: CutoutPicture? {
+        guard let subject else { return nil }
+        return keepsOriginalLook ? subject.plainCutout ?? subject.cutout : subject.cutout
+    }
+
     func startOver() {
         work?.cancel()
         subject = nil
+        keepsOriginalLook = false
         aiTags = nil
         draft = ItemDraft()
         tagging = .running
@@ -107,17 +116,17 @@ final class AddItemModel {
     /// - Returns: The saved item, or nil if validation or the upload failed.
     func save() async -> Item? {
         triedToSave = true
-        guard let subject, draft.isValid, stage == .review else { return nil }
+        guard let subject, let cutout = shownCutout, draft.isValid, stage == .review else { return nil }
         stage = .saving
         problem = nil
         let item = draft.makeItem(id: itemID, owner: ownerID)
-        images.store(subject.cutoutPNG, preview: subject.preview, for: item.cutoutPath)
+        images.store(cutout.png, preview: cutout.preview, for: item.cutoutPath)
         do {
             let saved = try await closet.add(
                 item,
                 aiTags: aiTags,
                 original: subject.originalJPEG,
-                cutout: subject.cutoutPNG
+                cutout: cutout.png
             )
             Log.capture.info("Saved new piece in category \(saved.category.rawValue, privacy: .public)")
             return saved

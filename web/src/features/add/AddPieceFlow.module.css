@@ -289,11 +289,14 @@ button.skip {
 }
 
 /* A toggle: pressed, it reads as chosen. */
-.backgroundToggle {
+.cutoutToggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s);
     margin-left: calc(-1 * var(--xs));
 }
 
-.backgroundToggle[aria-pressed="true"] {
+.toggle[aria-pressed="true"] {
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 4px;

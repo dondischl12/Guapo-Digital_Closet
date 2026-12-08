@@ -300,6 +300,94 @@ let summary = ClosetSummary(items: snapshot.items, stats: snapshot.stats, today:
 out["summary"] = .a([.i(summary.pieceCount), .i(summary.wornThisMonth), .i(summary.waitingTheirTurn), .i(summary.inTheWash)])
 out["sampleCreatedAt"] = .a(snapshot.items.map { .d($0.createdAt.timeIntervalSince1970) })
 
+// MARK: Touch-up
+
+/// A synthetic photo of a shirt: integer arithmetic only, so the TypeScript
+/// test makes the same bytes (swift-parity.test.ts has the twin). "wall" is a
+/// one-colour blue shirt, lit from one side and creased, on a warm white wall;
+/// "floor" is a two-tone shirt on a wooden floor; "leaning" is the wall shirt
+/// turned 10.4° clockwise (an exact turn: the 11-60-61 right triangle).
+func touchUpScene(_ kind: String, width: Int, height: Int) -> [UInt8] {
+    var rgba = [UInt8](repeating: 0, count: width * height * 4)
+    let center = width / 2
+    let middle = height / 2
+    func isPiece(_ column: Int, _ row: Int) -> Bool {
+        guard column >= 0, column < width else { return false }
+        var x = column
+        var y = row
+        if kind == "leaning" {
+            // Kept positive while dividing, so Swift and JavaScript round alike.
+            let (across, down) = (column - center, row - middle)
+            x = center + (across * 60 + down * 11 + 61000) / 61 - 1000
+            y = middle + (down * 60 - across * 11 + 61000) / 61 - 1000
+        }
+        let offset = abs(x - center)
+        let shoulders = height / 4
+        guard y >= shoulders, y < height * 7 / 8 else { return false }
+        return offset <= width / 5 || (y < shoulders + height / 6 && offset <= width * 2 / 5)
+    }
+    for row in 0..<height {
+        for column in 0..<width {
+            let noise = (column * 7 + row * 13 + column * row % 11) % 16
+            var pixel: [Int]
+            if isPiece(column, row) {
+                if kind == "floor" {
+                    pixel = row < height / 2
+                        ? [228 + noise / 2, 226 + noise / 2, 222 + noise / 2, 255]
+                        : [30 + noise, 36 + noise, 64 + noise, 255]
+                } else {
+                    let light = 120 - column * 50 / width
+                    let crease = (column + row / 2) % 9 < 2 ? 18 : 0
+                    pixel = [64, 96, 156].map { $0 * light / 100 + noise - crease } + [255]
+                }
+            } else {
+                let alpha = isPiece(column - 1, row) || isPiece(column + 1, row) ? 96 : 0
+                if kind == "floor" {
+                    pixel = [150 + noise, 96 + noise, 52 + noise, alpha]
+                } else {
+                    let shade = row * 14 / height
+                    pixel = [236, 229, 212].map { $0 - shade + noise / 2 } + [alpha]
+                }
+            }
+            for channel in 0..<4 {
+                rgba[(row * width + column) * 4 + channel] = UInt8(pixel[channel])
+            }
+        }
+    }
+    return rgba
+}
+
+/// Every fifth pixel's colour, base64: enough to pin the picture without
+/// filling the recording.
+func sampledColours(_ rgba: [UInt8]) -> J {
+    let pixels = stride(from: 0, to: rgba.count / 4, by: 5).flatMap { rgba[$0 * 4..<$0 * 4 + 3] }
+    return .s(Data(pixels).base64EncodedString())
+}
+
+var touchUp: [String: J] = [:]
+for kind in ["wall", "floor"] {
+    let scene = touchUpScene(kind, width: 96, height: 80)
+    let backdrop = TouchUp.measureBackdrop(rgba: scene, width: 96, height: 80)
+    touchUp[kind] = .o([
+        "gains": .a([.d(backdrop.redGain), .d(backdrop.greenGain), .d(backdrop.blueGain)]),
+        "exposure": .d(backdrop.exposure),
+        "pixels": sampledColours(TouchUp.apply(rgba: scene, width: 96, height: 80, backdrop: backdrop)),
+    ])
+}
+
+touchUp["levelAngle"] = .o(Dictionary(uniqueKeysWithValues: ["wall", "floor", "leaning"].map { kind in
+    (kind, J.d(TouchUp.levelAngle(rgba: touchUpScene(kind, width: 120, height: 100), width: 120, height: 100)))
+}))
+let wallScene = touchUpScene("wall", width: 96, height: 80)
+let wallBounds = TouchUp.opaqueBounds(rgba: wallScene, width: 96, height: 80)!
+let wallCrop = TouchUp.cropped(rgba: wallScene, width: 96, height: 80, to: wallBounds)
+touchUp["bounds"] = .a([.i(wallBounds.x), .i(wallBounds.y), .i(wallBounds.width), .i(wallBounds.height)])
+touchUp["runsOff"] = .o([
+    "whole": .b(TouchUp.runsOffPhoto(rgba: wallScene, width: 96, height: 80)),
+    "cropped": .b(TouchUp.runsOffPhoto(rgba: wallCrop, width: wallBounds.width, height: wallBounds.height)),
+])
+out["touchUp"] = .o(touchUp)
+
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
 try FileHandle.standardOutput.write(encoder.encode(J.o(out)))
