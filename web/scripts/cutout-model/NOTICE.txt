@@ -1,0 +1,14 @@
+Guapo's cutout model (isnet-fp16-v1.onnx)
+
+The model is ISNet with its "general use" weights, from DIS (Highly Accurate
+Dichotomous Image Segmentation) by Xuebin Qin et al.:
+https://github.com/xuebinqin/DIS
+
+It is licensed under the Apache License, Version 2.0; the license is in
+LICENSE-Apache-2.0.txt beside this file.
+
+The ONNX export it starts from is rembg's (https://github.com/danielgatis/rembg,
+MIT), release v0.0.0, file isnet-general-use.onnx.
+
+Changes made by Guapo (web/scripts/cutout-model/build.py): the graph keeps only
+its final mask output, and its weights are stored as 16-bit floats.

@@ -64,6 +64,17 @@ The website needs Node 24:
 cd web && npm ci && npm run dev   # http://localhost:5173, demo mode too
 ```
 
+Cutouts on the website need its model in `web/public/models` (86 MB, not in
+git). Build it once with the pinned tools; the Pages workflow does the same:
+
+```bash
+python3 -m venv /tmp/guapo-cutout
+/tmp/guapo-cutout/bin/pip install -r web/scripts/cutout-model/requirements.txt
+/tmp/guapo-cutout/bin/python -I web/scripts/cutout-model/build.py web/public/models
+```
+
+Without it the site works the same, and pieces keep their photo's background.
+
 ## How it fits together
 
 ```
@@ -301,13 +312,20 @@ docs/                      architecture, stylist API, Swift primer
 - **v1: the stylist.** Occasion- and weather-aware looks, swaps, inspo match,
   mirror check. Done.
 - **v1.5: friends and the web.** Open sign-ups with daily AI limits, and the
-  website with every v1 feature but on-device background removal. Done.
+  website with every v1 feature, cutouts included (on the device's GPU, where
+  the browser has WebGPU). Done.
 - **v2: try-on.** See a look on a photo of yourself (the Try-on tab is its placeholder).
 
 ## Credits
 
 Instrument Serif by The Instrument Serif Project Authors, under the
 [SIL Open Font License](ios/Guapo/Resources/Fonts/OFL.txt).
+
+The website's cutouts use ISNet from [DIS](https://github.com/xuebinqin/DIS)
+by Xuebin Qin et al., under the [Apache License 2.0](web/scripts/cutout-model/LICENSE-Apache-2.0.txt)
+([notice](web/scripts/cutout-model/NOTICE.txt)), exported to ONNX by
+[rembg](https://github.com/danielgatis/rembg) (MIT), and run by
+[ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT).
 
 ## License
 

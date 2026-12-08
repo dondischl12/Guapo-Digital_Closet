@@ -5,11 +5,16 @@ import { BackendError } from "../../data/errors";
 import {
   addPieceReducer,
   canSave,
+  CUTOUT_NOTES,
   INITIAL_ADD_STATE,
   newPieceItem,
+  savedImage,
+  showsCutout,
   taggingFailure,
+  taggingImage,
   type AddPieceAction,
   type AddPieceState,
+  type Cutout,
   type PreparedPhoto,
 } from "./addPiece";
 
@@ -20,6 +25,16 @@ const PHOTO: PreparedPhoto = {
   previewUrl: "blob:preview",
   width: 1200,
   height: 1600,
+  cutout: null,
+};
+
+const CUTOUT: Cutout = {
+  png: new Blob(["png"], { type: "image/png" }),
+  forTagging: new Blob(["cutout on white"], { type: "image/jpeg" }),
+  previewUrl: "blob:cutout",
+  width: 900,
+  height: 1300,
+  pieces: 1,
 };
 
 const TAGS: ItemTags = {
@@ -35,6 +50,13 @@ const TAGS: ItemTags = {
   vibes: ["workwear"],
   fabric: "cotton canvas",
   brand: null,
+};
+
+const SNEAKERS: ItemTags = {
+  ...TAGS,
+  name: "White sneaker",
+  category: "shoes",
+  subcategory: "sneakers",
 };
 
 function run(...actions: AddPieceAction[]): AddPieceState {
@@ -130,6 +152,119 @@ describe("Add a piece", () => {
   });
 });
 
+describe("Cutouts", () => {
+  const cutting = [
+    { type: "pick" },
+    { type: "prepared", photo: PHOTO, cutout: { kind: "cutting" } },
+  ] as const;
+
+  it("cuts the piece out before the review, then tags the cutout", () => {
+    const working = run(...cutting);
+    expect(working.stage).toBe("cutting");
+    expect(working.cutoutStep).toEqual({ kind: "cutting" });
+    expect(canSave(working)).toBe(false);
+
+    const review = addPieceReducer(working, { type: "cutoutFinished", cutout: CUTOUT, note: null });
+    expect(review.stage).toBe("review");
+    expect(review.tagging).toEqual({ kind: "running" });
+    expect(review.photo?.cutout).toBe(CUTOUT);
+    expect(review.cutoutStep).toBeNull();
+    expect(showsCutout(review)).toBe(true);
+    if (!review.photo) throw new Error("No photo");
+    expect(taggingImage(review.photo)).toBe(CUTOUT.forTagging);
+    expect(savedImage(review)).toBe(CUTOUT.png);
+  });
+
+  it("asks before the download, then counts it up", () => {
+    const offered = run(
+      { type: "pick" },
+      {
+        type: "prepared",
+        photo: PHOTO,
+        cutout: { kind: "offer", bytes: 119_000_000 },
+      },
+    );
+    expect(offered.cutoutStep).toEqual({ kind: "offer", bytes: 119_000_000 });
+    // Progress only counts once the download is on.
+    expect(addPieceReducer(offered, { type: "cutoutProgress", loaded: 1, total: 2 })).toBe(offered);
+
+    const accepted = addPieceReducer(offered, { type: "cutoutAccepted" });
+    expect(accepted.cutoutStep).toEqual({ kind: "downloading", loaded: 0, total: 119_000_000 });
+    const halfway = addPieceReducer(accepted, {
+      type: "cutoutProgress",
+      loaded: 60_000_000,
+      total: 119_000_000,
+    });
+    expect(halfway.cutoutStep).toEqual({
+      kind: "downloading",
+      loaded: 60_000_000,
+      total: 119_000_000,
+    });
+    expect(addPieceReducer(halfway, { type: "cutoutCutting" }).cutoutStep).toEqual({
+      kind: "cutting",
+    });
+  });
+
+  it("keeps the photo, and says why, when the tool decides against a cutout", () => {
+    const review = run(...cutting, {
+      type: "cutoutFinished",
+      cutout: null,
+      note: CUTOUT_NOTES.unclear,
+    });
+    expect(review.stage).toBe("review");
+    expect(review.photo?.cutout).toBeNull();
+    expect(review.cutoutNote).toBe(CUTOUT_NOTES.unclear);
+    expect(showsCutout(review)).toBe(false);
+    expect(savedImage(review)).toBe(PHOTO.display);
+    if (!review.photo) throw new Error("No photo");
+    expect(taggingImage(review.photo)).toBe(PHOTO.forTagging);
+  });
+
+  it("draws one cut-out shoe as a pair, unless you keep the background", () => {
+    const tagged = run(
+      ...cutting,
+      { type: "cutoutFinished", cutout: CUTOUT, note: null },
+      { type: "tagged", tags: SNEAKERS },
+    );
+    expect(tagged.draft.singleShoe).toBe(true);
+
+    const kept = addPieceReducer(tagged, { type: "keepBackground", keep: true });
+    expect(kept.keepsBackground).toBe(true);
+    expect(kept.draft.singleShoe).toBe(false);
+    expect(showsCutout(kept)).toBe(false);
+    expect(savedImage(kept)).toBe(PHOTO.display);
+
+    const back = addPieceReducer(kept, { type: "keepBackground", keep: false });
+    expect(back.draft.singleShoe).toBe(true);
+    expect(savedImage(back)).toBe(CUTOUT.png);
+
+    // Two shapes are a pair already; a coat is never one shoe.
+    const pair = run(
+      ...cutting,
+      { type: "cutoutFinished", cutout: { ...CUTOUT, pieces: 2 }, note: null },
+      { type: "tagged", tags: SNEAKERS },
+    );
+    expect(pair.draft.singleShoe).toBe(false);
+    const coat = run(
+      ...cutting,
+      { type: "cutoutFinished", cutout: CUTOUT, note: null },
+      { type: "tagged", tags: TAGS },
+    );
+    expect(coat.draft.singleShoe).toBe(false);
+  });
+
+  it("has nothing to set aside without a cutout, and drops a late cutout", () => {
+    const plain = run(...reviewing);
+    expect(addPieceReducer(plain, { type: "keepBackground", keep: true })).toBe(plain);
+    expect(addPieceReducer(plain, { type: "cutoutFinished", cutout: CUTOUT, note: null })).toBe(
+      plain,
+    );
+    const retaken = run(...cutting, { type: "startOver" });
+    expect(retaken).toBe(INITIAL_ADD_STATE);
+    expect(addPieceReducer(retaken, { type: "cutoutCutting" })).toBe(retaken);
+  });
+});
+
 describe("Tagging failures", () => {
   const FILL_IN = "You can fill it in yourself.";
 
@@ -214,13 +349,15 @@ describe("Tagging failures", () => {
 });
 
 describe("New piece", () => {
-  it("stores the website's JPEG display image as the cutout, in the owner's folder", () => {
+  it("stores a cutout as a PNG and a photo as a JPEG, in the owner's folder", () => {
     const owner = "0C0A7000-0000-4000-8000-0000000000AA";
     const id = "0c0a7000-0000-4000-8000-000000000042";
-    const item = newPieceItem(draftFromTags(TAGS), { id, owner, createdAt: 1_765_000_000_000 });
+    const ids = { id, owner, createdAt: 1_765_000_000_000 };
+    const item = newPieceItem(draftFromTags(TAGS), ids, false);
     const folder = `0c0a7000-0000-4000-8000-0000000000aa/items/${id}`;
     expect(item.imagePath).toBe(`${folder}/original.jpg`);
     expect(item.cutoutPath).toBe(`${folder}/cutout.jpg`);
+    expect(newPieceItem(draftFromTags(TAGS), ids, true).cutoutPath).toBe(`${folder}/cutout.png`);
     expect(item.id).toBe(id);
     expect(item.name).toBe("Navy chore coat");
     expect(item.subcategory).toBe("chore coat");

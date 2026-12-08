@@ -39,3 +39,6 @@ web/node_modules/
 web/dist/
 web/.env.local
 web/.env.*.local
+# The cutout model is built from its upstream release by web/scripts/cutout_model.py
+# (86 MB, too big for git); the Pages workflow builds it the same way.
+web/public/models/

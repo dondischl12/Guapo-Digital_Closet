@@ -11,7 +11,10 @@ import { useAccount } from "../../app/AccountContext";
 import { usePhotoUrl } from "../../data/photoUrls";
 import styles from "./GarmentImage.module.css";
 
-/** A photo saved by the iPhone app is a transparent PNG cutout; one from the website is a JPEG. */
+/**
+ * A cutout (from the app or the website) is a transparent PNG; a piece that
+ * kept its photo's background, a JPEG.
+ */
 export function isCutout(path: string): boolean {
     return path.toLowerCase().endsWith(".png");
 }

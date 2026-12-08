@@ -13,6 +13,8 @@ const webRoot = fileURLToPath(new URL(".", import.meta.url));
  * Security Policy in a meta tag: scripts, styles and fonts from this site
  * only, and network calls only to this Supabase project and Open-Meteo. An
  * injected script or a stray third-party request is refused by the browser.
+ * 'wasm-unsafe-eval' lets the cutout worker compile this site's own
+ * WebAssembly (ONNX Runtime); it allows no eval of JavaScript.
  * Dev builds skip it (Vite's dev server injects inline styles and a socket).
  */
 function contentSecurityPolicy(mode: string): Plugin {
@@ -25,7 +27,7 @@ function contentSecurityPolicy(mode: string): Plugin {
   }
   const policy = [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self'",
     "font-src 'self'",
     `img-src 'self' blob: data: ${supabase}`.trim(),
@@ -67,6 +69,10 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: "es2023",
     sourcemap: true,
+  },
+  // The cutout worker loads ONNX Runtime on demand: a module worker can split it off.
+  worker: {
+    format: "es",
   },
   test: {
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],

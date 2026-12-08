@@ -68,6 +68,12 @@ and `fit-check`.
   Inject models through `init` with `State(initialValue:)` instead.
 - Vision's foreground mask doesn't run in the Simulator; `SubjectLifter` falls
   back to the whole photo there. Check background removal on a device.
+- The website's cutouts need `web/public/models/isnet-fp16-v1.onnx` (built by
+  `web/scripts/cutout-model/build.py`, git-ignored) and WebGPU with
+  `shader-f16`. Updating onnxruntime-web means updating `WASM_FILE` in
+  `web/src/data/cutout/files.ts` (a test says so); a new model build gets a
+  new file name, so browsers drop the old one. Vite's dev server reloads the
+  page the first time the cutout worker loads (it pre-bundles the runtime).
 - `DemoBackend(latency: .zero)` plus `ScriptedBackend` (GuapoTests/Support)
   make store tests synchronous-fast and let any backend call fail on demand.
 - `ClosetBackend.delete` removes the row only. `ClosetStore.delete` removes the

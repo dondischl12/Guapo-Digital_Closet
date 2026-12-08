@@ -1,0 +1,10 @@
+# The tools that build the cutout model, pinned: build.py checks the model it
+# makes is byte for byte the one the website pins, so a different version of
+# any of these shows up as a failed build, never as a different model.
+onnx==1.23.2
+onnxconverter-common==1.16.0
+numpy==2.5.5
+protobuf==7.36.2
+ml_dtypes==0.7.0
+packaging==26.4
+typing_extensions==4.16.0

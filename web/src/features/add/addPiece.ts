@@ -2,24 +2,57 @@ import { draftFromTags, itemFolder, makeItemDraft, makeItemFromDraft } from "../
 import type { EpochMs, Item, ItemDraft, ItemTags, Uuid } from "../../core";
 import { BackendError, userMessage } from "../../data/errors";
 
-// Photo → AI tags → your edits → saved piece: the state of the Add a piece
-// flow as a plain reducer, a port of the iOS AddItemModel. The component
-// runs the side effects (decoding, the tag request, the upload) and reports
-// back here; everything this file decides is testable without a browser.
+// Photo → cutout → AI tags → your edits → saved piece: the state of the Add
+// a piece flow as a plain reducer, a port of the iOS AddItemModel. The
+// component runs the side effects (decoding, the cutout, the tag request,
+// the upload) and reports back here; everything this file decides is
+// testable without a browser.
 
 /** One picked photo, re-encoded in the browser (no EXIF, upright). */
 export interface PreparedPhoto {
   /** ≤ 1600 px: the item's image. */
   readonly original: Blob;
-  /** ≤ 1024 px: the item's "cutout" (the website has no background removal). */
+  /** ≤ 1024 px JPEG: what the piece shows when it keeps its background. */
   readonly display: Blob;
-  /** ≤ 768 px on white: sent to the tagger, never stored. */
+  /** ≤ 768 px on white: sent to the tagger when there's no cutout, never stored. */
   readonly forTagging: Blob;
   /** An object URL of `display`, for the review stage. */
   readonly previewUrl: string;
   readonly width: number;
   readonly height: number;
+  /** The piece lifted off its background, where this browser could; null keeps the photo. */
+  readonly cutout: Cutout | null;
 }
+
+/** A piece cut out on the device, as the iPhone app makes them. */
+export interface Cutout {
+  /** Transparent PNG cropped to the piece, ≤ 1400 px: the piece's image. */
+  readonly png: Blob;
+  /** The cutout on white, ≤ 768 px JPEG: sent to the tagger, never stored. */
+  readonly forTagging: Blob;
+  /** An object URL of `png`, for the review stage. */
+  readonly previewUrl: string;
+  readonly width: number;
+  readonly height: number;
+  /** Separate shapes in it: one shoe on its own is drawn as a pair. */
+  readonly pieces: number;
+}
+
+/** Why a piece keeps its background after the tool ran: one or two sentences. */
+export const CUTOUT_NOTES = {
+  unclear:
+    "Couldn't lift it cleanly off the background, so the photo keeps it. A plain backdrop that contrasts with the piece helps.",
+  download:
+    "Couldn't download the cutout tool, so the photo keeps its background. It'll try again with the next piece.",
+  failed: "The cutout didn't work this time, so the photo keeps its background.",
+} as const;
+
+/** Between the photo and the review, while the cutout is made. */
+export type CutoutStep =
+  /** The tool isn't on this device yet: asks before a download this big. */
+  | { readonly kind: "offer"; readonly bytes: number }
+  | { readonly kind: "downloading"; readonly loaded: number; readonly total: number }
+  | { readonly kind: "cutting" };
 
 export type Tagging =
   | { readonly kind: "running" }
@@ -29,12 +62,18 @@ export type Tagging =
   | { readonly kind: "manual" }
   | { readonly kind: "failed"; readonly message: string; readonly canRetry: boolean };
 
-export type AddStage = "choosing" | "preparing" | "review" | "saving";
+export type AddStage = "choosing" | "preparing" | "cutting" | "review" | "saving";
 
 export interface AddPieceState {
   readonly stage: AddStage;
   readonly tagging: Tagging;
   readonly photo: PreparedPhoto | null;
+  /** While the stage is "cutting": where the cutout is. */
+  readonly cutoutStep: CutoutStep | null;
+  /** "Keep the background": the cutout is set aside and the photo is saved instead. */
+  readonly keepsBackground: boolean;
+  /** Why there's no cutout, when the tool ran and decided against one. */
+  readonly cutoutNote: string | null;
   readonly draft: ItemDraft;
   /** What the tagger said, saved with the item for later comparison. */
   readonly aiTags: ItemTags | null;
@@ -48,6 +87,9 @@ export const INITIAL_ADD_STATE: AddPieceState = {
   stage: "choosing",
   tagging: { kind: "running" },
   photo: null,
+  cutoutStep: null,
+  keepsBackground: false,
+  cutoutNote: null,
   draft: makeItemDraft(),
   aiTags: null,
   problem: null,
@@ -56,8 +98,19 @@ export const INITIAL_ADD_STATE: AddPieceState = {
 
 export type AddPieceAction =
   | { readonly type: "pick" }
-  | { readonly type: "prepared"; readonly photo: PreparedPhoto }
+  /** With a cutout step, the cutout comes next; without one, the review. */
+  | { readonly type: "prepared"; readonly photo: PreparedPhoto; readonly cutout?: CutoutStep }
   | { readonly type: "prepareFailed"; readonly message: string }
+  | { readonly type: "cutoutAccepted" }
+  | { readonly type: "cutoutProgress"; readonly loaded: number; readonly total: number }
+  | { readonly type: "cutoutCutting" }
+  /** The cutout is made, or not (with a note when the tool said why). */
+  | {
+      readonly type: "cutoutFinished";
+      readonly cutout: Cutout | null;
+      readonly note: string | null;
+    }
+  | { readonly type: "keepBackground"; readonly keep: boolean }
   | { readonly type: "tagged"; readonly tags: ItemTags }
   | { readonly type: "tagFailed"; readonly message: string; readonly canRetry: boolean }
   | { readonly type: "tagManually" }
@@ -74,10 +127,46 @@ export function addPieceReducer(state: AddPieceState, action: AddPieceAction): A
       return { ...INITIAL_ADD_STATE, stage: "preparing" };
     case "prepared":
       if (state.stage !== "preparing") return state;
-      return { ...INITIAL_ADD_STATE, stage: "review", photo: action.photo };
+      return action.cutout
+        ? { ...INITIAL_ADD_STATE, stage: "cutting", photo: action.photo, cutoutStep: action.cutout }
+        : { ...INITIAL_ADD_STATE, stage: "review", photo: action.photo };
     case "prepareFailed":
       if (state.stage !== "preparing") return state;
       return { ...INITIAL_ADD_STATE, problem: action.message };
+    case "cutoutAccepted":
+      if (state.cutoutStep?.kind !== "offer") return state;
+      return {
+        ...state,
+        cutoutStep: { kind: "downloading", loaded: 0, total: state.cutoutStep.bytes },
+      };
+    case "cutoutProgress":
+      if (state.cutoutStep?.kind !== "downloading") return state;
+      return {
+        ...state,
+        cutoutStep: { kind: "downloading", loaded: action.loaded, total: action.total },
+      };
+    case "cutoutCutting":
+      if (state.stage !== "cutting") return state;
+      return { ...state, cutoutStep: { kind: "cutting" } };
+    case "cutoutFinished":
+      if (state.stage !== "cutting" || !state.photo) return state;
+      return {
+        ...state,
+        stage: "review",
+        photo: { ...state.photo, cutout: action.cutout },
+        cutoutStep: null,
+        cutoutNote: action.cutout ? null : action.note,
+      };
+    case "keepBackground": {
+      if (state.stage !== "review" || !state.photo?.cutout) return state;
+      // Only a cutout of one shoe is drawn as a pair; a photo is drawn as it is.
+      const singleShoe = !action.keep && state.photo.cutout.pieces === 1;
+      return {
+        ...state,
+        keepsBackground: action.keep,
+        draft: { ...state.draft, singleShoe: state.draft.category === "shoes" && singleShoe },
+      };
+    }
     case "tagged":
       // A late answer after "Fill in myself" or a retake isn't news.
       if (state.stage !== "review" || state.tagging.kind !== "running") return state;
@@ -85,7 +174,7 @@ export function addPieceReducer(state: AddPieceState, action: AddPieceAction): A
         ...state,
         tagging: { kind: "done" },
         aiTags: action.tags,
-        draft: draftFromTags(action.tags),
+        draft: draftFromTags(action.tags, showsCutout(state) && state.photo?.cutout?.pieces === 1),
       };
     case "tagFailed":
       if (state.stage !== "review" || state.tagging.kind !== "running") return state;
@@ -113,6 +202,16 @@ export function addPieceReducer(state: AddPieceState, action: AddPieceAction): A
     case "startOver":
       return INITIAL_ADD_STATE;
   }
+}
+
+/** Whether the piece will be saved (and is shown) as its cutout rather than its photo. */
+export function showsCutout(state: AddPieceState): boolean {
+  return (state.photo?.cutout ?? null) !== null && !state.keepsBackground;
+}
+
+/** What the tagger reads: the cutout on white when there is one (fewer distractions). */
+export function taggingImage(photo: PreparedPhoto): Blob {
+  return photo.cutout?.forTagging ?? photo.forTagging;
 }
 
 /** Saving needs a photo, a finished (or abandoned) tagging pass, and nothing in flight. */
@@ -160,13 +259,23 @@ export function taggingFailure(error: unknown): { message: string; canRetry: boo
 // MARK: Saving
 
 /**
- * The new piece's row. The website keeps the photo's background, so the
- * "cutout" is a ≤ 1024 px JPEG beside the original, not the iPhone app's PNG.
+ * The new piece's row. A cutout is stored as a transparent PNG, as the
+ * iPhone app stores them; a piece that keeps its background, as a ≤ 1024 px
+ * JPEG. The extension is how every client tells the two apart.
  */
 export function newPieceItem(
   draft: ItemDraft,
   ids: { readonly id: Uuid; readonly owner: Uuid; readonly createdAt: EpochMs },
+  isCutout: boolean,
 ): Item {
   const item = makeItemFromDraft(draft, ids);
-  return { ...item, cutoutPath: `${itemFolder(ids.owner, ids.id)}/cutout.jpg` };
+  const file = isCutout ? "cutout.png" : "cutout.jpg";
+  return { ...item, cutoutPath: `${itemFolder(ids.owner, ids.id)}/${file}` };
+}
+
+/** The piece's image as it will be saved: the cutout PNG, or the photo with its background. */
+export function savedImage(state: AddPieceState): Blob | null {
+  const photo = state.photo;
+  if (!photo) return null;
+  return showsCutout(state) && photo.cutout ? photo.cutout.png : photo.display;
 }

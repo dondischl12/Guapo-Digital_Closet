@@ -100,6 +100,83 @@
     line-height: 1.2;
 }
 
+/* Cutting: still the dark ground, the photo waiting above the offer or the progress. */
+.cutting {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+    animation: appear 0.3s var(--ease);
+}
+
+/* Same zero basis as .stageArea: a size container sized from its content collapses. */
+.cuttingPhoto {
+    flex: 1 1 0;
+    min-height: 160px;
+    display: grid;
+    place-items: center;
+    container-type: size;
+}
+
+.cuttingImage {
+    width: auto;
+    height: auto;
+    max-width: 100cqw;
+    max-height: 100cqh;
+    border-radius: 14px;
+    opacity: 0.85;
+    transform: rotate(-2deg);
+    user-select: none;
+}
+
+/* The photo breathes while the tool works. */
+.working {
+    animation: breathe 1.4s var(--ease) infinite alternate;
+}
+
+.offer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m);
+    outline: none;
+}
+
+.progress {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s);
+    min-height: 132px;
+    color: rgb(251 249 245 / 0.85);
+    outline: none;
+}
+
+.bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: rgb(251 249 245 / 0.18);
+    overflow: hidden;
+}
+
+.barFill {
+    height: 100%;
+    background: var(--paper);
+    transform-origin: left;
+    transition: transform 0.2s linear;
+}
+
+.meta {
+    color: rgb(251 249 245 / 0.6);
+    font-size: var(--small);
+    font-variant-numeric: tabular-nums;
+}
+
+button.skip {
+    margin-left: calc(-1 * var(--xs));
+    color: rgb(251 249 245 / 0.72);
+}
+
 /* Review: the light ground. */
 .review {
     display: flex;
@@ -118,7 +195,15 @@
     outline: none;
 }
 
+.photoBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--xs);
+}
+
 .photoStage {
+    align-self: stretch;
     height: 300px;
     flex: none;
 }
@@ -132,7 +217,20 @@
     justify-content: center;
 }
 
-/* The website keeps the photo's background: a print laid on the linen. */
+/* A cutout lies on the linen, as in a flat lay. */
+.cutout {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    transform: rotate(-2deg);
+    filter: drop-shadow(0 16px 9px rgb(var(--shadow-tint) / 0.2))
+        drop-shadow(0 2px 1.5px rgb(var(--shadow-tint) / 0.14));
+    user-select: none;
+    animation: appear 0.3s var(--ease);
+}
+
+/* A photo that keeps its background: a print laid on the linen. */
 .photo {
     width: auto;
     height: auto;
@@ -190,6 +288,17 @@
     margin-left: calc(-1 * var(--xs));
 }
 
+/* A toggle: pressed, it reads as chosen. */
+.backgroundToggle {
+    margin-left: calc(-1 * var(--xs));
+}
+
+.backgroundToggle[aria-pressed="true"] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
 .editor {
     animation: appear 0.3s var(--ease);
 }
@@ -201,6 +310,15 @@ button.busy {
 @keyframes appear {
     from {
         opacity: 0;
+    }
+}
+
+@keyframes breathe {
+    from {
+        opacity: 0.85;
+    }
+    to {
+        opacity: 0.45;
     }
 }
 

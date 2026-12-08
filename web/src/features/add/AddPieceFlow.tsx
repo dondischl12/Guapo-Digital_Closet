@@ -13,14 +13,17 @@ import { Camera, Images, Undo2 } from "lucide-react";
 import { isDraftValid, STAGE_ASPECT_RATIO } from "../../core";
 import type { ItemDraft } from "../../core";
 import { useAccount } from "../../app/AccountContext";
+import { cutoutTool, type CutoutSupport } from "../../data/cutout/cutoutTool";
 import { isCancellation, userMessage } from "../../data/errors";
 import {
+    CUTOUT_SOURCE_MAX_SIDE,
     decodePhoto,
     DISPLAY,
     encodeJpeg,
     FOR_TAGGING,
     ORIGINAL,
     PhotoError,
+    scaledBitmap,
 } from "../../data/photos";
 import { Button } from "../../ui/Button";
 import { Sheet } from "../../ui/Sheet";
@@ -33,10 +36,16 @@ import { ConfirmSheet } from "../wardrobe/ConfirmSheet";
 import {
     addPieceReducer,
     canSave,
+    CUTOUT_NOTES,
     INITIAL_ADD_STATE,
     newPieceItem,
+    savedImage,
+    showsCutout,
     taggingFailure,
+    taggingImage,
     type AddPieceState,
+    type Cutout,
+    type CutoutStep,
     type PreparedPhoto,
 } from "./addPiece";
 import styles from "./AddPieceFlow.module.css";
@@ -47,10 +56,11 @@ interface Props {
 }
 
 /**
- * Add a piece: photograph it (or pick a photo), let the tagger read it, fix
- * anything that's off, save. Capture is on the dark ground, where the photo
- * is the subject; review switches to the light one. A port of the iOS
- * AddItemFlow. It owns its sheet and calls onClose when saved or abandoned.
+ * Add a piece: photograph it (or pick a photo), cut it out of its
+ * background where the browser can, let the tagger read it, fix anything
+ * that's off, save. Capture is on the dark ground, where the photo is the
+ * subject; review switches to the light one. A port of the iOS AddItemFlow.
+ * It owns its sheet and calls onClose when saved or abandoned.
  */
 export function AddPieceFlow({ open, onClose }: Props) {
     // A fresh session (state, photo, tags) every time it opens. The sheet
@@ -72,16 +82,24 @@ function AddPieceSession({ open, onClose }: Props) {
 
     /** The photo being read or tagged; replaced by each new pick or retry. */
     const work = useRef<AbortController | null>(null);
+    /** The cutout being made ("Skip" stops just this, not the photo). */
+    const cutWork = useRef<AbortController | null>(null);
+    /** The copy of the photo the cutout is cut from, while the download offer waits. */
+    const cutSource = useRef<ImageBitmap | null>(null);
     const saving = useRef(false);
     /** What focus moves to when the stage changes: the top of the new stage. */
     const heading = useRef<HTMLDivElement>(null);
-    const shownStage = useRef(state.stage);
+    const shownStage = useRef<string>(state.stage);
 
-    // Closing (or leaving) stops whatever is still reading the photo.
+    // Closing (or leaving) stops whatever is still reading the photo, and the
+    // cutout tool lets go of the GPU unless another piece comes soon.
     useEffect(() => {
         if (!open) return undefined;
         return () => {
             work.current?.abort();
+            cutSource.current?.close();
+            cutSource.current = null;
+            cutoutTool().idle();
         };
     }, [open]);
 
@@ -93,15 +111,25 @@ function AddPieceSession({ open, onClose }: Props) {
         };
     }, [previewUrl]);
 
-    // A new stage replaces the button that led to it: focus its heading, so
-    // keyboard and screen-reader users land at the top of what's new.
+    const cutoutUrl = state.photo?.cutout?.previewUrl;
     useEffect(() => {
-        if (shownStage.current === state.stage) return;
+        if (!cutoutUrl) return undefined;
+        return () => {
+            URL.revokeObjectURL(cutoutUrl);
+        };
+    }, [cutoutUrl]);
+
+    // A new stage replaces the button that led to it: focus its heading, so
+    // keyboard and screen-reader users land at the top of what's new. The
+    // download offer counts as its own stage: its buttons go when it's answered.
+    const view = state.cutoutStep?.kind === "offer" ? "offer" : state.stage;
+    useEffect(() => {
+        if (shownStage.current === view) return;
         const fromSaving = shownStage.current === "saving";
-        shownStage.current = state.stage;
-        if (state.stage === "saving" || fromSaving) return;
-        heading.current?.focus({ preventScroll: state.stage !== "review" });
-    }, [state.stage]);
+        shownStage.current = view;
+        if (view === "saving" || fromSaving) return;
+        heading.current?.focus({ preventScroll: view !== "review" });
+    }, [view]);
 
     const startWork = (): AbortController => {
         work.current?.abort();
@@ -111,7 +139,7 @@ function AddPieceSession({ open, onClose }: Props) {
     };
 
     const tag = (photo: PreparedPhoto, controller: AbortController) => {
-        backend.tag(photo.forTagging, controller.signal).then(
+        backend.tag(taggingImage(photo), controller.signal).then(
             (response) => {
                 if (!controller.signal.aborted) dispatch({ type: "tagged", tags: response.tags });
             },
@@ -122,23 +150,121 @@ function AddPieceSession({ open, onClose }: Props) {
         );
     };
 
+    const dropCutSource = () => {
+        cutSource.current?.close();
+        cutSource.current = null;
+    };
+
     const pick = (file: File | undefined) => {
         if (!file) return;
         const controller = startWork();
         dispatch({ type: "pick" });
-        preparePhoto(file).then(
-            (prepared) => {
-                if (controller.signal.aborted) return;
-                const photo = { ...prepared, previewUrl: URL.createObjectURL(prepared.display) };
-                dispatch({ type: "prepared", photo });
-                tag(photo, controller);
-            },
-            (error: unknown) => {
-                if (!controller.signal.aborted) {
-                    dispatch({ type: "prepareFailed", message: photoProblem(error) });
-                }
-            },
-        );
+        dropCutSource();
+        void prepare(file, controller);
+    };
+
+    /** Reads the photo, then cuts it out (asking first if that needs a download) or tags it. */
+    const prepare = async (file: File, controller: AbortController) => {
+        // Whether this browser can cut out is asked while the photo decodes.
+        const support = cutoutTool().check();
+        let prepared: Awaited<ReturnType<typeof preparePhoto>>;
+        try {
+            prepared = await preparePhoto(file, support);
+        } catch (error) {
+            if (!controller.signal.aborted) {
+                dispatch({ type: "prepareFailed", message: photoProblem(error) });
+            }
+            return;
+        }
+        const { source, cutouts, ...rest } = prepared;
+        if (controller.signal.aborted) {
+            source?.close();
+            return;
+        }
+        const photo: PreparedPhoto = {
+            ...rest,
+            previewUrl: URL.createObjectURL(rest.display),
+            cutout: null,
+        };
+        if (!source || cutouts.kind === "off") {
+            source?.close();
+            dispatch({ type: "prepared", photo });
+            tag(photo, controller);
+            return;
+        }
+        cutSource.current = source;
+        if (cutouts.kind === "download") {
+            // A download this big is the person's call: the sheet asks.
+            dispatch({ type: "prepared", photo, cutout: { kind: "offer", bytes: cutouts.bytes } });
+            return;
+        }
+        dispatch({ type: "prepared", photo, cutout: { kind: "cutting" } });
+        await cutOut(photo, controller);
+    };
+
+    /** Starts the tool (downloading it the first time), cuts the piece out, then tags it. */
+    const cutOut = async (photo: PreparedPhoto, controller: AbortController) => {
+        const source = cutSource.current;
+        cutSource.current = null;
+        const cutting = new AbortController();
+        cutWork.current = cutting;
+        const stop = () => {
+            cutting.abort();
+        };
+        controller.signal.addEventListener("abort", stop);
+        let cutout: Cutout | null = null;
+        let note: string | null = null;
+        let downloaded = false;
+        try {
+            if (!source) throw new Error("The photo to cut out is gone.");
+            const tool = cutoutTool();
+            await tool.start((loaded, total) => {
+                dispatch({ type: "cutoutProgress", loaded, total });
+            }, cutting.signal);
+            downloaded = true;
+            dispatch({ type: "cutoutCutting" });
+            const result = await tool.cut(source, cutting.signal);
+            if (cutting.signal.aborted) return;
+            if (result.kind === "cutout") {
+                const { png, forTagging, width, height, pieces } = result;
+                const previewUrl = URL.createObjectURL(png);
+                cutout = { png, forTagging, previewUrl, width, height, pieces };
+            } else {
+                note = CUTOUT_NOTES.unclear;
+            }
+        } catch (error) {
+            // Skipped, retaken or closed: whoever stopped it moves on.
+            if (cutting.signal.aborted) return;
+            console.warn("The cutout didn't work.", error);
+            note = downloaded ? CUTOUT_NOTES.failed : CUTOUT_NOTES.download;
+        } finally {
+            source?.close();
+            controller.signal.removeEventListener("abort", stop);
+        }
+        dispatch({ type: "cutoutFinished", cutout, note });
+        tag({ ...photo, cutout }, controller);
+    };
+
+    const acceptCutout = () => {
+        const controller = work.current;
+        if (state.cutoutStep?.kind !== "offer" || !state.photo || !controller) return;
+        dispatch({ type: "cutoutAccepted" });
+        void cutOut(state.photo, controller);
+    };
+
+    /**
+     * "Keep the background" on the offer, or "Skip" while the tool downloads
+     * or cuts: the photo goes on as it is. Declining the download (either
+     * way) isn't asked again until the next visit.
+     */
+    const skipCutout = () => {
+        const controller = work.current;
+        if (state.stage !== "cutting" || !state.photo || !controller) return;
+        if (state.cutoutStep?.kind !== "cutting") cutoutTool().declineForNow();
+        cutWork.current?.abort();
+        dropCutSource();
+        dispatch({ type: "cutoutFinished", cutout: null, note: null });
+        tag(state.photo, controller);
     };
 
     const retryTagging = () => {
@@ -155,25 +281,27 @@ function AddPieceSession({ open, onClose }: Props) {
 
     const startOver = () => {
         work.current?.abort();
+        dropCutSource();
         dispatch({ type: "startOver" });
     };
 
     const save = async () => {
         dispatch({ type: "saveAttempted" });
         const { photo, draft, aiTags } = state;
-        if (saving.current || !canSave(state) || !photo || !isDraftValid(draft)) return;
+        const image = savedImage(state);
+        if (saving.current || !canSave(state) || !photo || !image || !isDraftValid(draft)) return;
         saving.current = true;
         dispatch({ type: "saveStarted" });
-        const item = newPieceItem(draft, {
-            id: crypto.randomUUID(),
-            owner: session.userId,
-            createdAt: Date.now(),
-        });
+        const item = newPieceItem(
+            draft,
+            { id: crypto.randomUUID(), owner: session.userId, createdAt: Date.now() },
+            showsCutout(state),
+        );
         // Shown from memory at once; the grid never waits on a download.
         photos.remember(item.imagePath, photo.original);
-        photos.remember(item.cutoutPath, photo.display);
+        photos.remember(item.cutoutPath, image);
         try {
-            const saved = await closet.add(item, aiTags, photo.original, photo.display);
+            const saved = await closet.add(item, aiTags, photo.original, image);
             toast.show(`Added ${saved.name}`);
             onClose();
         } catch (error) {
@@ -197,7 +325,8 @@ function AddPieceSession({ open, onClose }: Props) {
         onClose();
     };
 
-    const dark = state.stage === "choosing" || state.stage === "preparing";
+    const dark =
+        state.stage === "choosing" || state.stage === "preparing" || state.stage === "cutting";
 
     return (
         <>
@@ -240,6 +369,16 @@ function AddPieceSession({ open, onClose }: Props) {
                         </h2>
                     </div>
                 ) : null}
+                {state.stage === "cutting" && state.photo && state.cutoutStep ? (
+                    <Cutting
+                        step={state.cutoutStep}
+                        photo={state.photo}
+                        titleId={titleId}
+                        heading={heading}
+                        onAccept={acceptCutout}
+                        onSkip={skipCutout}
+                    />
+                ) : null}
                 {state.stage === "review" || state.stage === "saving" ? (
                     <Review
                         state={state}
@@ -247,6 +386,9 @@ function AddPieceSession({ open, onClose }: Props) {
                         heading={heading}
                         onEdit={(draft) => {
                             dispatch({ type: "edit", draft });
+                        }}
+                        onKeepBackground={(keep) => {
+                            dispatch({ type: "keepBackground", keep });
                         }}
                         onRetake={startOver}
                         onFillIn={fillInMyself}
@@ -423,6 +565,7 @@ function Review({
     titleId,
     heading,
     onEdit,
+    onKeepBackground,
     onRetake,
     onFillIn,
     onRetry,
@@ -432,6 +575,7 @@ function Review({
     readonly titleId: string;
     readonly heading: RefObject<HTMLDivElement | null>;
     readonly onEdit: (draft: ItemDraft) => void;
+    readonly onKeepBackground: (keep: boolean) => void;
     readonly onRetake: () => void;
     readonly onFillIn: () => void;
     readonly onRetry: () => void;
@@ -440,6 +584,7 @@ function Review({
     const isSaving = state.stage === "saving";
     const tagging = state.tagging;
     const photo = state.photo;
+    const cutout = showsCutout(state) ? photo?.cutout : null;
 
     return (
         <div className={styles.review}>
@@ -453,18 +598,47 @@ function Review({
             </div>
 
             {photo ? (
-                <Linen className={styles.photoStage}>
-                    <div className={styles.photoFrame}>
-                        <img
-                            className={styles.photo}
-                            src={photo.previewUrl}
-                            width={photo.width}
-                            height={photo.height}
-                            alt="Your photo of the new piece"
-                            draggable={false}
-                        />
-                    </div>
-                </Linen>
+                <div className={styles.photoBlock}>
+                    <Linen className={styles.photoStage}>
+                        <div className={styles.photoFrame}>
+                            {cutout ? (
+                                <img
+                                    className={styles.cutout}
+                                    src={cutout.previewUrl}
+                                    width={cutout.width}
+                                    height={cutout.height}
+                                    alt="The new piece, cut out of your photo"
+                                    draggable={false}
+                                />
+                            ) : (
+                                <img
+                                    className={styles.photo}
+                                    src={photo.previewUrl}
+                                    width={photo.width}
+                                    height={photo.height}
+                                    alt="Your photo of the new piece"
+                                    draggable={false}
+                                />
+                            )}
+                        </div>
+                    </Linen>
+                    {photo.cutout ? (
+                        <Button
+                            variant="quiet"
+                            className={styles.backgroundToggle}
+                            disabled={isSaving}
+                            aria-pressed={state.keepsBackground}
+                            onClick={() => {
+                                onKeepBackground(!state.keepsBackground);
+                            }}
+                        >
+                            Keep the background
+                        </Button>
+                    ) : null}
+                    {!photo.cutout && state.cutoutNote ? (
+                        <p className={styles.hint}>{state.cutoutNote}</p>
+                    ) : null}
+                </div>
             ) : null}
 
             <div className={styles.tagging} aria-live="polite">
@@ -540,16 +714,138 @@ function Review({
     );
 }
 
+// MARK: Cutting
+
+function Cutting({
+    step,
+    photo,
+    titleId,
+    heading,
+    onAccept,
+    onSkip,
+}: {
+    readonly step: CutoutStep;
+    readonly photo: PreparedPhoto;
+    readonly titleId: string;
+    readonly heading: RefObject<HTMLDivElement | null>;
+    readonly onAccept: () => void;
+    readonly onSkip: () => void;
+}) {
+    // Once the last byte is in, starting the model is part of cutting it out.
+    const downloading = step.kind === "downloading" && step.loaded < step.total;
+    return (
+        <div className={styles.cutting}>
+            <div className={styles.cuttingPhoto}>
+                <img
+                    className={`${styles.cuttingImage} ${step.kind === "offer" ? "" : styles.working}`}
+                    src={photo.previewUrl}
+                    width={photo.width}
+                    height={photo.height}
+                    alt=""
+                    draggable={false}
+                />
+            </div>
+            {step.kind === "offer" ? (
+                <div className={styles.offer} ref={heading} tabIndex={-1}>
+                    <EditorialTitle
+                        id={titleId}
+                        as="h2"
+                        lead="Lift it off the "
+                        emphasis="background"
+                        trail="?"
+                        size={32}
+                        color="var(--paper)"
+                    />
+                    <p className={styles.lede}>
+                        Guapo can cut the piece out right here, on this device. The cutout tool is a
+                        one-time {megabytes(step.bytes)} MB download, so Wi-Fi is best.
+                    </p>
+                    <div className={styles.actions}>
+                        <Button variant="light" block onClick={onAccept}>
+                            Download · {megabytes(step.bytes)} MB
+                        </Button>
+                        <Button variant="outlineDark" block onClick={onSkip}>
+                            Keep the background
+                        </Button>
+                    </div>
+                </div>
+            ) : (
+                <div className={styles.progress} ref={heading} tabIndex={-1}>
+                    <h2 id={titleId} className={styles.reason}>
+                        {downloading ? "Getting the cutout tool…" : "Cutting it out…"}
+                    </h2>
+                    {downloading ? (
+                        <>
+                            <div
+                                className={styles.bar}
+                                role="progressbar"
+                                aria-label="Download"
+                                aria-valuemin={0}
+                                aria-valuemax={step.total}
+                                aria-valuenow={step.loaded}
+                                aria-valuetext={`${megabytes(step.loaded)} of ${megabytes(step.total)} MB`}
+                            >
+                                <div
+                                    className={styles.barFill}
+                                    style={{
+                                        transform: `scaleX(${step.total > 0 ? step.loaded / step.total : 0})`,
+                                    }}
+                                />
+                            </div>
+                            <p className={styles.meta}>
+                                {megabytes(step.loaded)} of {megabytes(step.total)} MB · just this
+                                once
+                            </p>
+                        </>
+                    ) : (
+                        <Spinner />
+                    )}
+                    <Button variant="quiet" className={styles.skip} onClick={onSkip}>
+                        Skip
+                    </Button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Decimal megabytes, as phones count them. */
+function megabytes(bytes: number): number {
+    return Math.round(bytes / 1_000_000);
+}
+
 // MARK: Photo
 
-/** One decode, three re-encodes: what's stored, what's shown, what the tagger reads. */
-async function preparePhoto(file: Blob): Promise<Omit<PreparedPhoto, "previewUrl">> {
+/**
+ * One decode, three re-encodes (what's stored, what's shown, what the tagger
+ * reads) and, where cutouts can run, a ≤ 2048 px copy to cut the piece from.
+ */
+async function preparePhoto(
+    file: Blob,
+    support: Promise<CutoutSupport>,
+): Promise<
+    Omit<PreparedPhoto, "previewUrl" | "cutout"> & {
+        readonly source: ImageBitmap | null;
+        readonly cutouts: CutoutSupport;
+    }
+> {
     const image = await decodePhoto(file);
     try {
         const original = await encodeJpeg(image, ORIGINAL);
         const display = await encodeJpeg(image, DISPLAY);
         const forTagging = await encodeJpeg(image, FOR_TAGGING);
-        return { original, display, forTagging, width: image.width, height: image.height };
+        const cutouts = await support;
+        const source =
+            cutouts.kind === "off" ? null : await scaledBitmap(image, CUTOUT_SOURCE_MAX_SIDE);
+        return {
+            original,
+            display,
+            forTagging,
+            width: image.width,
+            height: image.height,
+            source,
+            cutouts,
+        };
     } finally {
         image.close();
     }

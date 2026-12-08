@@ -169,10 +169,22 @@ web and the other way round.
   The cache is `localStorage`, keyed per person, and cleared on sign-out.
 - **`web/src/features`** holds the screens. `TodayStore` is a port of
   `TodayModel`: the same styling, repair, swap, nudge and wear logic.
-- **What's different:** no on-device background removal, so a piece added on
-  the web keeps its photo (a ≤1024 px JPEG at `cutout.jpg`) and is drawn as a
-  print on the linen; pieces from the app keep their PNG cutouts. Photos are
-  re-encoded through a canvas, which drops EXIF. Sign-in is the same email code;
+- **Cutouts** (`web/src/data/cutout`) run in the browser, on the device's GPU:
+  ISNet (DIS, "general use" weights, Apache-2.0) as a 16-bit ONNX model on
+  ONNX Runtime Web's WebGPU backend, in a Web Worker. The model (86 MB) and the
+  runtime's WebAssembly (27 MB) are served by the site, downloaded once after
+  the person says yes, checked by SHA-256 and kept in Cache Storage. A mask
+  that is unsure about too much of what it touches is set aside; the piece
+  then keeps its photo, as it does where there's no WebGPU (or no 16-bit
+  shader support) and when the person keeps the background. A cutout is
+  saved as the app saves its own: a transparent PNG cropped to the piece
+  (≤1400 px) at `cutout.png`, tagged from a copy flattened on white; a photo,
+  as a ≤1024 px JPEG at `cutout.jpg`, drawn as a print on the linen. One
+  solid shape is taken for one shoe, as the app counts Vision's instances.
+  The model is built from rembg's export by `web/scripts/cutout-model/build.py`
+  (pinned tools, byte-for-byte check), in the Pages workflow, not kept in git.
+- **What's different:** photos are re-encoded through a canvas, which drops
+  EXIF. Sign-in is the same email code;
   the link in the email opens the site (implicit flow, since a home-screen web
   app and Safari don't share storage). Routing is the URL hash, so Pages needs
   no server rules.
@@ -195,6 +207,7 @@ web and the other way round.
 | A look only records real occasions | Check constraints on `outfits.occasion` and `fit_checks.occasion`, tested against `taxonomy.json` |
 | A mirror or inspo photo isn't kept | Held in memory for one call; the functions don't write to the database or storage |
 | Photos don't carry location | Every photo is re-encoded from pixels before it leaves the phone (`ModelPhotoTests`) |
+| A cutout doesn't send the photo anywhere | Vision on the iPhone; on the website, a model in a Web Worker on the device's GPU, under a CSP that allows network calls only to this Supabase project and Open-Meteo |
 | Weather doesn't track you | Reduced-accuracy location, rounded to 0.01° (about 1 km) before it reaches Open-Meteo |
 
 The pgTAP suite (`supabase/tests/database`) signs in as two users and proves
