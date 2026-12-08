@@ -33,7 +33,22 @@ jobs:
           xcode-version: "27.2"
 
       - name: Install tools
-        run: brew install xcodegen swiftformat swiftlint
+        run: brew install xcodegen swiftlint
+
+      # SwiftFormat at the exact version .swiftformat names (--minversion). The
+      # image ships an older copy that brew leaves in place, and rules change
+      # between releases, so an unpinned lint fails on code that passes locally.
+      # Bump both together: the version, and the zip's digest from its release page.
+      - name: Install SwiftFormat
+        env:
+          VERSION: 0.64.8
+          SHA256: 0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b
+        run: |
+          zip="$RUNNER_TEMP/swiftformat.zip"
+          curl -fsSL -o "$zip" "https://github.com/nicklockwood/SwiftFormat/releases/download/$VERSION/swiftformat.zip"
+          echo "$SHA256  $zip" | shasum -a 256 -c -
+          unzip -o -q "$zip" -d "$RUNNER_TEMP/swiftformat"
+          echo "$RUNNER_TEMP/swiftformat" >> "$GITHUB_PATH"
 
       - name: Lint
         run: |

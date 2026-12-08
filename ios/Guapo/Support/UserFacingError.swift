@@ -53,6 +53,8 @@ nonisolated struct UserFacingError: Error, Identifiable, Equatable {
         }
     }
 
+    // One flat case per error, each a sentence: the count is the enum's size, not branching logic.
+    // swiftlint:disable:next cyclomatic_complexity
     private static func from(_ error: BackendError, action: String) -> UserFacingError {
         switch error {
         case .offline:

@@ -1,5 +1,7 @@
 # SwiftFormat: run `make format` (or `make lint` to check without changing).
 --swiftversion 6.2
+# Rules change between releases: CI pins this exact version (ci.yml).
+--minversion 0.64.8
 --exclude ios/Guapo.xcodeproj,**/.build,**/DerivedData
 
 --indent 4

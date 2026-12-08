@@ -62,8 +62,14 @@ func weather(low: Double, high: Double, wet: Bool = false, windy: Bool = false) 
 }
 
 func pool(_ context: StyleContext) -> CandidatePool {
-    CandidatePool(items: snapshot.items, stats: snapshot.stats, today: testToday, context: context,
-                  profile: snapshot.fitProfile, calendar: boston)
+    CandidatePool(
+        items: snapshot.items,
+        stats: snapshot.stats,
+        today: testToday,
+        context: context,
+        profile: snapshot.fitProfile,
+        calendar: boston
+    )
 }
 
 func named(_ name: String) -> Item { snapshot.items.first { $0.name == name }! }
@@ -86,6 +92,7 @@ for seed: UInt64 in [0, 1, 7, 42, 2026, .max] {
         "closedWide": .a(closedWide), "after": hex(h.next()),
     ])
 }
+
 out["rng"] = .o(rng)
 
 var longClosed = SeededGenerator(seed: 99)
@@ -94,12 +101,14 @@ for index in 0..<20000 {
     let value = Double.random(in: -0.012...0.012, using: &longClosed)
     if index % 500 == 0 || index == 19999 { closedSamples.append(.d(value)) }
 }
+
 var longOpen = SeededGenerator(seed: 98)
 var openSamples: [J] = []
 for index in 0..<20000 {
     let value = Double.random(in: 0..<123.25, using: &longOpen)
     if index % 500 == 0 || index == 19999 { openSamples.append(.d(value)) }
 }
+
 out["longRuns"] = .o([
     "closed": .a(closedSamples), "closedAfter": hex(longClosed.next()),
     "open": .a(openSamples), "openAfter": hex(longOpen.next()),
@@ -176,8 +185,13 @@ func scoreJ(_ score: OutfitRubric.Score) -> J {
 let rainyDay = weather(low: 6, high: 11, wet: true)
 let contexts: [(String, StyleContext)] = [
     ("plain", StyleContext()),
-    ("date", StyleContext(occasion: .date, request: "nothing too dressy, a bit minimal", rediscover: true,
-                          pinned: named("Long charcoal coat").id, weather: rainyDay)),
+    ("date", StyleContext(
+        occasion: .date,
+        request: "nothing too dressy, a bit minimal",
+        rediscover: true,
+        pinned: named("Long charcoal coat").id,
+        weather: rainyDay
+    )),
     ("work", StyleContext(occasion: .work, request: "smart casual", comfort: true, weather: weather(low: 12, high: 18))),
     ("hot", StyleContext(occasion: .goingOut, request: "streetwear, y2k", weather: weather(low: 24, high: 31))),
     ("gym", StyleContext(occasion: .gym)),
@@ -217,6 +231,7 @@ for (label, context) in contexts {
         "signatureName": .s(LookCopy.name(for: signature.itemIDs.compactMap { built.item($0) })),
     ])
 }
+
 out["stylist"] = .o(stylists)
 
 // MARK: Wire: reading the golden responses
@@ -272,7 +287,14 @@ out["phrases"] = .a(phrases.map { text in
 // MARK: Closet
 
 out["closet"] = .o(Dictionary(uniqueKeysWithValues: ClosetQuery.Sort.allCases.map { sort in
-    (sort.rawValue, J.a(ClosetQuery(sort: sort).apply(to: snapshot.items, stats: snapshot.stats, today: testToday, calendar: boston).map { .s($0.name) }))
+    (
+        sort.rawValue,
+        J
+            .a(
+                ClosetQuery(sort: sort).apply(to: snapshot.items, stats: snapshot.stats, today: testToday, calendar: boston)
+                    .map { .s($0.name) }
+            )
+    )
 }))
 let summary = ClosetSummary(items: snapshot.items, stats: snapshot.stats, today: testToday, calendar: boston)
 out["summary"] = .a([.i(summary.pieceCount), .i(summary.wornThisMonth), .i(summary.waitingTheirTurn), .i(summary.inTheWash)])
@@ -280,5 +302,5 @@ out["sampleCreatedAt"] = .a(snapshot.items.map { .d($0.createdAt.timeIntervalSin
 
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
-FileHandle.standardOutput.write(try encoder.encode(J.o(out)))
+try FileHandle.standardOutput.write(encoder.encode(J.o(out)))
 FileHandle.standardOutput.write(Data("\n".utf8))
