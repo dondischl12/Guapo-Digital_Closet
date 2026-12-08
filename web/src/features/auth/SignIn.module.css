@@ -1,0 +1,79 @@
+.screen {
+    min-height: 100dvh;
+    max-width: var(--content-width);
+    margin: 0 auto;
+    padding: calc(var(--xxl) + env(safe-area-inset-top)) var(--gutter)
+        calc(var(--xl) + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--xl);
+}
+
+.hero {
+    display: grid;
+    gap: var(--s);
+    margin-top: var(--xl);
+}
+
+.form {
+    display: grid;
+    gap: var(--m);
+}
+
+.label {
+    display: grid;
+    gap: var(--xs);
+}
+
+.input {
+    width: 100%;
+    padding: var(--xs) 0 var(--s);
+    border: 0;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+    font-family: var(--serif);
+    font-size: 30px;
+    line-height: 1.2;
+    outline: none;
+}
+
+.input:focus {
+    border-bottom-color: var(--ink);
+}
+
+.input::placeholder {
+    color: var(--outline);
+}
+
+.code {
+    letter-spacing: 0.3em;
+    font-variant-numeric: tabular-nums;
+}
+
+.problem {
+    color: var(--accent);
+    font-size: var(--small);
+}
+
+.note {
+    color: var(--taupe);
+    font-size: var(--small);
+}
+
+.links {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--xs);
+}
+
+.demo {
+    display: grid;
+    gap: var(--xxs);
+    padding: var(--m);
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    color: var(--taupe);
+    font-size: var(--small);
+}

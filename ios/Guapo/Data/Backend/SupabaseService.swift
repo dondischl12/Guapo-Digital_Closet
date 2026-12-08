@@ -334,11 +334,17 @@ final class SupabaseService: AuthService, ClosetBackend {
         switch error.code {
         case "PGRST116": .notFound // .single() matched no rows
         case "PGRST301", "42501": .notSignedIn // expired JWT; RLS refused the row
+        case "54000": .closetFull // enforce_closet_size: 500 pieces
         default: .server("postgrest \(error.code ?? "?"): \(error.message)")
         }
     }
 
     static func translate(storage error: StorageError) -> BackendError {
-        error.statusCode == "404" ? .notFound : .server("storage: \(error.message)")
+        switch error.statusCode {
+        case "404": .notFound
+        // The insert policy refuses an upload past the 250 MB folder limit.
+        case "403": .storageFull
+        default: .server("storage: \(error.message)")
+        }
     }
 }

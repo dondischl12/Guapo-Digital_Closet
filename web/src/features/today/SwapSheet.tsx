@@ -1,0 +1,235 @@
+import { useId, useState } from "react";
+import { isNeutralColor, slotNoun, STALE_AFTER_DAYS } from "../../core";
+import type { Item, OutfitSlot } from "../../core";
+import { useAccount } from "../../app/AccountContext";
+import { capitalizedFirst } from "../../app/copy";
+import { useStore } from "../../data/store";
+import { Button } from "../../ui/Button";
+import { Chip, ChipRow } from "../../ui/Chip";
+import { Sheet } from "../../ui/Sheet";
+import { AccentDot, EditorialTitle, Kicker } from "../../ui/Text";
+import { FlatLay } from "../shared/FlatLay";
+import { GarmentImage } from "../shared/GarmentImage";
+import styles from "./SwapSheet.module.css";
+
+const LEANS = ["any", "dressier", "comfier", "bolder"] as const;
+type Lean = (typeof LEANS)[number];
+
+/** Lean filters, relative to the piece being replaced. */
+export function leanFilter(items: readonly Item[], lean: Lean, current: Item | undefined): Item[] {
+    const baseline = current?.formality ?? 3;
+    return items.filter((item) => {
+        switch (lean) {
+            case "any":
+                return true;
+            case "dressier":
+                return (item.formality ?? 3) > baseline;
+            case "comfier":
+                return (
+                    (item.formality ?? 3) < baseline ||
+                    item.fit === "relaxed" ||
+                    item.fit === "oversized"
+                );
+            case "bolder": {
+                const color = item.colors[0];
+                return (
+                    (color !== undefined && !isNeutralColor(color)) ||
+                    (item.pattern !== null && item.pattern !== "solid")
+                );
+            }
+        }
+    });
+}
+
+/**
+ * Swap one piece of the look on screen, the rest held in place. The best
+ * three come first, ranked by the rubric the stylist's looks pass through,
+ * each saying what it does better; everything else follows. A port of the
+ * iOS SwapSheet.
+ */
+export function SwapSheet({
+    slot,
+    onClose,
+}: {
+    readonly slot: OutfitSlot | null;
+    readonly onClose: () => void;
+}) {
+    const titleId = useId();
+    return (
+        <Sheet open={slot !== null} onClose={onClose} labelledBy={titleId}>
+            {slot !== null ? <SwapContent slot={slot} titleId={titleId} onClose={onClose} /> : null}
+        </Sheet>
+    );
+}
+
+function SwapContent({
+    slot,
+    titleId,
+    onClose,
+}: {
+    readonly slot: OutfitSlot;
+    readonly titleId: string;
+    readonly onClose: () => void;
+}) {
+    const { today, closet } = useAccount();
+    useStore(today);
+    useStore(closet);
+    const [lean, setLean] = useState<Lean>("any");
+
+    const look = today.current()?.look;
+    const pieces = look ? today.pieces(look) : {};
+    const current = pieces[slot];
+    const ranked = today.swapOptions(slot);
+    const best = ranked.slice(0, 3);
+    const rankedIds = new Set(ranked.map((option) => option.item.id));
+    const others = [
+        ...ranked.slice(best.length).map((option) => option.item),
+        ...today.allOptions(slot).filter((item) => !rankedIds.has(item.id)),
+    ];
+    const rest = leanFilter(others, lean, current);
+    const pool = today.pool();
+    const removable =
+        current !== undefined && slot !== "top" && slot !== "bottom" && slot !== "full_body";
+
+    const choose = (item: Item | null) => {
+        today.swap(slot, item);
+        onClose();
+    };
+
+    return (
+        <div className={styles.content}>
+            <header className={styles.header}>
+                <div className={styles.heading}>
+                    <Kicker>{current ? "Swap" : "Add"}</Kicker>
+                    <EditorialTitle
+                        id={titleId}
+                        as="h2"
+                        lead={current ? "Swap the " : "Add "}
+                        emphasis={slotNoun(slot)}
+                        size={32}
+                    />
+                    {current ? <p className={styles.now}>Now: {current.name}</p> : null}
+                </div>
+                <div className={styles.preview} aria-hidden>
+                    <FlatLay pieces={pieces} highlightedSlot={slot} label="" />
+                </div>
+            </header>
+
+            {ranked.length === 0 && others.length === 0 ? (
+                <p className={styles.empty}>
+                    Nothing else in your closet fits this spot right now.
+                </p>
+            ) : null}
+
+            {best.length > 0 ? (
+                <section className={styles.section} aria-labelledby={`${titleId}-best`}>
+                    <Kicker as="h3">
+                        <span id={`${titleId}-best`}>Best swaps</span>
+                    </Kicker>
+                    <ol className={styles.best}>
+                        {best.map((option, index) => (
+                            <li key={option.item.id}>
+                                <button
+                                    type="button"
+                                    className={styles.bestRow}
+                                    onClick={() => {
+                                        choose(option.item);
+                                    }}
+                                >
+                                    <span className={styles.thumb}>
+                                        <GarmentImage item={option.item} />
+                                    </span>
+                                    <span className={styles.bestText}>
+                                        <span className={styles.bestName}>{option.item.name}</span>
+                                        {option.highlights.length > 0 ? (
+                                            <span className={styles.highlights}>
+                                                {option.highlights.join(" · ")}
+                                            </span>
+                                        ) : null}
+                                    </span>
+                                    <span className={styles.rank} aria-hidden>
+                                        {index + 1}
+                                    </span>
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </section>
+            ) : null}
+
+            {others.length > 0 ? (
+                <section className={styles.section} aria-labelledby={`${titleId}-rest`}>
+                    <Kicker as="h3">
+                        <span id={`${titleId}-rest`}>Everything else</span>
+                    </Kicker>
+                    <ChipRow label="Lean">
+                        {LEANS.map((option) => (
+                            <Chip
+                                key={option}
+                                selected={lean === option}
+                                onClick={() => {
+                                    setLean(option);
+                                }}
+                            >
+                                {capitalizedFirst(option)}
+                            </Chip>
+                        ))}
+                    </ChipRow>
+                    {rest.length === 0 ? (
+                        <p className={styles.empty}>
+                            Nothing {lean} for this spot. Try another lean.
+                        </p>
+                    ) : (
+                        <ul className={styles.grid}>
+                            {rest.map((item) => {
+                                const idle = pool.idleDays(item);
+                                const stale = idle >= STALE_AFTER_DAYS;
+                                return (
+                                    <li key={item.id}>
+                                        <button
+                                            type="button"
+                                            className={styles.tile}
+                                            aria-label={
+                                                stale
+                                                    ? `${item.name}, not worn in ${idle} days`
+                                                    : item.name
+                                            }
+                                            onClick={() => {
+                                                choose(item);
+                                            }}
+                                        >
+                                            <span className={styles.tileImage}>
+                                                <GarmentImage item={item} />
+                                                {stale ? (
+                                                    <span className={styles.tileDot}>
+                                                        <AccentDot />
+                                                    </span>
+                                                ) : null}
+                                            </span>
+                                            <span className={styles.tileName} aria-hidden>
+                                                {item.name}
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
+            ) : null}
+
+            {removable ? (
+                <div>
+                    <Button
+                        variant="quiet"
+                        onClick={() => {
+                            choose(null);
+                        }}
+                    >
+                        Leave out the {slotNoun(slot)}
+                    </Button>
+                </div>
+            ) : null}
+        </div>
+    );
+}

@@ -9,7 +9,7 @@
  *   4xx/5xx { "error": { "code", "message" }, "request_id" }
  *
  * The photo is only passed to the model, never stored or logged. Reading the
- * answer (coordinates, fixes, refs) is ./answer.ts; guards, allowlist,
+ * answer (coordinates, fixes, refs) is ./answer.ts; guards, daily limits,
  * deadline and retries are shared (_shared/model-handler.ts).
  */
 import { z } from "zod";
@@ -88,6 +88,7 @@ export function createFitCheckHandler(
       agent: "The stylist",
       tooLarge: "Image is too large; send ≤ 3 MB.",
       unusable: "The stylist's answer was unusable. Try again.",
+      allowance: { feature: "fit_check", noun: "mirror checks" },
     },
     schema: FitCheckRequestSchema,
     maxBodyBytes: MAX_BODY_BYTES,

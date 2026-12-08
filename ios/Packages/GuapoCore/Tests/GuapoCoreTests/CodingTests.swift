@@ -170,6 +170,22 @@ struct CodingTests {
         #expect(weather["wet"] as? Bool == true)
     }
 
+    @Test func logWearClipsEmojiToTheDatabaseLimits() throws {
+        // p_name and p_reason are checked with char_length (code points), and
+        // "👍🏽" is one character but two code points, so prefix(60) of 40 of
+        // them would be 86 code points. Clipping by UTF-16 units keeps whole emoji.
+        let meta = OutfitMeta(
+            name: "Night " + String(repeating: "👍🏽", count: 40),
+            reason: String(repeating: "👍🏽", count: 300)
+        )
+        let body = try json(LogWearParams(itemIDs: [UUID()], wornOn: testToday, meta: meta))
+        let name = try #require(body["p_name"] as? String)
+        let reason = try #require(body["p_reason"] as? String)
+        #expect(name == "Night " + String(repeating: "👍🏽", count: 13))
+        #expect(reason == String(repeating: "👍🏽", count: 100))
+        #expect(name.unicodeScalars.count <= 60 && reason.unicodeScalars.count <= 400)
+    }
+
     @Test func looksEncodeBySlotName() throws {
         let top = UUID()
         let dress = UUID()

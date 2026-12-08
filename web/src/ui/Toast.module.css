@@ -1,0 +1,29 @@
+.region {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--tab-clearance) + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(calc(100% - 2 * var(--gutter)), 420px);
+    display: grid;
+    gap: var(--xs);
+    z-index: 40;
+    pointer-events: none;
+}
+
+.toast {
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--body);
+    box-shadow: var(--paper-shadow);
+    animation: in 0.25s var(--ease);
+    pointer-events: auto;
+}
+
+@keyframes in {
+    from {
+        transform: translateY(8px);
+        opacity: 0;
+    }
+}

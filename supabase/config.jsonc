@@ -194,7 +194,12 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["guapo://auth-callback"],
+    // The app's scheme, the website on GitHub Pages, and the website's dev server.
+    "additional_redirect_urls": [
+      "guapo://auth-callback",
+      "https://dondischl12.github.io/Guapo-Digital_Closet/**",
+      "http://localhost:5173/**"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -289,8 +294,8 @@
       // One email carries both the 6-digit code (typed into the app) and the
       // magic link (opens the app via guapo://). `confirmation` is what a new
       // user's first sign-in sends while email confirmations are on (the
-      // hosted default); `magic_link` covers every other sign-in. Mirror both
-      // in the hosted dashboard (see the README).
+      // hosted default); `magic_link` covers every other sign-in. A hosted
+      // free project can only use these with its own SMTP sender (see the README).
       "template": {
         "magic_link": {
           "subject": "Your Guapo sign-in code: {{ .Token }}",

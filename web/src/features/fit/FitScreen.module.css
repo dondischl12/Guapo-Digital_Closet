@@ -1,0 +1,296 @@
+.screen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xl);
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.loadProblem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xs) var(--s);
+    margin: calc(-1 * var(--s)) 0;
+}
+
+.loadMessage {
+    display: flex;
+    align-items: baseline;
+    gap: var(--xs);
+    flex: 1 1 220px;
+    font-size: var(--small);
+    line-height: 1.45;
+}
+
+/* The dot sits on the text's first line, not its middle. */
+.loadMessage > span:first-child {
+    transform: translateY(-1px);
+}
+
+.mirrorCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+.cardText {
+    color: var(--taupe);
+    font-size: var(--body);
+    line-height: 1.5;
+    margin-bottom: var(--xs);
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+.loading {
+    display: grid;
+    place-items: center;
+    min-height: 260px;
+    color: var(--taupe);
+}
+
+.hint {
+    color: var(--taupe);
+    font-size: var(--small);
+    line-height: 1.45;
+}
+
+/* MARK: Height */
+
+.heightRow {
+    display: flex;
+    align-items: center;
+    gap: var(--s);
+}
+
+.heightValue {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.numeral {
+    font-family: var(--serif);
+    font-size: 30px;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* Reads as the number itself; a hairline underneath says it can be typed in. */
+.heightInput {
+    width: calc(3ch + 4px);
+    padding: 0 2px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: inset 0 -1px 0 var(--hairline);
+    font-family: var(--serif);
+    font-size: inherit;
+    font-variant-numeric: tabular-nums;
+    line-height: inherit;
+    color: var(--ink);
+    transition: box-shadow 0.15s var(--ease);
+}
+
+.heightInput:hover {
+    box-shadow: inset 0 -1px 0 var(--outline);
+}
+
+.heightInput:focus-visible {
+    outline-offset: 2px;
+}
+
+.imperial {
+    color: var(--taupe);
+    font-size: var(--small);
+}
+
+/* The iOS stepper: two halves of one grey capsule. */
+.stepper {
+    display: flex;
+    align-items: center;
+    flex: none;
+    border-radius: 999px;
+    background: rgb(118 118 128 / 0.12);
+}
+
+.step {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: var(--tap);
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.step svg {
+    width: 20px;
+    height: 20px;
+}
+
+.step:active:not(:disabled) {
+    background: rgb(118 118 128 / 0.16);
+}
+
+.step:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.stepRule {
+    width: 1px;
+    height: 18px;
+    background: rgb(60 60 67 / 0.3);
+}
+
+/* MARK: Notes */
+
+.notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.note {
+    display: flex;
+    align-items: center;
+    gap: var(--s);
+    min-height: 56px;
+    border-bottom: 1px solid var(--hairline);
+}
+
+.noteText {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: var(--xs) 0;
+}
+
+.remove {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    margin-right: calc(-1 * var(--s));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--taupe);
+    cursor: pointer;
+    flex: none;
+}
+
+.remove svg {
+    width: 20px;
+    height: 20px;
+}
+
+.remove:hover {
+    color: var(--ink);
+}
+
+.addNote {
+    display: flex;
+    align-items: center;
+    gap: var(--xs);
+    min-height: var(--tap);
+    border-bottom: 1px solid var(--hairline);
+}
+
+.noteInput {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    /* 16 px at least: iOS Safari zooms the page into smaller fields. */
+    font-size: max(16px, var(--body));
+}
+
+.noteInput::placeholder {
+    color: var(--taupe);
+    opacity: 0.8;
+}
+
+.noteInput:focus-visible {
+    outline: none;
+}
+
+/* The field has no box of its own, so its row shows focus. */
+.addNote:focus-within {
+    border-bottom-color: var(--ink);
+}
+
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xs);
+    padding-top: var(--xs);
+}
+
+/* Floats above the tab bar until the page reaches it, so a change made at
+   the top is never left unsaved for want of seeing the button. */
+.saveBar {
+    position: sticky;
+    bottom: calc(var(--tab-clearance) - var(--xs) + env(safe-area-inset-bottom));
+    z-index: 10;
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgb(var(--shadow-tint) / 0.22);
+    animation: rise 0.25s var(--ease);
+}
+
+/* MARK: Account */
+
+.account {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xxs);
+}
+
+.email {
+    overflow-wrap: anywhere;
+}
+
+.confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m);
+    padding-bottom: var(--s);
+}
+
+.confirmActions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+    margin-top: var(--xs);
+}
+
+.problem {
+    font-size: var(--body);
+    color: var(--ink);
+}
+
+@keyframes rise {
+    from {
+        transform: translateY(8px);
+        opacity: 0;
+    }
+}

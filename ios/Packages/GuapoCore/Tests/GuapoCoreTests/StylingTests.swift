@@ -174,6 +174,9 @@ struct DressCodeTests {
     @Test func requestIsTrimmedAndCapped() {
         #expect(StyleContext(request: "   ").request == nil)
         #expect(StyleContext(request: String(repeating: "a", count: 250)).request?.count == StyleContext.maxRequestLength)
+        // The style function's limit counts UTF-16 units; "👍🏽" is four.
+        let emoji = StyleContext(request: String(repeating: "👍🏽", count: 100)).request
+        #expect(emoji == String(repeating: "👍🏽", count: StyleContext.maxRequestLength / 4))
     }
 
     @Test func gymImpliesComfortAndNamedVibesAreFavored() {
@@ -247,6 +250,18 @@ struct WeatherTests {
         #expect(items.first { $0.name == "latitude" }?.value == "42.36")
         #expect(items.first { $0.name == "longitude" }?.value == "-71.06")
         #expect(OpenMeteo.searchURL(for: " b ") == nil)
+    }
+
+    @Test func openMeteoSearchEncodesPlus() throws {
+        // A bare "+" in a query reads as a space, so "1+1" would arrive as "1 1".
+        let url = try #require(OpenMeteo.searchURL(for: " 1+1 "))
+        #expect(url.absoluteString
+            == "https://geocoding-api.open-meteo.com/v1/search?name=1%2B1&count=6&language=en&format=json")
+        let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        #expect(items.first { $0.name == "name" }?.value == "1+1")
+        // Everything else is encoded as before.
+        let other = try #require(OpenMeteo.searchURL(for: "São Paulo & co=1, SP"))
+        #expect(other.absoluteString.contains("?name=S%C3%A3o%20Paulo%20%26%20co%3D1,%20SP&count=6"))
     }
 
     @Test func decodesAForecastSkippingMissingReadings() throws {

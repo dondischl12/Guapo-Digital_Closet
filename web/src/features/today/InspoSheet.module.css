@@ -1,0 +1,128 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+}
+
+/* Focused by script when the step changes; it isn't a control, so no ring. */
+.stage:focus {
+    outline: none;
+}
+
+.photo {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+}
+
+.tall {
+    height: 220px;
+}
+
+.short {
+    height: 180px;
+}
+
+.side {
+    flex: none;
+    width: 112px;
+    height: 150px;
+}
+
+.progress {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s);
+    color: var(--taupe);
+}
+
+.reason {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 21px;
+    line-height: 1.2;
+    color: var(--ink);
+}
+
+.progress .reason {
+    color: var(--taupe);
+}
+
+.lookHead {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s);
+}
+
+.lookText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.lookReason {
+    font-size: var(--small);
+    line-height: 1.45;
+}
+
+.small {
+    color: var(--taupe);
+    font-size: var(--small);
+    line-height: 1.45;
+}
+
+.missing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.missingList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.missingList li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--xs);
+    line-height: 1.45;
+}
+
+/* The dot on the first line of text, not the middle of a wrapped one. */
+.missingList li > span:first-child {
+    transform: translateY(-2px);
+}
+
+.problem {
+    font-size: var(--body);
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+    padding-top: var(--xs);
+}

@@ -153,6 +153,8 @@ struct SupabaseErrorTranslationTests {
         #expect(translated(PostgrestError(code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned")) == .notFound)
         #expect(translated(PostgrestError(code: "42501", message: "new row violates row-level security policy")) == .notSignedIn)
         #expect(translated(PostgrestError(code: "PGRST301", message: "JWT expired")) == .notSignedIn)
+        // enforce_closet_size raises program_limit_exceeded at 500 pieces.
+        #expect(translated(PostgrestError(code: "54000", message: "a closet holds at most 500 pieces")) == .closetFull)
         guard case .server? = translated(PostgrestError(code: "23514", message: "check constraint")) else {
             Issue.record("Expected a server error")
             return
@@ -161,6 +163,8 @@ struct SupabaseErrorTranslationTests {
 
     @Test func storageErrors() {
         #expect(translated(StorageError(statusCode: "404", message: "Object not found")) == .notFound)
+        // The insert policy refuses uploads past the 250 MB folder limit.
+        #expect(translated(StorageError(statusCode: "403", message: "new row violates row-level security policy")) == .storageFull)
         #expect(translated(StorageError(statusCode: "413", message: "Payload too large")) == .server("storage: Payload too large"))
     }
 

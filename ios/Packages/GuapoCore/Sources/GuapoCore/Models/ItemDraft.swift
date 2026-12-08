@@ -119,11 +119,14 @@ public struct ItemDraft: Hashable, Sendable {
         }
     }
 
+    /// What stops the draft from saving, in display order. The name is
+    /// measured in code points, the unit of the `items.name` CHECK
+    /// (`char_length`): "👍🏽" is one character but two code points.
     public var issues: [Issue] {
         var issues: [Issue] = []
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedName.isEmpty { issues.append(.nameMissing) }
-        if trimmedName.count > Self.maxNameLength { issues.append(.nameTooLong) }
+        if trimmedName.unicodeScalars.count > Self.maxNameLength { issues.append(.nameTooLong) }
         if colors.isEmpty { issues.append(.colorMissing) }
         if colors.count > Self.maxColors { issues.append(.tooManyColors) }
         if vibes.count > Self.maxVibes { issues.append(.tooManyVibes) }

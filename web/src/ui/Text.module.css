@@ -1,0 +1,35 @@
+.kicker {
+    font-size: var(--kicker);
+    font-weight: 500;
+    letter-spacing: var(--kicker-tracking);
+    text-transform: uppercase;
+    color: var(--taupe);
+}
+
+.title {
+    font-family: var(--serif);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.title em {
+    font-style: italic;
+}
+
+.lede {
+    color: var(--taupe);
+    font-size: var(--body);
+    line-height: 1.5;
+}
+
+.dot {
+    display: inline-block;
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
+}

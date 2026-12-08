@@ -1,0 +1,11 @@
+.shell {
+    min-height: 100dvh;
+    background: var(--ground);
+}
+
+.main {
+    width: min(100%, var(--content-width));
+    margin: 0 auto;
+    padding: calc(var(--l) + env(safe-area-inset-top)) var(--gutter)
+        calc(var(--tab-clearance) + env(safe-area-inset-bottom));
+}

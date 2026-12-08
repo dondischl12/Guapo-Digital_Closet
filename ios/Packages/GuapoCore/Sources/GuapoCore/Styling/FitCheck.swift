@@ -197,7 +197,7 @@ public struct FitCheckRequest: Encodable, Sendable {
     }
 
     static func clean(_ text: String, limit: Int) -> String {
-        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(limit))
+        text.trimmingCharacters(in: .whitespacesAndNewlines).clipped(to: limit)
     }
 }
 

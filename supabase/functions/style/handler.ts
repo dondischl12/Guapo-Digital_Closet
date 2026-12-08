@@ -10,7 +10,7 @@
  * The model sees refs (c1, c2…), never the app's UUIDs, and answers in a
  * schema built from this request's refs. Each outfit is checked against the
  * contract's rules and dropped on its own; only an answer with no usable
- * outfit earns the corrective retry (./answer.ts). Guards, allowlist, deadline
+ * outfit earns the corrective retry (./answer.ts). Guards, daily allowances, deadline
  * and retries are shared (_shared/model-handler.ts).
  */
 import { z } from "zod";
@@ -149,6 +149,7 @@ export function createStyleHandler(
       agent: "The stylist",
       tooLarge: "Request is too large; send a photo ≤ 3 MB and at most 200 candidates.",
       unusable: "The stylist's answer was unusable. Try again.",
+      allowance: { feature: "style", noun: "styling requests" },
     },
     schema: StyleRequestSchema,
     maxBodyBytes: MAX_BODY_BYTES,

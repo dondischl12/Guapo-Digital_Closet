@@ -147,6 +147,38 @@ it was generated or put together by hand, and the weather it was built for, so
 a worn look can be read back later. Wear counts come from the `item_wear_stats` view, so they're
 derived, never stored twice.
 
+## The website
+
+`web/` is the same product for people without the iPhone app: a static site
+(Vite, React, TypeScript) on GitHub Pages that friends add to their home
+screen. It talks to the same Supabase project with the same publishable key
+and the same three functions, so a closet edited on the phone shows up on the
+web and the other way round.
+
+- **`web/src/core`** is GuapoCore in TypeScript: models, wire formats, the
+  candidate pool, rubric, on-device stylist, look copy and flat-lay geometry.
+  Its tests are the Swift tests ported one for one, and `swift-parity.test.ts`
+  replays outputs recorded from the Swift package (random draws, placements,
+  scores, looks, copy), so both clients style the same looks from the same
+  closet. The wire goldens are shared too.
+- **`web/src/data`** mirrors the app's Data layer: `ClosetStore` and
+  `FitProfileStore` (cache first, optimistic writes with rollback, the same
+  epoch and change counters), `SupabaseBackend` and an in-memory `DemoBackend`
+  behind one `ClosetBackend` interface, `WeatherService`, and `errors.ts`,
+  which maps SDK failures by stable codes as `SupabaseService.translate` does.
+  The cache is `localStorage`, keyed per person, and cleared on sign-out.
+- **`web/src/features`** holds the screens. `TodayStore` is a port of
+  `TodayModel`: the same styling, repair, swap, nudge and wear logic.
+- **What's different:** no on-device background removal, so a piece added on
+  the web keeps its photo (a ≤1024 px JPEG at `cutout.jpg`) and is drawn as a
+  print on the linen; pieces from the app keep their PNG cutouts. Photos are
+  re-encoded through a canvas, which drops EXIF. Sign-in is the same email code;
+  the link in the email opens the site (implicit flow, since a home-screen web
+  app and Safari don't share storage). Routing is the URL hash, so Pages needs
+  no server rules.
+- **Demo mode:** a build without `VITE_SUPABASE_URL` runs on the sample closet
+  in memory, like the app without `Secrets.xcconfig`.
+
 ## Security model
 
 | Concern | Where it's enforced |
@@ -156,7 +188,8 @@ derived, never stored twice.
 | A user sees only their own photos | Storage policies: first path segment must equal `auth.uid()` |
 | A row can't reference someone else's files | Check constraints on every storage path (`items`, `fit_profile`, `outfits`, `fit_checks`) |
 | A look can't include someone else's items | `assert_items_owned()` trigger on `outfits` and `wear_log` |
-| Only the owner spends the Gemini quota | All three functions require a user JWT, then check `ALLOWED_EMAILS` (empty refuses everyone) |
+| Nobody can run the free tier dry | All three functions require a user JWT, then reserve one call in `ai_usage` through `reserve_ai_call` (service role only): a per-person daily limit for each function and one daily cap for everyone, UTC days. Counted after the request is validated, refunded only when the model never answered (rate limit, outage, misconfiguration). If the counter can't be reached, 503 rather than an uncounted call |
+| A closet can't grow without bound | `enforce_closet_size` trigger (500 pieces, errcode 54000) and the storage insert policy (250 MB of photos per person) |
 | The Gemini key never reaches a device | It exists only in Edge Function secrets |
 | The stylist can't add a piece you don't own | Refs only: the response schema lists this request's refs, the function drops any other, the phone maps refs to its own items |
 | A look only records real occasions | Check constraints on `outfits.occasion` and `fit_checks.occasion`, tested against `taxonomy.json` |
@@ -187,7 +220,7 @@ off the main actor and the UI never stalls.
 
 `tag-item`, `style` and `fit-check` share one shell,
 `_shared/model-handler.ts` (`createModelHandler`): request guards (size, MIME
-type), the allowlist, one 40 s deadline for every model call (the app waits
+type), the daily limits (`_shared/quota.ts`), one 40 s deadline for every model call (the app waits
 45 s), at most one corrective retry for unusable output plus one for an outage,
 structured logs, and error bodies (`{"error": {"code", "message"}}`). Each
 function supplies only its request schema, what to ask the model, and how to

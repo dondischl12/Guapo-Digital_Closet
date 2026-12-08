@@ -1,0 +1,212 @@
+/* Capture: the dark ground, where the photo is the subject. */
+.choosing {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+    animation: appear 0.3s var(--ease);
+}
+
+.intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+    outline: none;
+}
+
+.lede {
+    color: rgb(251 249 245 / 0.72);
+    font-size: var(--body);
+    line-height: 1.5;
+}
+
+/* The stage takes the room left between the words and the buttons, at the flat lay's shape. */
+/*
+ * Takes the room the copy and buttons leave. A zero basis matters: sized from
+ * its content, a size container measures as empty, and the stage (sized in cq
+ * units) collapses to a dot in Chromium.
+ */
+.stageArea {
+    flex: 1 1 0;
+    min-height: 180px;
+    display: grid;
+    place-items: center;
+    container-type: size;
+}
+
+.stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100cqw, calc(100cqh * var(--stage-ratio, 0.9)));
+    aspect-ratio: var(--stage-ratio, 0.9);
+    border: 1.5px dashed rgb(251 249 245 / 0.22);
+    border-radius: var(--radius-stage);
+    background: radial-gradient(circle at center, var(--night-glow) 0%, var(--night) 75%);
+    transition: border-color 0.2s var(--ease);
+}
+
+.dragging {
+    border-color: rgb(251 249 245 / 0.7);
+}
+
+.hanger {
+    width: 88px;
+    color: rgb(251 249 245 / 0.35);
+}
+
+.dropHint {
+    position: absolute;
+    left: var(--m);
+    right: var(--m);
+    bottom: var(--l);
+    text-align: center;
+    color: rgb(251 249 245 / 0.45);
+    font-size: var(--small);
+}
+
+.problem {
+    display: flex;
+    align-items: baseline;
+    gap: var(--xs);
+    color: var(--paper);
+    font-size: var(--small);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+/* Reading the file: usually too quick to notice, so it fades in only if it lasts. */
+.preparing {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--l);
+    color: rgb(251 249 245 / 0.85);
+    outline: none;
+    animation: appear 0.3s var(--ease) 0.25s both;
+}
+
+.reason {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+/* Review: the light ground. */
+.review {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xl);
+    padding-top: var(--xxs);
+    animation: rise 0.35s var(--ease);
+}
+
+.reviewHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s);
+    min-height: var(--tap);
+    outline: none;
+}
+
+.photoStage {
+    height: 300px;
+    flex: none;
+}
+
+.photoFrame {
+    position: absolute;
+    inset: var(--xl);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The website keeps the photo's background: a print laid on the linen. */
+.photo {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 14px;
+    box-shadow: var(--garment-shadow);
+    transform: rotate(-2deg);
+    user-select: none;
+}
+
+.tagging:empty {
+    display: none;
+}
+
+.reading {
+    display: flex;
+    align-items: center;
+    gap: var(--s);
+    color: var(--taupe);
+}
+
+.reading .reason {
+    flex: 1;
+    min-width: 0;
+    color: var(--ink);
+}
+
+.hint {
+    color: var(--taupe);
+    font-size: var(--small);
+}
+
+.failed {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--xxs);
+}
+
+.notice {
+    display: flex;
+    align-items: baseline;
+    gap: var(--xs);
+    color: var(--ink);
+    font-size: var(--small);
+}
+
+.notice > :first-child,
+.problem > :first-child {
+    transform: translateY(-1px);
+}
+
+.retry {
+    margin-left: calc(-1 * var(--xs));
+}
+
+.editor {
+    animation: appear 0.3s var(--ease);
+}
+
+button.busy {
+    cursor: progress;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}

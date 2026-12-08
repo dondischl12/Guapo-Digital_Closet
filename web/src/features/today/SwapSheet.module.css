@@ -1,0 +1,156 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+}
+
+.header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--m);
+}
+
+.heading {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.now {
+    color: var(--taupe);
+    font-size: var(--small);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.preview {
+    width: 112px;
+    flex: none;
+    --radius-stage: 18px;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+.empty {
+    color: var(--taupe);
+    font-size: var(--body);
+    padding: var(--m) 0;
+}
+
+.best {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+.bestRow {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--m);
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 18px;
+}
+
+.bestRow:focus-visible,
+.tile:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+}
+
+.thumb {
+    flex: none;
+    width: 88px;
+    height: 88px;
+    padding: var(--xs);
+    border-radius: 16px;
+    background: var(--paper);
+}
+
+.bestText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--xxs);
+}
+
+.bestName {
+    font-size: var(--body);
+    font-weight: 600;
+}
+
+.highlights {
+    font-size: var(--small);
+    color: var(--taupe);
+}
+
+.rank {
+    font-family: var(--serif);
+    font-size: 28px;
+    color: var(--outline);
+}
+
+.grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: var(--s);
+}
+
+.tile {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 16px;
+}
+
+.tileImage {
+    position: relative;
+    height: 112px;
+    padding: var(--xs);
+    border-radius: 16px;
+    background: var(--paper);
+}
+
+.tileDot {
+    position: absolute;
+    top: var(--xs);
+    right: var(--xs);
+    display: flex;
+}
+
+.tileName {
+    font-size: var(--small);
+    line-height: 1.3;
+    min-height: 2.6em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

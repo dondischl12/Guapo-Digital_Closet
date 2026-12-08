@@ -4,7 +4,8 @@ import { ScriptedModel, StalledModel } from "../_shared/testing/models.ts";
 import { ModelError, type VisionModel } from "../_shared/llm/index.ts";
 import { GeminiVisionModel } from "../_shared/llm/gemini.ts";
 import { silentLogger } from "../_shared/log.ts";
-import { createTagItemHandler, parseAllowedEmails, type TagItemDeps } from "./handler.ts";
+import { MemoryQuota } from "../_shared/testing/quota.ts";
+import { createTagItemHandler, type TagItemDeps } from "./handler.ts";
 
 const USER = { id: "11111111-1111-4111-8111-111111111111", email: "me@guapo.test" };
 const IMAGE_B64 = "A".repeat(400);
@@ -13,7 +14,7 @@ function handlerWith(model: VisionModel, overrides: Partial<TagItemDeps> = {}) {
   return createTagItemHandler({
     model: () => model,
     log: silentLogger,
-    allowedEmails: new Set([USER.email]),
+    quota: new MemoryQuota(),
     retryDelayMs: 0,
     ...overrides,
   });
@@ -107,7 +108,7 @@ Deno.test("500 when the model cannot be configured", async () => {
       throw new Error("GEMINI_API_KEY is not set");
     },
     log: silentLogger,
-    allowedEmails: new Set([USER.email]),
+    quota: new MemoryQuota(),
   });
   const response = await handler(post(VALID_BODY), USER);
   assertEquals(response.status, 500);
@@ -140,35 +141,97 @@ Deno.test("rejects malformed requests before calling the model", async () => {
   assertEquals(model.requests.length, 0);
 });
 
-Deno.test("enforces the ALLOWED_EMAILS allowlist", async () => {
-  const allowed = parseAllowedEmails(" Me@Guapo.test, other@guapo.test ");
-  const ok = await handlerWith(new ScriptedModel([JSON.stringify(VALID_TAGS)]), {
-    allowedEmails: allowed,
-  })(post(VALID_BODY), USER);
-  assertEquals(ok.status, 200);
+// --- Daily allowances -----------------------------------------------------------
 
-  const model = new ScriptedModel([]);
-  const denied = await handlerWith(model, { allowedEmails: allowed })(post(VALID_BODY), {
-    id: "x",
-    email: "stranger@example.com",
-  });
-  assertEquals(denied.status, 403);
-  assertEquals(model.requests.length, 0);
+const LIMITED = { perPerson: { tag_item: 2, style: 5, fit_check: 5 }, everyone: 100 };
+/** 19:00 UTC: the allowances reset in five hours. */
+const EVENING = () => new Date("2026-12-08T19:00:00Z");
+
+Deno.test("each call counts against the person's allowance, then 429 says when it resets", async () => {
+  const quota = new MemoryQuota(LIMITED);
+  const model = new ScriptedModel([JSON.stringify(VALID_TAGS), JSON.stringify(VALID_TAGS)]);
+  const handler = handlerWith(model, { quota, today: EVENING });
+
+  assertEquals((await handler(post(VALID_BODY), USER)).status, 200);
+  assertEquals((await handler(post(VALID_BODY), USER)).status, 200);
+  const refused = await handler(post(VALID_BODY), USER);
+
+  assertEquals(refused.status, 429);
+  assertEquals(refused.headers.get("retry-after"), String(5 * 3600));
+  const body = await refused.json();
+  assertEquals(body.error.code, "daily_limit");
+  assertEquals(
+    body.error.message,
+    "You've used today's 2 AI tags. More in 5 hours. " +
+      "You can still add pieces and fill in the tags yourself.",
+  );
+  assertEquals(model.requests.length, 2, "the refused call never reaches the model");
+  assertEquals(quota.count(USER.id, "tag_item"), 2);
 });
 
-Deno.test("an empty ALLOWED_EMAILS refuses everyone, with a code that says why", async () => {
-  for (const value of [undefined, "", " , "]) {
-    const allowed = parseAllowedEmails(value);
-    assertEquals(allowed.size, 0);
+Deno.test("everyone's cap refuses anyone once it's reached, with its own code", async () => {
+  const quota = new MemoryQuota({ ...LIMITED, everyone: 1 });
+  const model = new ScriptedModel([JSON.stringify(VALID_TAGS)]);
+  const handler = handlerWith(model, { quota, today: EVENING });
 
-    const model = new ScriptedModel([]);
-    const response = await handlerWith(model, { allowedEmails: allowed })(post(VALID_BODY), USER);
-    assertEquals(response.status, 500);
-    const body = await response.json();
-    assertEquals(body.error.code, "allowlist_empty");
-    assertStringIncludes(body.error.message, "ALLOWED_EMAILS");
-    assertEquals(model.requests.length, 0);
-  }
+  assertEquals((await handler(post(VALID_BODY), USER)).status, 200);
+  const refused = await handler(post(VALID_BODY), { id: "friend", email: "friend@guapo.test" });
+
+  assertEquals(refused.status, 429);
+  const body = await refused.json();
+  assertEquals(body.error.code, "daily_limit_everyone");
+  assertEquals(
+    body.error.message,
+    "Guapo's AI has reached today's limit for everyone. It's back in 5 hours.",
+  );
+  assertEquals(model.requests.length, 1);
+});
+
+Deno.test("an allowance of 0 turns the feature off", async () => {
+  const quota = new MemoryQuota({ ...LIMITED, perPerson: { ...LIMITED.perPerson, tag_item: 0 } });
+  const response = await handlerWith(new ScriptedModel([]), { quota })(post(VALID_BODY), USER);
+  assertEquals(response.status, 429);
+  assertStringIncludes((await response.json()).error.message, "AI tags are off on this server.");
+});
+
+Deno.test("a malformed request never uses the allowance", async () => {
+  const quota = new MemoryQuota(LIMITED);
+  const response = await handlerWith(new ScriptedModel([]), { quota })(post({}), USER);
+  assertEquals(response.status, 400);
+  assertEquals(quota.count(USER.id, "tag_item"), 0);
+});
+
+Deno.test("a call the model service failed is handed back; a bad answer still counts", async () => {
+  const outage = new MemoryQuota(LIMITED);
+  const down = new ScriptedModel([
+    new ModelError("unavailable", "overloaded"),
+    new ModelError("unavailable", "overloaded"),
+  ]);
+  assertEquals((await handlerWith(down, { quota: outage })(post(VALID_BODY), USER)).status, 503);
+  assertEquals(outage.count(USER.id, "tag_item"), 0);
+  assertEquals(outage.released, [{ userId: USER.id, feature: "tag_item", day: "2026-12-08" }]);
+
+  const unusable = new MemoryQuota(LIMITED);
+  const garbled = new ScriptedModel(["not json", "still not json"]);
+  assertEquals(
+    (await handlerWith(garbled, { quota: unusable })(post(VALID_BODY), USER)).status,
+    502,
+  );
+  assertEquals(unusable.count(USER.id, "tag_item"), 1);
+  assertEquals(unusable.released.length, 0);
+});
+
+Deno.test("fails closed when the allowance can't be checked", async () => {
+  const quota = new MemoryQuota(LIMITED);
+  quota.failWith = new Error("connection refused");
+  const model = new ScriptedModel([JSON.stringify(VALID_TAGS)]);
+  const response = await handlerWith(model, { quota })(post(VALID_BODY), USER);
+
+  assertEquals(response.status, 503);
+  const body = await response.json();
+  assertEquals(body.error.code, "quota_unavailable");
+  assertEquals(body.error.message, "Tagging is unavailable right now. Try again shortly.");
+  assertEquals(model.requests.length, 0);
 });
 
 // --- Deadline ------------------------------------------------------------------

@@ -1,0 +1,387 @@
+.flow {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+    padding-bottom: var(--l);
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+/* Focused by script when the step changes; it isn't a control, so no ring. */
+.stage:focus {
+    outline: none;
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+.small {
+    color: var(--taupe);
+    font-size: var(--small);
+    line-height: 1.45;
+}
+
+.cover {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Same height as the step it replaces, so nothing jumps while the photo opens. */
+.preparing {
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+    color: var(--taupe);
+}
+
+/* MARK: Details */
+
+.summary {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--m);
+}
+
+.thumb {
+    flex: none;
+    width: 150px;
+    height: 200px;
+    border-radius: var(--radius-card);
+    background: var(--linen-mid);
+    overflow: hidden;
+}
+
+.wearing {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.pieceNames {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xxs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--small);
+    line-height: 1.35;
+}
+
+.pieceNames li {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+/* The quiet button's own padding, pulled back so its text lines up. */
+.change {
+    margin-left: calc(-1 * var(--xs));
+}
+
+.where {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+/* MARK: Checking */
+
+.checking {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--l);
+}
+
+.checkingPhoto {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    border-radius: var(--radius-card);
+    background: var(--linen-mid);
+    overflow: hidden;
+}
+
+.veil {
+    position: absolute;
+    inset: 0;
+    background: rgb(246 243 238 / 0.45);
+}
+
+.progress {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s);
+    color: var(--taupe);
+}
+
+.reading,
+.headline {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 21px;
+    line-height: 1.2;
+}
+
+.reading {
+    color: var(--taupe);
+}
+
+/* MARK: Failed */
+
+.failedPhoto {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+}
+
+.problem {
+    font-size: var(--body);
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+/* MARK: Result */
+
+.verdict {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.verdictLabel {
+    display: flex;
+    align-items: center;
+    gap: var(--xs);
+}
+
+.verdictDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+    flex: none;
+}
+
+.verdictDot.accent {
+    background: var(--accent);
+}
+
+.headline {
+    color: var(--ink);
+}
+
+/* The photo at its own shape, never taller than most of the screen. */
+.pinned {
+    position: relative;
+    width: min(100%, calc(68dvh * var(--photo-ratio, 0.75)));
+    margin: 0 auto;
+}
+
+.pinnedImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+}
+
+/* A 44 px target around a 28 px badge, centred on the point it marks. */
+.pin {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    border: 0;
+    background: none;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pin span {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow:
+        0 0 0 2px var(--paper),
+        0 2px 6px rgb(var(--shadow-tint) / 0.3);
+    transition: transform 0.2s var(--ease);
+    animation: pop 0.4s var(--ease) backwards;
+    animation-delay: calc(var(--order, 0) * 90ms + 120ms);
+}
+
+.pin.issue span,
+.badge.issue {
+    background: var(--accent);
+}
+
+.pin[data-active] span {
+    transform: scale(1.2);
+}
+
+.pin:focus-visible {
+    outline: none;
+}
+
+.pin:focus-visible span {
+    box-shadow:
+        0 0 0 2px var(--paper),
+        0 0 0 4px var(--ink),
+        0 2px 6px rgb(var(--shadow-tint) / 0.3);
+}
+
+.points {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.point {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s);
+    margin: calc(-1 * var(--xs));
+    padding: var(--xs);
+    border-radius: 14px;
+    transition: background 0.2s var(--ease);
+    scroll-margin: var(--l);
+}
+
+.point[data-active] {
+    background: rgb(226 220 210 / 0.45);
+}
+
+.point:focus {
+    outline: none;
+}
+
+.badge {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow:
+        0 0 0 2px var(--paper),
+        0 1px 4px rgb(var(--shadow-tint) / 0.25);
+}
+
+.pointText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--xxs);
+    line-height: 1.45;
+}
+
+.pointTitle {
+    font-weight: 500;
+}
+
+.fix {
+    color: var(--accent);
+}
+
+.fixIcon {
+    width: 15px;
+    height: 15px;
+    margin-right: var(--xxs);
+    vertical-align: -2px;
+}
+
+.notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+.noteCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+    padding: var(--m);
+    line-height: 1.45;
+}
+
+.saveNote {
+    margin-left: calc(-1 * var(--xs));
+}
+
+.saved {
+    display: flex;
+    align-items: center;
+    gap: var(--xs);
+    min-height: var(--tap);
+    color: var(--ink);
+}
+
+.savedIcon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.noteProblem {
+    color: var(--ink);
+    font-size: var(--small);
+}
+
+@keyframes pop {
+    from {
+        transform: scale(0.4);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pin span {
+        animation: none;
+    }
+
+    .point {
+        scroll-margin: 0;
+    }
+}

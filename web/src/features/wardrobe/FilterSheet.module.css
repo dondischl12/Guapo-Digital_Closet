@@ -1,0 +1,26 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+    padding-top: var(--xs);
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xs);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--xs);
+    margin-top: var(--xs);
+}

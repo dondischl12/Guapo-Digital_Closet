@@ -1,6 +1,7 @@
 # Every push and pull request: GuapoCore tests on the Mac, the app tests in the
-# Simulator, the Edge Function checks, and the Row Level Security tests against
-# a real local Postgres. Needs no secrets: nothing here reaches Gemini or your project.
+# Simulator, the Edge Function checks, the Row Level Security tests against a
+# real local Postgres, and the website's checks. Needs no secrets: nothing here
+# reaches Gemini or your project.
 name: CI
 
 on:
@@ -108,3 +109,27 @@ jobs:
         run: supabase db start
       - name: pgTAP tests
         run: supabase test db
+
+  web:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Lint and format
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      - name: Build (demo mode)
+        run: npx vite build

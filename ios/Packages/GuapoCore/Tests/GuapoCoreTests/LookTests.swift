@@ -193,6 +193,20 @@ struct ItemDraftTests {
         #expect(draft.issues == [.nameMissing, .colorMissing])
     }
 
+    @Test func nameLimitCountsCodePointsLikeTheDatabase() {
+        // `items.name` is checked with char_length (code points); each "👍🏽"
+        // is one character but two code points.
+        var draft = ItemDraft(tags: tags)
+        draft.name = String(repeating: "👍🏽", count: 30)
+        #expect(draft.isValid, "60 code points")
+        draft.name = String(repeating: "👍🏽", count: 31)
+        #expect(draft.issues == [.nameTooLong], "31 characters, but 62 code points")
+        draft.name = " " + String(repeating: "a", count: 60) + " "
+        #expect(draft.isValid, "measured after trimming")
+        draft.name = String(repeating: "a", count: 61)
+        #expect(draft.issues == [.nameTooLong])
+    }
+
     @Test func togglingRespectsLimitsAndOrder() {
         var draft = ItemDraft()
         for color in [GarmentColor.navy, .white, .grey, .red] {

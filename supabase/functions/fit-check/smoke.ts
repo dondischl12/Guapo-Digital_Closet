@@ -12,6 +12,7 @@
 import { encodeBase64 } from "@std/encoding/base64";
 import { createVisionModelFromEnv } from "../_shared/llm/index.ts";
 import { consoleLogger } from "../_shared/log.ts";
+import { MemoryQuota } from "../_shared/testing/quota.ts";
 import { createFitCheckHandler } from "./handler.ts";
 
 const [photo, piecesPath] = Deno.args;
@@ -39,7 +40,7 @@ const user = { id: "smoke", email: "smoke@localhost" };
 const handle = createFitCheckHandler({
   model: () => createVisionModelFromEnv(Deno.env, "styling"),
   log: consoleLogger,
-  allowedEmails: new Set([user.email]),
+  quota: new MemoryQuota(),
 });
 const response = await handle(
   new Request("http://localhost/fit-check", {

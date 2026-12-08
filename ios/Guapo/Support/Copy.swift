@@ -131,6 +131,8 @@ nonisolated enum Copy {
             "You're offline, so these were put together on your phone."
         case BackendError.rateLimited:
             "The stylist needs a breather, so these were put together on your phone."
+        case let BackendError.edgeFunction(_, code, _) where code == "daily_limit" || code == "daily_limit_everyone":
+            "You've used today's styling requests, so these were put together on your phone."
         default:
             "The stylist didn't answer, so these were put together on your phone."
         }

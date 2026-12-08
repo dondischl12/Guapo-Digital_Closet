@@ -7,9 +7,13 @@ nonisolated enum BackendError: Error, Equatable {
     case notSignedIn
     case notFound
     case invalidCode
-    /// The email has no account and new sign-ups are off: Guapo has one owner.
+    /// The email has no account and new sign-ups are turned off on the server.
     case signUpsClosed
     case rateLimited(retryAfterSeconds: Int?)
+    /// The closet already holds the most pieces one person may keep (500).
+    case closetFull
+    /// The person's photos already take up the most space allowed (250 MB).
+    case storageFull
     case edgeFunction(status: Int, code: String, message: String)
     case server(String)
 }
@@ -65,6 +69,10 @@ nonisolated struct UserFacingError: Error, Identifiable, Equatable {
             UserFacingError("Too many tries. You can try again in \(Copy.seconds(seconds)).")
         case .rateLimited:
             UserFacingError("Too many tries. Give it a minute, then try again.")
+        case .closetFull:
+            UserFacingError("Your closet is full: 500 pieces. Remove a few to add more.", isRetryable: false)
+        case .storageFull:
+            UserFacingError("Your photos have reached 250 MB. Remove a few pieces to add more.", isRetryable: false)
         case let .edgeFunction(_, _, message):
             UserFacingError(message)
         case .server:

@@ -1,0 +1,61 @@
+/*
+ * Atelier: editorial luxury on ivory and ink, one terracotta accent.
+ * The same values as the iOS app's DesignSystem/Tokens.swift. Components
+ * use these variables, never raw colors or magic numbers.
+ */
+:root {
+    /* Palette */
+    --ground: #f6f3ee; /* app background */
+    --paper: #fbf9f5; /* cards, sheets, tab bar base */
+    --ink: #111110; /* text, primary buttons, active tab */
+    --taupe: #6e6a63; /* secondary text, caps labels */
+    --hairline: #e2dcd2; /* dividers */
+    --outline: #d3cdc3; /* ghost-button outlines */
+    --accent: #9c4a2a; /* terracotta: 6 px dots only */
+    --linen-center: #f4efe7;
+    --linen-mid: #ebe4d9;
+    --linen-edge: #e1d9cc;
+    --night: #0f0e0d; /* the add-piece capture screen */
+    --night-glow: #2b2722;
+    --shadow-tint: 52 38 24; /* warm brown, as r g b for rgb(var() / a) */
+
+    /* Spacing */
+    --xxs: 4px;
+    --xs: 8px;
+    --s: 12px;
+    --m: 16px;
+    --l: 24px;
+    --xl: 32px;
+    --xxl: 48px;
+    --gutter: 24px;
+
+    /* Radius */
+    --radius-stage: 34px;
+    --radius-card: 22px;
+    --radius-sheet: 24px;
+
+    /* Metrics */
+    --tap: 44px;
+    --button-height: 56px;
+    --dot: 6px;
+    --tab-clearance: 96px;
+    --content-width: 560px;
+
+    /* Type */
+    --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --sans:
+        -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+    --body: 15px;
+    --small: 13px;
+    --kicker: 10.5px;
+    --kicker-tracking: 0.2em;
+
+    /* Shadows */
+    --garment-shadow:
+        0 16px 18px rgb(var(--shadow-tint) / 0.2), 0 2px 3px rgb(var(--shadow-tint) / 0.14);
+    --paper-shadow: 0 8px 28px rgb(var(--shadow-tint) / 0.08);
+
+    /* Motion */
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

@@ -1,6 +1,6 @@
 /**
  * The shell every model-backed Edge Function shares: request guards, the
- * ALLOWED_EMAILS check, one deadline for every model call, the retry policy,
+ * daily allowances, one deadline for every model call, the retry policy,
  * structured logs and error bodies. A function supplies its request schema,
  * what to ask the model, how to read the answer, and how to answer the app.
  *
@@ -10,7 +10,8 @@
 import { z } from "zod";
 import { type ErrorCode, errorResponse } from "./http.ts";
 import type { LogFields, Logger } from "./log.ts";
-import { type ImageInput, ModelError, type VisionModel } from "./llm/index.ts";
+import { type ImageInput, ModelError, type ModelErrorKind, type VisionModel } from "./llm/index.ts";
+import { describeReset, type Quota, type QuotaFeature, secondsUntilReset } from "./quota.ts";
 
 /**
  * Tagging sends a ~768 px JPEG (~100 KB); inspo and mirror photos are at most
@@ -45,10 +46,12 @@ export interface ModelHandlerDeps {
   /** Resolved lazily so a missing secret is a clean 500, not a boot crash. */
   readonly model: () => VisionModel;
   readonly log: Logger;
-  /** Lowercased emails allowed to spend LLM quota. Empty refuses everyone (fails closed). */
-  readonly allowedEmails: ReadonlySet<string>;
+  /** Today's allowances: every call that reaches the model is counted first. */
+  readonly quota: Quota;
   /** Milliseconds, for latency and the deadline. Tests inject a fake clock. */
   readonly now?: () => number;
+  /** Wall-clock time, for when the allowances reset. Tests inject a fixed date. */
+  readonly today?: () => Date;
   /** Backoff before retrying a transient provider failure. Tests pass 0. */
   readonly retryDelayMs?: number;
   /** Budget for the whole request, from arrival to answer. Default DEADLINE_MS. */
@@ -87,7 +90,25 @@ export interface Voice {
   readonly tooLarge: string;
   /** 502 message, once the corrective retry has failed too. */
   readonly unusable: string;
+  /** Which daily allowance a call uses, and what it counts: "AI tags". */
+  readonly allowance: {
+    readonly feature: QuotaFeature;
+    readonly noun: string;
+    /** What still works once the allowance is used up, as a sentence. */
+    readonly meanwhile?: string;
+  };
 }
+
+/**
+ * A call the model service itself failed doesn't count against the allowance.
+ * Every other outcome does: the model did the work, even when its answer was
+ * unusable, its time ran out or it refused the photo.
+ */
+const UNCOUNTED_FAILURES: ReadonlySet<ModelErrorKind> = new Set([
+  "rate_limited",
+  "unavailable",
+  "misconfigured",
+]);
 
 /** One request's model call, planned from its validated body. */
 export interface ModelCall<T> {
@@ -131,7 +152,6 @@ export function createModelHandler<Body, T>(
   const deadlineMs = deps.deadlineMs ?? DEADLINE_MS;
   const minAttemptMs = deps.minAttemptMs ?? MIN_ATTEMPT_MS;
   const { voice } = spec;
-  const featureLower = voice.feature.charAt(0).toLowerCase() + voice.feature.slice(1);
 
   return async (request, user) => {
     const requestId = crypto.randomUUID();
@@ -146,26 +166,6 @@ export function createModelHandler<Body, T>(
     const declaredLength = Number(request.headers.get("content-length") ?? "0");
     if (declaredLength > spec.maxBodyBytes) {
       return errorResponse(413, "payload_too_large", voice.tooLarge, requestId);
-    }
-
-    if (deps.allowedEmails.size === 0) {
-      // Fail closed: a forgotten secret must not open the Gemini quota to every sign-up.
-      deps.log.error(`${voice.event}.allowlist_empty`, { request_id: requestId, user_id: user.id });
-      return errorResponse(
-        500,
-        "allowlist_empty",
-        `${voice.feature} is off until your email is added to the server's ALLOWED_EMAILS.`,
-        requestId,
-      );
-    }
-    if (!deps.allowedEmails.has((user.email ?? "").toLowerCase())) {
-      deps.log.warn(`${voice.event}.forbidden`, { request_id: requestId, user_id: user.id });
-      return errorResponse(
-        403,
-        "forbidden",
-        `This account may not use ${featureLower}.`,
-        requestId,
-      );
     }
 
     let raw: string;
@@ -222,6 +222,36 @@ export function createModelHandler<Body, T>(
       deps.log.error(`${voice.event}.crash`, { request_id: requestId, message: String(error) });
       return errorResponse(500, "internal", `${voice.feature} failed unexpectedly.`, requestId);
     }
+
+    // Counted only now, so a malformed request never uses the allowance.
+    const { allowance } = voice;
+    let reservedDay: string;
+    try {
+      const reservation = await deps.quota.reserve(user.id, allowance.feature);
+      if (!reservation.ok) {
+        deps.log.info(`${voice.event}.daily_limit`, {
+          request_id: requestId,
+          user_id: user.id,
+          scope: reservation.scope,
+          limit: reservation.limit,
+        });
+        return dailyLimitResponse(reservation, voice, deps.today?.() ?? new Date(), requestId);
+      }
+      reservedDay = reservation.day;
+    } catch (error) {
+      // Fails closed: without a count, the free quota would be open to anyone.
+      deps.log.error(`${voice.event}.quota_error`, {
+        request_id: requestId,
+        message: String(error).slice(0, 300),
+      });
+      return errorResponse(
+        503,
+        "quota_unavailable",
+        `${voice.feature} is unavailable right now. Try again shortly.`,
+        requestId,
+      );
+    }
+
     let prompt = call.prompt;
     let correctiveRetryUsed = false;
     let transientRetryUsed = false;
@@ -308,6 +338,16 @@ export function createModelHandler<Body, T>(
     }
 
     if (failure instanceof ModelError) {
+      if (UNCOUNTED_FAILURES.has(failure.kind)) {
+        try {
+          await deps.quota.release(user.id, allowance.feature, reservedDay);
+        } catch (error) {
+          deps.log.warn(`${voice.event}.release_failed`, {
+            request_id: requestId,
+            message: String(error).slice(0, 300),
+          });
+        }
+      }
       return modelErrorResponse(failure, voice, call.refusal, requestId);
     }
     deps.log.error(`${voice.event}.gave_up`, {
@@ -316,6 +356,42 @@ export function createModelHandler<Body, T>(
     });
     return errorResponse(502, "invalid_model_output", voice.unusable, requestId);
   };
+}
+
+/** 429 with the reset time: this person's allowance, or everyone's, is used up for today. */
+function dailyLimitResponse(
+  reservation: Extract<Awaited<ReturnType<Quota["reserve"]>>, { ok: false }>,
+  voice: Voice,
+  now: Date,
+  requestId: string,
+): Response {
+  const seconds = secondsUntilReset(now);
+  const when = describeReset(seconds);
+  const headers = { "retry-after": String(seconds) };
+  if (reservation.scope === "everyone") {
+    return errorResponse(
+      429,
+      "daily_limit_everyone",
+      `Guapo's AI has reached today's limit for everyone. It's back ${when}.`,
+      requestId,
+      headers,
+    );
+  }
+  const { noun, meanwhile } = voice.allowance;
+  const used = reservation.limit === 0
+    ? `${capitalize(noun)} are off on this server.`
+    : `You've used today's ${reservation.limit} ${noun}. More ${when}.`;
+  return errorResponse(
+    429,
+    "daily_limit",
+    meanwhile ? `${used} ${meanwhile}` : used,
+    requestId,
+    headers,
+  );
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** The app stopped waiting. Nobody reads this answer; it ends the work and the log says why. */
@@ -372,14 +448,4 @@ function modelErrorResponse(
         requestId,
       );
   }
-}
-
-/** ALLOWED_EMAILS, comma-separated, case-insensitive. Unset or empty gives an empty set. */
-export function parseAllowedEmails(value: string | undefined): ReadonlySet<string> {
-  return new Set(
-    (value ?? "")
-      .split(",")
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
-  );
 }

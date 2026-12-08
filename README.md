@@ -1,15 +1,18 @@
 # Guapo
 
-A personal closet and stylist for iPhone. Photograph a piece of clothing, and
-Guapo lifts it off the background on-device, tags it with AI (category, colors,
-formality, season, vibe…), and files it in your wardrobe. Each morning it
+A closet and stylist for you and your friends, on iPhone and on the web.
+Photograph a piece of clothing, and Guapo tags it with AI (category, colors,
+formality, season, vibe…) and files it in your wardrobe (the iPhone app also
+lifts it off the background on-device). Each morning it
 styles three looks from what you own for where you're going and today's
 weather, lays them out flat, and says why each one works. It can match a look
 from an inspo photo, and give an honest read on a mirror pic.
 
-One person, one closet, **$0 to run**: SwiftUI on the phone, Supabase free tier
-behind it, Gemini's free tier for tagging and styling, and Open-Meteo (free, no
-key) for the forecast.
+Everyone gets their own private closet, and it stays **$0 to run**: a SwiftUI
+app and a mobile-first website (GitHub Pages, add it to your home screen),
+Supabase's free tier behind both, Gemini's free tier for tagging and styling,
+and Open-Meteo (free, no key) for the forecast. Daily AI limits per person, and
+one for everyone, keep the free tier from running out.
 
 | Today | Wardrobe | Add a piece | Fit |
 | --- | --- | --- | --- |
@@ -55,6 +58,12 @@ Press Run. With no backend configured the app starts in **demo mode**: a
 signed-in sample closet held in memory, so every screen works with no Supabase
 project and no API key.
 
+The website needs Node 24:
+
+```bash
+cd web && npm ci && npm run dev   # http://localhost:5173, demo mode too
+```
+
 ## How it fits together
 
 ```
@@ -80,7 +89,12 @@ iPhone (SwiftUI)                         Supabase (free tier)
 - **ios/Packages/GuapoCore**: the pure-Swift domain: models, wire formats,
   freshness, the stylist's filters and scoring rubric, flat-lay geometry.
   Foundation only, fully unit-tested.
-- **supabase/migrations**: schema, RLS policies, the private bucket, `log_wear`.
+- **web**: the website (Vite, React, TypeScript). `web/src/core` is GuapoCore
+  ported to TypeScript, checked against recorded Swift outputs, so both
+  clients style the same looks from the same closet. It talks to the same
+  Supabase project and functions with the same publishable key.
+- **supabase/migrations**: schema, RLS policies, the private bucket, `log_wear`,
+  the daily AI allowances and the closet caps.
 - **supabase/functions**: the only code that calls an AI model: `tag-item`,
   `style` (outfits and inspo match) and `fit-check`. Their contract with the app
   is [docs/STYLIST_API.md](docs/STYLIST_API.md).
@@ -108,30 +122,38 @@ You need: a [Supabase](https://supabase.com) account, a
    ```
 
 3. **Configure sign-in** in the dashboard, under Authentication:
-   - *URL Configuration*: set Site URL to `guapo://auth-callback` and add the
-     same value under Redirect URLs.
+   - *URL Configuration*: set Site URL to your website
+     (`https://YOUR-NAME.github.io/YOUR-REPO/`) and add both
+     `https://YOUR-NAME.github.io/YOUR-REPO/**` and `guapo://auth-callback`
+     under Redirect URLs.
    - *Sign In / Providers → Email*: keep Email enabled, set the OTP length to 6.
-   - *Emails → Templates*: the app signs in with a 6-digit code, and two
-     templates can carry it. Your very first sign-in creates your account, so
+   - *The email itself*: on the free plan, Supabase's built-in mailer sends
+     its default emails and won't let you change them. Those carry a sign-in
+     **link** but no code, and that's enough: open the email on the phone, tap
+     the link, and Guapo opens signed in. To get a 6-digit code as well (handy
+     when the email isn't on the phone, or for the Simulator), add a free SMTP
+     sender under *Emails → SMTP Settings*, which unlocks *Emails → Templates*.
+     Then set two templates: your very first sign-in creates your account, so
      (with *Confirm email* on, the default) it sends **Confirm sign up**; every
-     later one sends **Magic link or OTP**.
-     Set both: subject `Your Guapo sign-in code: {{ .Token }}`, body the
-     contents of [supabase/templates/magic_link.html](supabase/templates/magic_link.html).
-     Each email then carries both the code and a link that opens the app. (The
-     defaults have no code, so skipping **Confirm sign up** leaves your first
-     email without one.)
-   - *Who can get the email*: until you set up your own SMTP server, Supabase's
-     built-in mailer [only delivers to members of your project's team](https://supabase.com/docs/guides/auth/auth-smtp)
-     and sends just a couple of emails an hour. Sign in to Guapo with the email
-     of your Supabase account, or add your own SMTP server under *Emails →
-     SMTP Settings*.
+     later one sends **Magic link or OTP**. Set both: subject
+     `Your Guapo sign-in code: {{ .Token }}`, body the contents of
+     [supabase/templates/magic_link.html](supabase/templates/magic_link.html).
+   - *Who can get the email*: Supabase's built-in mailer
+     [only delivers to members of your project's team](https://supabase.com/docs/guides/auth/auth-smtp)
+     and sends just a couple of emails an hour, so friends need your own SMTP
+     sender. A Gmail account works for free: turn on 2-Step Verification, create
+     an [app password](https://myaccount.google.com/apppasswords), and under
+     *Emails → SMTP Settings* enter host `smtp.gmail.com`, port `465`, your Gmail
+     address as both username and sender, and the app password. Then raise
+     *Rate Limits → emails per hour* to what you need (30 is plenty).
 
 4. **Deploy the functions** with their secrets:
 
    ```bash
    cp supabase/functions/.env.example supabase/functions/.env
-   # put your Gemini key in GEMINI_API_KEY, and the email you sign in with in
-   # ALLOWED_EMAILS (required: while it's empty, all three functions refuse everyone)
+   # put your Gemini key in GEMINI_API_KEY; the daily limits are optional
+   # (AI_DAILY_LIMIT_TAG_ITEM, _STYLE, _FIT_CHECK per person, _EVERYONE for the
+   # whole project; the defaults are 60, 30, 10 and 600)
    supabase secrets set --env-file supabase/functions/.env
    supabase functions deploy tag-item style fit-check
    ```
@@ -151,10 +173,18 @@ You need: a [Supabase](https://supabase.com) account, a
    Project Settings → API Keys). Build and run, then sign in with the email
    from steps 3 and 4.
 
-6. **Close the door behind you.** After your first sign-in, turn off
-   *Authentication → Sign In / Providers → Allow new users to sign up*. Guapo
-   has one owner, and `ALLOWED_EMAILS` already keeps anyone else from spending
-   your Gemini quota.
+6. **Put the website up** (GitHub Pages, free). In the repository's settings:
+   *Pages → Source: GitHub Actions*, and under *Secrets and variables →
+   Actions → Variables* add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`
+   (the same two values; both are public by design, so they're variables, not
+   secrets). The [Pages workflow](.github/workflows/pages.yml) builds and
+   publishes `web/` on every push to `main` that touches it.
+
+7. **Share the link.** Friends open the website, enter their email and the
+   6-digit code, and get their own closet. On a phone, *Share → Add to Home
+   Screen* makes it open like an app. Anyone with the link can sign up; the
+   daily limits are what keep that free. To pause new accounts, turn off
+   *Authentication → Sign In / Providers → Allow new users to sign up*.
 
 ### On your own iPhone
 
@@ -174,10 +204,11 @@ supabase status        # prints the local URL and publishable key
 ```
 
 In `Secrets.xcconfig`, use the commented local lines (`http://127.0.0.1:54321`
-and that key). Sign-in emails land in Mailpit at http://127.0.0.1:54324. To tag
-with Gemini locally, fill `supabase/functions/.env` (your Gemini key, and the
-email you sign in with as `ALLOWED_EMAILS`) and run `make functions-serve`;
-it serves all three functions.
+and that key); for the website, copy `web/.env.example` to `web/.env.local`
+and fill in the same two. Sign-in emails land in Mailpit at
+http://127.0.0.1:54324. To tag with Gemini locally, put your Gemini key in
+`supabase/functions/.env` and run `make functions-serve`; it serves all three
+functions.
 `make db-stop` frees the memory when you're done.
 
 ## Tests and checks
@@ -188,7 +219,9 @@ it serves all three functions.
 | `make test-core` | GuapoCore alone on the Mac: fastest loop for domain logic |
 | `make test-functions` | `deno fmt`, `deno lint`, type check, and the functions' tests, including the wire contract |
 | `make contract` | Re-records the app ↔ function wire goldens after an intended change, then checks both sides read them |
-| `make test-db` | pgTAP tests proving one user can never read or write another's rows or photos, plus the v1 schema rules (needs `make db-start`) |
+| `make test-db` | pgTAP tests proving one user can never read or write another's rows or photos, plus the v1 schema rules, the daily AI limits and the closet caps (needs `make db-start`) |
+| `cd web && npm test` | The website's tests, including GuapoCore's ported tests and the Swift parity check |
+| `cd web && npm run lint && npm run typecheck` | ESLint, Prettier and TypeScript for the website |
 | `make lint` / `make format` | SwiftFormat, SwiftLint, deno fmt and lint |
 | `make smoke IMAGE=/path/to/photo.jpg` | One real tagging call with the production prompt and schema |
 | `make smoke-style` (optionally `INSPO=/path/to/photo.jpg`) | Real looks (or an inspo match) for the sample closet |
@@ -205,17 +238,22 @@ push. It needs no secrets.
 
 ## Security and privacy
 
-- **No secrets in the app.** It holds only the Supabase *publishable* key, which
-  is designed to ship in clients. The Gemini key exists only as an Edge Function
-  secret. `Secrets.xcconfig` and `functions/.env` are git-ignored.
+- **No secrets in the app or the website.** They hold only the Supabase
+  *publishable* key, which is designed to ship in clients; the website refuses
+  to start with a secret key. The Gemini key exists only as an Edge Function
+  secret. `Secrets.xcconfig`, `web/.env.local` and `functions/.env` are git-ignored.
 - **Row Level Security on every table** and on the photo bucket: rows and files
   are readable and writable only by their owner, enforced by Postgres, not app
   code. Signed-in users get only the table privileges a policy covers, anonymous
   callers none, and a row can only point at photos in its owner's folder. The
   pgTAP suite tests this directly.
-- **The functions only answer you.** All three require a signed-in user's
-  token, and only emails listed in `ALLOWED_EMAILS` get an answer; an empty
-  list refuses everyone. Sign-ups are off after setup.
+- **Daily limits keep it free.** All three functions require a signed-in
+  user's token. Each person gets a daily allowance per function, and the whole
+  project a daily cap, counted in Postgres before any model call (a request
+  that never reaches the model isn't counted). Past a limit the function
+  answers 429 with when it resets, and the apps fall back to styling on the
+  device. A closet holds at most 500 pieces and 250 MB of photos. If the
+  counter can't be reached the functions refuse rather than run uncounted.
 - **The model can't invent a piece.** The stylist answers in refs the phone
   sent; the server drops any other ref, and the phone maps refs back to its own
   items.
@@ -230,8 +268,8 @@ push. It needs no secrets.
   submitted content to improve its products; use a paid key if that matters to you.
 - **Weather without tracking:** approximate location only, rounded to about a
   kilometre before it goes to Open-Meteo, or a city you pick instead.
-- **Signing out wipes the device:** cached closet, photos, today's looks and the
-  saved weather place.
+- **Signing out wipes the device or browser:** cached closet, photos, today's
+  looks and the saved weather place.
 
 ## Project layout
 
@@ -251,6 +289,8 @@ supabase/
                            logging, wire-contract goldens
   tests/database/          pgTAP RLS tests
   templates/               the sign-in email
+web/                       the website: src/core (GuapoCore in TypeScript),
+                           src/data, src/features, src/ui
 scripts/                   app icon renderer, simulator picker
 docs/                      architecture, stylist API, Swift primer
 ```
@@ -260,6 +300,8 @@ docs/                      architecture, stylist API, Swift primer
 - **v0: the closet.** Photograph, lift, tag, file, wear. Done.
 - **v1: the stylist.** Occasion- and weather-aware looks, swaps, inspo match,
   mirror check. Done.
+- **v1.5: friends and the web.** Open sign-ups with daily AI limits, and the
+  website with every v1 feature but on-device background removal. Done.
 - **v2: try-on.** See a look on a photo of yourself (the Try-on tab is its placeholder).
 
 ## Credits

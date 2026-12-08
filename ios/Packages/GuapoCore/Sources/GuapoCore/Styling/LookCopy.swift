@@ -59,10 +59,10 @@ public enum LookCopy {
             sentences.append("Clean, in season, and close to what you reach for.")
         }
         var text = ""
-        for sentence in sentences where text.isEmpty || text.count + 1 + sentence.count <= 160 {
+        for sentence in sentences where text.isEmpty || text.utf16.count + 1 + sentence.utf16.count <= 160 {
             text += text.isEmpty ? sentence : " " + sentence
         }
-        return String(text.prefix(160))
+        return text.clipped(to: 160)
     }
 
     private static func longestWaiting(in pieces: [OutfitSlot: Item], pool: CandidatePool) -> (item: Item, days: Int)? {

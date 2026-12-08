@@ -33,3 +33,9 @@ Package.resolved.lock
 .idea/
 node_modules/
 coverage/
+
+# --- Web --------------------------------------------------------------------
+web/node_modules/
+web/dist/
+web/.env.local
+web/.env.*.local

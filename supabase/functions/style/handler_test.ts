@@ -3,7 +3,7 @@ import { ModelError, type VisionModel } from "../_shared/llm/index.ts";
 import { type LogFields, type Logger, silentLogger } from "../_shared/log.ts";
 import { CANDIDATES } from "../_shared/testing/fixtures.ts";
 import { postJson, ScriptedModel, StalledModel } from "../_shared/testing/models.ts";
-import { parseAllowedEmails } from "../_shared/model-handler.ts";
+import { MemoryQuota } from "../_shared/testing/quota.ts";
 import { createStyleHandler, type StyleDeps } from "./handler.ts";
 
 const USER = { id: "11111111-1111-4111-8111-111111111111", email: "me@guapo.test" };
@@ -52,7 +52,7 @@ function handlerWith(model: VisionModel, overrides: Partial<StyleDeps> = {}) {
   return createStyleHandler({
     model: () => model,
     log: silentLogger,
-    allowedEmails: new Set([USER.email]),
+    quota: new MemoryQuota(),
     retryDelayMs: 0,
     ...overrides,
   });
@@ -394,21 +394,19 @@ Deno.test("405, 415 and 413 come before anything else", async () => {
   assertEquals(model.requests.length, 0);
 });
 
-Deno.test("enforces ALLOWED_EMAILS, and an empty list refuses everyone", async () => {
-  const model = new ScriptedModel([]);
-  const empty = await call(model, body(), { allowedEmails: parseAllowedEmails("") });
-  assertEquals(empty.response.status, 500);
-  assertEquals(empty.json.error.code, "allowlist_empty");
-  assertStringIncludes(empty.json.error.message, "Styling is off");
+Deno.test("uses the styling allowance", async () => {
+  const quota = new MemoryQuota({
+    perPerson: { tag_item: 5, style: 1, fit_check: 5 },
+    everyone: 100,
+  });
+  const first = await call(new ScriptedModel([answer([A])]), body(), { quota });
+  assertEquals(first.response.status, 200);
 
-  const denied = await handlerWith(model, {
-    allowedEmails: parseAllowedEmails("other@guapo.test"),
-  })(
-    post(body()),
-    USER,
-  );
-  assertEquals(denied.status, 403);
-  assertEquals((await denied.json()).error.code, "forbidden");
+  const model = new ScriptedModel([]);
+  const refused = await call(model, body(), { quota });
+  assertEquals(refused.response.status, 429);
+  assertEquals(refused.json.error.code, "daily_limit");
+  assertStringIncludes(refused.json.error.message, "You've used today's 1 styling requests.");
   assertEquals(model.requests.length, 0);
 });
 

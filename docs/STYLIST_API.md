@@ -7,8 +7,8 @@ Change it here first.
 
 Everything follows `tag-item`'s conventions: JSON in and out, snake_case keys,
 taxonomy values from `supabase/functions/_shared/taxonomy.json`, a signed-in
-user whose email is in `ALLOWED_EMAILS` (empty fails closed), one 40 s budget
-per request, and the same error envelope:
+user within today's allowance (see Errors), one 40 s budget per request, and
+the same error envelope:
 
 ```json
 { "error": { "code": "invalid_request", "message": "…" }, "request_id": "…" }
@@ -241,10 +241,14 @@ with no usable point is retried.
 
 ## Errors
 
-Both functions answer exactly like `tag-item`: 400 `invalid_request`, 403
-`forbidden`, 405, 413 `payload_too_large`, 415, 429 `rate_limited` (with
-`retry-after`), 499 `client_closed_request`, 500 `allowlist_empty` /
-`server_misconfigured` / `internal`, 502 `invalid_model_output`, 503
+Both functions answer exactly like `tag-item`: 400 `invalid_request`, 401
+`unauthorized` (no signed-in user), 405, 413 `payload_too_large`, 415, 429
+`rate_limited` (the model's own limit, with `retry-after`), 429 `daily_limit`
+(this person used today's allowance for this function) and 429
+`daily_limit_everyone` (the project's daily cap), both with `retry-after`
+until midnight UTC and a message ready to show, 499 `client_closed_request`,
+500 `server_misconfigured` / `internal`, 503 `quota_unavailable` (the
+allowance couldn't be checked, so nothing was sent to the model), 502 `invalid_model_output`, 503
 `model_unavailable`, 504 `model_timeout`, 422 as above. `style` answers 422
 `image_rejected` when the provider refuses the inspo photo, and 422
 `request_rejected` when it refuses an outfits-mode request (there is no photo

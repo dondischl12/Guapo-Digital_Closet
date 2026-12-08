@@ -26,8 +26,8 @@ public enum OpenMeteo {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 2 else { return nil }
         var components = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")!
-        components.queryItems = [
-            URLQueryItem(name: "name", value: trimmed),
+        components.percentEncodedQueryItems = [
+            URLQueryItem(name: "name", value: queryEncoded(trimmed)),
             URLQueryItem(name: "count", value: "6"),
             URLQueryItem(name: "language", value: "en"),
             URLQueryItem(name: "format", value: "json"),
@@ -37,6 +37,21 @@ public enum OpenMeteo {
 
     private static func rounded(_ value: Double) -> String {
         String(format: "%.2f", value)
+    }
+
+    /// What `URLComponents.queryItems` leaves readable, minus "+": servers
+    /// read a bare "+" in a query as a space, so "1+1" would arrive as "1 1".
+    private static let queryValueAllowed: CharacterSet = {
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&=+")
+        return allowed
+    }()
+
+    /// A query value encoded as `URLComponents` writes it, except that "+"
+    /// becomes "%2B" (as the website's `open-meteo.ts` does).
+    static func queryEncoded(_ value: String) -> String {
+        // Only fails on invalid Unicode, which a Swift String can't hold.
+        value.addingPercentEncoding(withAllowedCharacters: queryValueAllowed) ?? ""
     }
 
     // MARK: Forecast

@@ -1,0 +1,181 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l);
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+}
+
+.small {
+    color: var(--taupe);
+    font-size: var(--small);
+    line-height: 1.45;
+}
+
+.now {
+    font-size: var(--small);
+    color: var(--ink);
+}
+
+.problem {
+    font-size: var(--body);
+    line-height: 1.5;
+    color: var(--ink);
+    margin-top: calc(-1 * var(--xs));
+}
+
+.search {
+    margin: 0;
+}
+
+.field {
+    display: flex;
+    align-items: center;
+    gap: var(--xs);
+    min-height: var(--tap);
+    padding: 0 var(--m);
+    border-radius: 16px;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    transition: box-shadow 0.15s var(--ease);
+}
+
+/* The input has no box of its own; the field shows focus for it. */
+.field:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.fieldIcon {
+    width: 18px;
+    height: 18px;
+    color: var(--taupe);
+    flex: none;
+}
+
+.input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    /* 16 px at least: iOS Safari zooms the page into smaller fields. */
+    font-size: max(16px, var(--body));
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+/* The field draws its own clear button. */
+.input::-webkit-search-cancel-button,
+.input::-webkit-search-decoration {
+    appearance: none;
+}
+
+.input:focus-visible {
+    outline: none;
+}
+
+.input::placeholder {
+    color: var(--taupe);
+    opacity: 0.8;
+}
+
+.fieldSpinner {
+    display: grid;
+    place-items: center;
+    color: var(--taupe);
+    flex: none;
+}
+
+.fieldSpinner > span {
+    width: 18px;
+    height: 18px;
+}
+
+.clear {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    margin-right: calc(-1 * var(--m));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--taupe);
+    cursor: pointer;
+    flex: none;
+}
+
+.clear svg {
+    width: 18px;
+    height: 18px;
+}
+
+.searchProblem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xs);
+}
+
+.list {
+    margin: calc(-1 * var(--s)) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list li {
+    border-bottom: 1px solid var(--hairline);
+}
+
+.place {
+    display: flex;
+    align-items: center;
+    gap: var(--s);
+    width: 100%;
+    min-height: 56px;
+    padding: var(--s) 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.place:focus-visible {
+    outline-offset: 0;
+    border-radius: 8px;
+}
+
+.placeText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.placeName {
+    font-weight: 500;
+}
+
+.placeDetail {
+    color: var(--taupe);
+    font-size: var(--small);
+}
+
+.placeCheck {
+    width: 20px;
+    height: 20px;
+    flex: none;
+}
+
+.place > span:last-child:not(.placeText) {
+    color: var(--taupe);
+}

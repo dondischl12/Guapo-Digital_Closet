@@ -1,0 +1,2473 @@
+{
+  "closet": {
+    "longestUnworn": [
+      "Oatmeal crewneck",
+      "Black penny loafers",
+      "Olive cargos",
+      "Camel wool trench",
+      "Long charcoal coat",
+      "Navy overshirt",
+      "Suede boots",
+      "Grey ribbed beanie",
+      "Black down puffer",
+      "Brown quarter-zip",
+      "Cream heavyweight tee",
+      "Grey wide-leg trousers",
+      "Indigo straight jeans",
+      "White sneakers"
+    ],
+    "mostWorn": [
+      "Black down puffer",
+      "Indigo straight jeans",
+      "White sneakers",
+      "Grey ribbed beanie",
+      "Grey wide-leg trousers",
+      "Brown quarter-zip",
+      "Suede boots",
+      "Cream heavyweight tee",
+      "Navy overshirt",
+      "Black penny loafers",
+      "Long charcoal coat",
+      "Olive cargos",
+      "Camel wool trench",
+      "Oatmeal crewneck"
+    ],
+    "name": [
+      "Black down puffer",
+      "Black penny loafers",
+      "Brown quarter-zip",
+      "Camel wool trench",
+      "Cream heavyweight tee",
+      "Grey ribbed beanie",
+      "Grey wide-leg trousers",
+      "Indigo straight jeans",
+      "Long charcoal coat",
+      "Navy overshirt",
+      "Oatmeal crewneck",
+      "Olive cargos",
+      "Suede boots",
+      "White sneakers"
+    ],
+    "recentlyAdded": [
+      "Camel wool trench",
+      "Cream heavyweight tee",
+      "Oatmeal crewneck",
+      "Olive cargos",
+      "Navy overshirt",
+      "Grey wide-leg trousers",
+      "Brown quarter-zip",
+      "Black penny loafers",
+      "Suede boots",
+      "Long charcoal coat",
+      "White sneakers",
+      "Indigo straight jeans",
+      "Grey ribbed beanie",
+      "Black down puffer"
+    ]
+  },
+  "durations": [
+    "today",
+    "a day",
+    "2 days",
+    "3 days",
+    "4 days",
+    "5 days",
+    "6 days",
+    "7 days",
+    "8 days",
+    "9 days",
+    "10 days",
+    "11 days",
+    "12 days",
+    "13 days",
+    "two weeks",
+    "two weeks",
+    "two weeks",
+    "two weeks",
+    "three weeks",
+    "three weeks",
+    "three weeks",
+    "three weeks",
+    "three weeks",
+    "three weeks",
+    "three weeks",
+    "four weeks",
+    "four weeks",
+    "four weeks",
+    "four weeks",
+    "four weeks",
+    "four weeks",
+    "four weeks",
+    "five weeks",
+    "five weeks",
+    "five weeks",
+    "five weeks",
+    "five weeks",
+    "five weeks",
+    "five weeks",
+    "six weeks",
+    "six weeks",
+    "six weeks",
+    "six weeks",
+    "six weeks",
+    "six weeks",
+    "six weeks",
+    "seven weeks",
+    "seven weeks",
+    "seven weeks",
+    "seven weeks",
+    "seven weeks",
+    "seven weeks",
+    "seven weeks",
+    "eight weeks",
+    "eight weeks",
+    "eight weeks",
+    "eight weeks",
+    "eight weeks",
+    "eight weeks",
+    "eight weeks",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "two months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "three months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "four months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "five months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "six months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "seven months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "eight months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "nine months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "ten months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "eleven months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "twelve months",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "over a year",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "two years",
+    "eight years",
+    "13 years",
+    "109 years"
+  ],
+  "flatLay": {
+    "boots": [
+      {
+        "cx": 0.4501094036809852,
+        "cy": 0.6997056488677754,
+        "h": 0.5,
+        "id": "0C0A7000-0000-4000-8000-000000000009",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000009",
+        "rotation": 1.492039820743023,
+        "slot": "bottom",
+        "w": 0.2888888888888889,
+        "z": 1
+      },
+      {
+        "cx": 0.4505742741059158,
+        "cy": 0.2877376169031225,
+        "h": 0.44,
+        "id": "0C0A7000-0000-4000-8000-000000000006",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000006",
+        "rotation": -4.089061131742384,
+        "slot": "top",
+        "w": 0.5133333333333333,
+        "z": 2
+      },
+      {
+        "cx": 0.762221814007768,
+        "cy": 0.7912392652043692,
+        "h": 0.14,
+        "id": "0C0A7000-0000-4000-8000-000000000005#0",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000005",
+        "rotation": -10.828346982117184,
+        "slot": "shoes",
+        "w": 0.2644444444444445,
+        "z": 3
+      },
+      {
+        "cx": 0.8290786494363276,
+        "cy": 0.8783474428177765,
+        "h": 0.14,
+        "id": "0C0A7000-0000-4000-8000-000000000005#1",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000005",
+        "rotation": -2.7423241587174054,
+        "slot": "shoes",
+        "w": 0.2644444444444445,
+        "z": 3.1
+      },
+      {
+        "cx": 0.8494577675108317,
+        "cy": 0.3018340963064394,
+        "h": 0.165,
+        "id": "0C0A7000-0000-4000-8000-00000000000D",
+        "pieceID": "0c0a7000-0000-4000-8000-00000000000d",
+        "rotation": 8.59363890002942,
+        "slot": "accessory",
+        "w": 0.22,
+        "z": 4
+      }
+    ],
+    "bootsPlain": [
+      {
+        "cx": 0.46,
+        "cy": 0.71,
+        "h": 0.5,
+        "id": "0C0A7000-0000-4000-8000-000000000009",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000009",
+        "rotation": 2,
+        "slot": "bottom",
+        "w": 0.2888888888888889,
+        "z": 1
+      },
+      {
+        "cx": 0.45,
+        "cy": 0.28,
+        "h": 0.44,
+        "id": "0C0A7000-0000-4000-8000-000000000006",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000006",
+        "rotation": -4,
+        "slot": "top",
+        "w": 0.5133333333333333,
+        "z": 2
+      },
+      {
+        "cx": 0.77,
+        "cy": 0.79,
+        "h": 0.14,
+        "id": "0C0A7000-0000-4000-8000-000000000005#0",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000005",
+        "rotation": -12,
+        "slot": "shoes",
+        "w": 0.2644444444444445,
+        "z": 3
+      },
+      {
+        "cx": 0.82,
+        "cy": 0.88,
+        "h": 0.14,
+        "id": "0C0A7000-0000-4000-8000-000000000005#1",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000005",
+        "rotation": -4,
+        "slot": "shoes",
+        "w": 0.2644444444444445,
+        "z": 3.1
+      },
+      {
+        "cx": 0.84,
+        "cy": 0.3,
+        "h": 0.165,
+        "id": "0C0A7000-0000-4000-8000-00000000000D",
+        "pieceID": "0c0a7000-0000-4000-8000-00000000000d",
+        "rotation": 10,
+        "slot": "accessory",
+        "w": 0.22,
+        "z": 4
+      }
+    ],
+    "signature": [
+      {
+        "cx": 0.30048530865937156,
+        "cy": 0.33073198182769264,
+        "h": 0.56,
+        "id": "0C0A7000-0000-4000-8000-000000000001",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000001",
+        "rotation": -6.808208258374253,
+        "slot": "outerwear",
+        "w": 0.4853333333333334,
+        "z": 0
+      },
+      {
+        "cx": 0.47442501620862865,
+        "cy": 0.7191042550285071,
+        "h": 0.5,
+        "id": "0C0A7000-0000-4000-8000-000000000003",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000003",
+        "rotation": -2.711095684753163,
+        "slot": "bottom",
+        "w": 0.2888888888888889,
+        "z": 1
+      },
+      {
+        "cx": 0.6948635054379017,
+        "cy": 0.2767692863540434,
+        "h": 0.3942857142857143,
+        "id": "0C0A7000-0000-4000-8000-000000000002",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000002",
+        "rotation": 6.747439393939322,
+        "slot": "top",
+        "w": 0.46,
+        "z": 2
+      },
+      {
+        "cx": 0.8078715639017041,
+        "cy": 0.8253451539873232,
+        "h": 0.16941176470588237,
+        "id": "0C0A7000-0000-4000-8000-000000000004",
+        "pieceID": "0c0a7000-0000-4000-8000-000000000004",
+        "rotation": -8.586000947431133,
+        "slot": "shoes",
+        "w": 0.32,
+        "z": 3
+      }
+    ]
+  },
+  "fnv1a": {
+    "combined": "146e8fc984dcdb23",
+    "combinedSignature": "dbab28549b4ffca9",
+    "creme": "c4e78ac37dacb17",
+    "empty": "cbf29ce484222325",
+    "hello": "a430d84680aabd0b"
+  },
+  "longRuns": {
+    "closed": [
+      -0.00572326868233477, -0.005708058574642888, -0.006680798466967938, 0.0030483791023942428,
+      0.00594088970357395, 0.007008397097036215, -0.007831874266619021, -0.0032103569447791587,
+      -0.004973971287182997, -0.00301341296221762, -0.005459458925560338, -0.0029336530955332892,
+      -0.005958756288220803, 0.002573841852713631, -0.0034143094670194794, 0.006336689930259352,
+      0.006604390946407482, 0.0058538785207446105, 0.0024912437506218674, 0.007637271968785823,
+      0.002467503113351959, 0.002238664686235226, -0.005555474735966527, 0.010507980621304314,
+      0.006333450193153688, 0.005687638571666886, 0.007231793022590912, 0.005166407877291595,
+      -0.005097198639011668, -0.010402007526942477, -0.00998701097325266, -0.008240724030877273,
+      -0.0010315756427714921, 0.011356890616214508, 0.0035903514350578702, -0.011304373213812518,
+      -0.007990534166535513, -0.00376273248792724, 0.0055291090592854975, -0.008961575245346626,
+      -0.002557110032958004
+    ],
+    "closedAfter": "bcadc6e39d9f8c8e",
+    "open": [
+      56.46125374446434, 86.26973771233763, 42.62654419292241, 81.1879553851101, 38.827022881897804,
+      112.09753517214385, 102.2918316272461, 108.11313197533661, 8.39471127371565,
+      112.90742193902575, 83.3391501664349, 43.08474382937424, 11.851942038612249,
+      118.04315257047513, 73.47580231986981, 93.64700435383548, 2.181555137445999,
+      105.84866029933914, 77.24508211638334, 117.6487649877703, 29.613699641455803,
+      21.95187408461456, 25.449730227627537, 57.8887359034411, 3.3897456854524504,
+      5.515147108832841, 86.29161522144733, 91.20700133785238, 47.64353454471648, 7.29853411145345,
+      12.229163005708498, 35.09458159530935, 47.31087188175935, 18.24935614957742,
+      107.53834682500687, 17.531050426712255, 30.027631600383405, 95.06845121714007,
+      28.140061690446274, 116.64773848421609, 62.869172112452446
+    ],
+    "openAfter": "b6325f3d24b9c10a"
+  },
+  "lookBuilder": {
+    "candidates": {
+      "accessory": ["Grey ribbed beanie"],
+      "bottom": ["Grey wide-leg trousers", "Indigo straight jeans", "Olive cargos"],
+      "full_body": [],
+      "outerwear": ["Long charcoal coat", "Camel wool trench"],
+      "shoes": ["Black penny loafers", "Suede boots", "White sneakers"],
+      "top": ["Oatmeal crewneck", "Brown quarter-zip", "Navy overshirt"]
+    },
+    "singles": [
+      "0c0a7000-0000-4000-8000-00000000000b",
+      "0c0a7000-0000-4000-8000-000000000006",
+      "0c0a7000-0000-4000-8000-000000000009",
+      null,
+      "0c0a7000-0000-4000-8000-00000000000c",
+      "0c0a7000-0000-4000-8000-00000000000d"
+    ],
+    "suggestions": [
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000007"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-000000000005",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000007"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+        "top": "0c0a7000-0000-4000-8000-000000000007"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "shoes": "0c0a7000-0000-4000-8000-000000000005",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "shoes": "0c0a7000-0000-4000-8000-000000000005",
+        "top": "0c0a7000-0000-4000-8000-000000000002"
+      },
+      {
+        "bottom": "0c0a7000-0000-4000-8000-000000000009",
+        "shoes": "0c0a7000-0000-4000-8000-000000000005",
+        "top": "0c0a7000-0000-4000-8000-000000000006"
+      }
+    ]
+  },
+  "phrases": [
+    {
+      "formality": null,
+      "text": "not too casual",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "isn't formal",
+      "vibes": []
+    },
+    {
+      "formality": [1, 3],
+      "text": "business-casual",
+      "vibes": []
+    },
+    {
+      "formality": [4, 5],
+      "text": "semi formal",
+      "vibes": []
+    },
+    {
+      "formality": [2, 4],
+      "text": "smart casual but not dressy",
+      "vibes": ["smart_casual"]
+    },
+    {
+      "formality": null,
+      "text": "Prep school vibes",
+      "vibes": ["prep"]
+    },
+    {
+      "formality": null,
+      "text": "y2k going out",
+      "vibes": ["y2k"]
+    },
+    {
+      "formality": null,
+      "text": "no black tie",
+      "vibes": []
+    },
+    {
+      "formality": [1, 3],
+      "text": "laid-back sunday",
+      "vibes": []
+    },
+    {
+      "formality": [3, 5],
+      "text": "dressed up dinner",
+      "vibes": []
+    },
+    {
+      "formality": [1, 2],
+      "text": "workout then brunch",
+      "vibes": []
+    },
+    {
+      "formality": [4, 5],
+      "text": "informal formal",
+      "vibes": []
+    },
+    {
+      "formality": [4, 5],
+      "text": "never casual, always formal",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "Old Money",
+      "vibes": ["old_money"]
+    },
+    {
+      "formality": null,
+      "text": "old-money",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "grungey",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "edgy-ish",
+      "vibes": ["edgy"]
+    },
+    {
+      "formality": [1, 2],
+      "text": "athleisure",
+      "vibes": ["athleisure"]
+    },
+    {
+      "formality": [1, 3],
+      "text": "it's casual",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "non formal",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "non-formal",
+      "vibes": []
+    },
+    {
+      "formality": [5, 5],
+      "text": "the gala",
+      "vibes": []
+    },
+    {
+      "formality": [4, 5],
+      "text": "Cocktail; semi-formal",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "minimal, classic",
+      "vibes": ["minimal", "classic"]
+    },
+    {
+      "formality": null,
+      "text": "BOHEMIAN summer",
+      "vibes": ["bohemian"]
+    },
+    {
+      "formality": [2, 4],
+      "text": "smart-casual",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "no, not casual",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "nothing streetwear",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "without tailored pieces",
+      "vibes": []
+    },
+    {
+      "formality": null,
+      "text": "classic, not prep",
+      "vibes": ["classic"]
+    }
+  ],
+  "rng": {
+    "0": {
+      "after": "db01602b100b9ed7",
+      "closed": [
+        -0.0024847685849084724, 0.006264826119063049, 0.0005748141997188299, 0.00132402038720238,
+        0.00499733603374912
+      ],
+      "closedWide": [
+        0.05544655182652214, -0.033256108552485175, 0.7946360820228566, -0.8859140347824879,
+        1.0324654285930621
+      ],
+      "halfOpen": [
+        0.020535221540219584, 0.7693379553485884, 0.13636422164032946, 0.3662912590407905,
+        0.7980243296512016
+      ],
+      "raw": [
+        "e220a8397b1dcdaf",
+        "6e789e6aa1b965f4",
+        "6c45d188009454f",
+        "f88bb8a8724c81ec",
+        "1b39896a51a8749b"
+      ],
+      "scaled": [
+        13.618691952061376, 3.052105703645451, 4.775526264348323, 6.411270922092273,
+        28.457097049074047
+      ]
+    },
+    "1": {
+      "after": "10e2c46865e98746",
+      "closed": [
+        -0.00230058794279458, 0.0025300888554079023, -0.001081490220713046, 0.0007218959400381343,
+        -0.0015368304042065965
+      ],
+      "closedWide": [
+        -0.9988950325783469, 0.43600392065851845, 0.9460517501042993, 0.5451149201417658,
+        1.15297369061937
+      ],
+      "halfOpen": [
+        0.3181059528314095, 0.3610388740120357, 0.613639345758809, 0.047676530221253954,
+        0.8541072923814489
+      ],
+      "raw": [
+        "910a2dec89025cc1",
+        "beeb8da1658eec67",
+        "f893a2eefb32555e",
+        "71c18690ee42c90b",
+        "71bb54d8d101b5b9"
+      ],
+      "scaled": [
+        15.289298823247854, 30.379143488490687, 9.059412555376543, 27.06696168704389,
+        3.93931486507553
+      ]
+    },
+    "18446744073709551615": {
+      "after": "5d4bee7accc8783d",
+      "closed": [
+        -0.011653489227673466, 0.00735547445802533, -0.01183251922682336, 0.008771806326334296,
+        -0.007003031771462435
+      ],
+      "closedWide": [
+        0.52654860678147, -0.2750468338945722, -0.9237977301845436, -1.089077480082989,
+        -0.2300320816182393
+      ],
+      "halfOpen": [
+        0.795100739961871, 0.9990729614401853, 0.49906000950801144, 0.9281524637009062,
+        0.008689089681231499
+      ],
+      "raw": [
+        "e4d971771b652c20",
+        "e99ff867dbf682c9",
+        "382ff84cb27281e9",
+        "6d1db36ccba982d2",
+        "b4a0472e578069ae"
+      ],
+      "scaled": [
+        34.779697206449214, 17.783975743145295, 34.73612020857259, 35.92085988003843,
+        35.52701145456834
+      ]
+    },
+    "2026": {
+      "after": "a2c8223984ba42a4",
+      "closed": [
+        -0.003956667654020418, 0.00964483862483391, -0.004351543642042446, -0.005263380534752634,
+        0.0034388082132753867
+      ],
+      "closedWide": [
+        -1.0287671881801264, -0.813400939489794, -0.5665485739675671, 0.3643530691667649,
+        0.25217565606450143
+      ],
+      "halfOpen": [
+        0.8854487269749466, 0.8928823121042729, 0.7224682828143771, 0.018010537380318548,
+        0.20655728801646334
+      ],
+      "raw": [
+        "db9c559891948d23",
+        "78bc927ded35455d",
+        "aad71e75cde2b88e",
+        "6280938ad5a104f2",
+        "caa69c1e0798ff49"
+      ],
+      "scaled": [
+        25.34382574204345, 28.66109125804323, 26.682568610217505, 28.644295371507006,
+        6.413216859149093
+      ]
+    },
+    "42": {
+      "after": "f513444b6455a3e8",
+      "closed": [
+        -0.007082356036829387, -0.00016825954092738148, 0.0003215067917315892,
+        0.0004803191904777671, 0.003963825859192829
+      ],
+      "closedWide": [
+        -0.889694672099308, -1.189277292962188, -0.013504025552269372, -1.2197170339404932,
+        0.5668391172042395
+      ],
+      "halfOpen": [
+        0.7248717246943267, 0.49648461193240256, 0.575114762524189, 0.9025874404097629,
+        0.8857851704243542
+      ],
+      "raw": [
+        "bdd732262feb6e95",
+        "28efe333b266f103",
+        "47526757130f9f52",
+        "581ce1ff0e4ae394",
+        "9bc585a244823f2"
+      ],
+      "scaled": [
+        4.916278773686525, 11.01887709576491, 26.028131597064046, 6.703788827187472,
+        24.4226961511597
+      ]
+    },
+    "7": {
+      "after": "acb06798004bbc2f",
+      "closed": [
+        -0.009514561263719716, 0.0110369778377542, 0.010032470043507179, 0.008911962237041854,
+        0.008736183895046375
+      ],
+      "closedWide": [
+        0.1448622497998806, 1.1388410928834514, -0.5209160953387714, 0.35736180350598756,
+        0.7719659467948881
+      ],
+      "halfOpen": [
+        0.3713247053241798, 0.38242719366388966, 0.7578738828972862, 0.8412401215039663,
+        0.6010009834872634
+      ],
+      "raw": [
+        "63cbe1e459320dd7",
+        "44c3cd7f43c661c",
+        "e6984080bab12a02",
+        "953aeb70673e29cb",
+        "73d33b666a1e21da"
+      ],
+      "scaled": [
+        31.340911314691127, 13.790724316681805, 33.79356691223058, 36.03734848886338,
+        4.259321685456367
+      ]
+    }
+  },
+  "sampleCreatedAt": [
+    1762088400, 1770732000, 1772460000, 1753448400, 1765548000, 1788872400, 1777640400, 1744808400,
+    1783688400, 1791464400, 1792760400, 1768140000, 1736172000, 1727528400
+  ],
+  "spelled": [
+    "-2",
+    "-1",
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "13",
+    "14",
+    "1,234",
+    "1,234,567"
+  ],
+  "stylist": {
+    "date": {
+      "candidates": [
+        "Camel wool trench",
+        "Long charcoal coat",
+        "Oatmeal crewneck",
+        "Navy overshirt",
+        "Brown quarter-zip",
+        "Olive cargos",
+        "Grey wide-leg trousers",
+        "Indigo straight jeans",
+        "Black penny loafers",
+        "Suede boots",
+        "White sneakers",
+        "Grey ribbed beanie"
+      ],
+      "layer": "0c0a7000-0000-4000-8000-00000000000b",
+      "layerWithCoat": null,
+      "looks": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000004",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "score": 0.9302857142857142
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.887749328875206
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "score": 0.8792222222222222
+        }
+      ],
+      "relaxed": [],
+      "signatureName": "The quiet layer",
+      "signatureReason": "The overcoat has waited six weeks for this. The overcoat handles 6–11° and the rain.",
+      "signatureScore": {
+        "dimensions": {
+          "cohesion": 0.9633333333333333,
+          "color": 0.9645519755691057,
+          "context": 1,
+          "formality": 0.75,
+          "freshness": 0.5972222222222222,
+          "personalFit": 1,
+          "silhouette": 0.8,
+          "texture": 0.65
+        },
+        "total": 0.8513614956205962
+      },
+      "styled": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000004",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "name": "The quiet layer",
+          "reason": "The crewneck has waited three months for this. The overcoat handles 6–11° and the rain.",
+          "score": 0.9302857142857142
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The quiet cover",
+          "reason": "The loafers have waited two months for this. The overcoat handles 6–11° and the rain.",
+          "score": 0.887749328875206
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "name": "The quiet outer edit",
+          "reason": "The crewneck has waited three months for this. The overcoat handles 6–11° and the rain.",
+          "score": 0.8792222222222222
+        }
+      ],
+      "swaps": [
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 45 days"],
+              "name": "Camel wool trench",
+              "score": 0.8535837178428185
+            }
+          ],
+          "slot": "outerwear"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 33 days", "Better texture mix"],
+              "name": "Navy overshirt",
+              "score": 0.882801008337778
+            },
+            {
+              "highlights": ["Waiting 90 days", "Better proportions"],
+              "name": "Oatmeal crewneck",
+              "score": 0.8757142857142857
+            }
+          ],
+          "slot": "top"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Better texture mix", "Better proportions"],
+              "name": "Indigo straight jeans",
+              "score": 0.8738648714048856
+            },
+            {
+              "highlights": ["Waiting 58 days", "Better texture mix"],
+              "name": "Olive cargos",
+              "score": 0.8733256891738971
+            }
+          ],
+          "slot": "bottom"
+        },
+        {
+          "options": [],
+          "slot": "full_body"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 72 days", "Closer in formality"],
+              "name": "Black penny loafers",
+              "score": 0.8923138765729771
+            },
+            {
+              "highlights": ["Closer in formality"],
+              "name": "Suede boots",
+              "score": 0.8413614956205963
+            }
+          ],
+          "slot": "shoes"
+        },
+        {
+          "options": [
+            {
+              "highlights": [],
+              "name": "Grey ribbed beanie",
+              "score": 0.8375519718110724
+            }
+          ],
+          "slot": "accessory"
+        }
+      ]
+    },
+    "gym": {
+      "candidates": [
+        "Oatmeal crewneck",
+        "Indigo straight jeans",
+        "Suede boots",
+        "Grey ribbed beanie"
+      ],
+      "layer": null,
+      "layerWithCoat": null,
+      "looks": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "score": 0.9201587301587302
+        }
+      ],
+      "relaxed": [],
+      "signatureName": "The quiet layer",
+      "signatureReason": "The overcoat has waited six weeks for this.",
+      "signatureScore": {
+        "dimensions": {
+          "cohesion": 0.8833333333333333,
+          "color": 0.9645519755691057,
+          "context": 1,
+          "formality": 0.515625,
+          "freshness": 0.5972222222222222,
+          "personalFit": 1,
+          "silhouette": 0.8,
+          "texture": 0.65
+        },
+        "total": 0.8154329241920248
+      },
+      "styled": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "name": "The quiet edit",
+          "reason": "The crewneck has waited three months for this.",
+          "score": 0.9201587301587302
+        }
+      ],
+      "swaps": [
+        {
+          "options": [],
+          "slot": "outerwear"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 90 days", "Better proportions"],
+              "name": "Oatmeal crewneck",
+              "score": 0.8614285714285714
+            }
+          ],
+          "slot": "top"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Better texture mix", "Better proportions"],
+              "name": "Indigo straight jeans",
+              "score": 0.8486505856905998
+            }
+          ],
+          "slot": "bottom"
+        },
+        {
+          "options": [],
+          "slot": "full_body"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Closer in formality"],
+              "name": "Suede boots",
+              "score": 0.8257900670491676
+            }
+          ],
+          "slot": "shoes"
+        },
+        {
+          "options": [
+            {
+              "highlights": [],
+              "name": "Grey ribbed beanie",
+              "score": 0.801623400382501
+            }
+          ],
+          "slot": "accessory"
+        }
+      ]
+    },
+    "hot": {
+      "candidates": [
+        "Navy overshirt",
+        "Olive cargos",
+        "Grey wide-leg trousers",
+        "Indigo straight jeans",
+        "Black penny loafers",
+        "Suede boots",
+        "White sneakers"
+      ],
+      "layer": null,
+      "layerWithCoat": null,
+      "looks": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.8553308391485223
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "shoes": "0c0a7000-0000-4000-8000-000000000004",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.8475641436900208
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000003",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.840869791406561
+        }
+      ],
+      "relaxed": [],
+      "signatureName": "The quiet layer",
+      "signatureReason": "The overcoat has waited six weeks for this.",
+      "signatureScore": {
+        "dimensions": {
+          "cohesion": 0.9633333333333333,
+          "color": 0.9645519755691057,
+          "context": 0.3,
+          "formality": 0.75,
+          "freshness": 0.5972222222222222,
+          "personalFit": 1,
+          "silhouette": 0.8,
+          "texture": 0.39
+        },
+        "total": 0.7565043527634533
+      },
+      "styled": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The dark edit",
+          "reason": "The loafers have waited two months for this. Light enough for 24–31°.",
+          "score": 0.8553308391485223
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "shoes": "0c0a7000-0000-4000-8000-000000000004",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The quiet edit",
+          "reason": "The cargos have waited eight weeks for this. Light enough for 24–31°.",
+          "score": 0.8475641436900208
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000003",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The quiet mix",
+          "reason": "The overshirt has waited five weeks for this. Light enough for 24–31°.",
+          "score": 0.840869791406561
+        }
+      ],
+      "swaps": [
+        {
+          "options": [],
+          "slot": "outerwear"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 33 days", "Better texture mix"],
+              "name": "Navy overshirt",
+              "score": 0.7799438654806351
+            }
+          ],
+          "slot": "top"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Better proportions", "Better texture mix"],
+              "name": "Indigo straight jeans",
+              "score": 0.7710077285477427
+            },
+            {
+              "highlights": ["Waiting 58 days", "Better texture mix"],
+              "name": "Olive cargos",
+              "score": 0.7704685463167542
+            }
+          ],
+          "slot": "bottom"
+        },
+        {
+          "options": [],
+          "slot": "full_body"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 72 days", "Closer in formality"],
+              "name": "Black penny loafers",
+              "score": 0.7974567337158343
+            },
+            {
+              "highlights": ["Closer in formality"],
+              "name": "Suede boots",
+              "score": 0.7807900670491676
+            }
+          ],
+          "slot": "shoes"
+        },
+        {
+          "options": [],
+          "slot": "accessory"
+        }
+      ]
+    },
+    "pinTop": {
+      "candidates": [
+        "Camel wool trench",
+        "Long charcoal coat",
+        "Oatmeal crewneck",
+        "Navy overshirt",
+        "Brown quarter-zip",
+        "Olive cargos",
+        "Grey wide-leg trousers",
+        "Indigo straight jeans",
+        "Black penny loafers",
+        "Suede boots",
+        "White sneakers",
+        "Grey ribbed beanie"
+      ],
+      "layer": "0c0a7000-0000-4000-8000-00000000000b",
+      "layerWithCoat": null,
+      "looks": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000003",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.9180391035758734
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.8950509161767931
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.8922890114148884
+        }
+      ],
+      "relaxed": [],
+      "signatureName": "The quiet layer",
+      "signatureReason": "The overcoat has waited six weeks for this. The overcoat handles 2–5°.",
+      "signatureScore": {
+        "dimensions": {
+          "cohesion": 0.9633333333333333,
+          "color": 0.9645519755691057,
+          "context": 1,
+          "formality": 0.75,
+          "freshness": 0.5972222222222222,
+          "personalFit": 1,
+          "silhouette": 0.8,
+          "texture": 0.65
+        },
+        "total": 0.8513614956205962
+      },
+      "styled": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000003",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The tonal layer",
+          "reason": "The loafers have waited two months for this. The overcoat handles 2–5°.",
+          "score": 0.9180391035758734
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The quiet layer",
+          "reason": "The loafers have waited two months for this. The trench coat handles 2–5°.",
+          "score": 0.8950509161767931
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The quiet cover",
+          "reason": "The cargos have waited eight weeks for this. The overcoat handles 2–5°.",
+          "score": 0.8922890114148884
+        }
+      ],
+      "swaps": [
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 45 days"],
+              "name": "Camel wool trench",
+              "score": 0.8535837178428185
+            }
+          ],
+          "slot": "outerwear"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 33 days", "Better texture mix"],
+              "name": "Navy overshirt",
+              "score": 0.882801008337778
+            },
+            {
+              "highlights": ["Waiting 90 days", "Better proportions"],
+              "name": "Oatmeal crewneck",
+              "score": 0.8757142857142857
+            }
+          ],
+          "slot": "top"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Better texture mix", "Better proportions"],
+              "name": "Indigo straight jeans",
+              "score": 0.8738648714048856
+            },
+            {
+              "highlights": ["Waiting 58 days", "Better texture mix"],
+              "name": "Olive cargos",
+              "score": 0.8733256891738971
+            }
+          ],
+          "slot": "bottom"
+        },
+        {
+          "options": [],
+          "slot": "full_body"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 72 days", "Closer in formality"],
+              "name": "Black penny loafers",
+              "score": 0.8923138765729771
+            },
+            {
+              "highlights": ["Closer in formality"],
+              "name": "Suede boots",
+              "score": 0.8756472099063105
+            }
+          ],
+          "slot": "shoes"
+        },
+        {
+          "options": [
+            {
+              "highlights": [],
+              "name": "Grey ribbed beanie",
+              "score": 0.8375519718110724
+            }
+          ],
+          "slot": "accessory"
+        }
+      ]
+    },
+    "plain": {
+      "candidates": [
+        "Long charcoal coat",
+        "Oatmeal crewneck",
+        "Brown quarter-zip",
+        "Indigo straight jeans",
+        "Black penny loafers",
+        "Suede boots",
+        "Grey ribbed beanie"
+      ],
+      "layer": null,
+      "layerWithCoat": null,
+      "looks": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000002"
+          },
+          "score": 0.8831743952144093
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000002"
+          },
+          "score": 0.8775791571191713
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "score": 0.8746825396825396
+        }
+      ],
+      "relaxed": [],
+      "signatureName": "The quiet layer",
+      "signatureReason": "The overcoat has waited six weeks for this.",
+      "signatureScore": {
+        "dimensions": {
+          "cohesion": 0.8833333333333333,
+          "color": 0.9645519755691057,
+          "context": 1,
+          "formality": 0.703125,
+          "freshness": 0.5972222222222222,
+          "personalFit": 1,
+          "silhouette": 0.8,
+          "texture": 0.65
+        },
+        "total": 0.8368614956205963
+      },
+      "styled": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000002"
+          },
+          "name": "The quiet layer",
+          "reason": "The loafers have waited two months for this.",
+          "score": 0.8831743952144093
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000002"
+          },
+          "name": "The quiet cover",
+          "reason": "The overcoat has waited six weeks for this.",
+          "score": 0.8775791571191713
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "name": "The quiet outer edit",
+          "reason": "The crewneck has waited three months for this.",
+          "score": 0.8746825396825396
+        }
+      ],
+      "swaps": [
+        {
+          "options": [],
+          "slot": "outerwear"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 90 days", "Better proportions"],
+              "name": "Oatmeal crewneck",
+              "score": 0.8757142857142857
+            }
+          ],
+          "slot": "top"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Better texture mix", "Better proportions"],
+              "name": "Indigo straight jeans",
+              "score": 0.8647220142620284
+            }
+          ],
+          "slot": "bottom"
+        },
+        {
+          "options": [],
+          "slot": "full_body"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 72 days", "Closer in formality"],
+              "name": "Black penny loafers",
+              "score": 0.862813876572977
+            },
+            {
+              "highlights": ["Closer in formality"],
+              "name": "Suede boots",
+              "score": 0.8529329241920247
+            }
+          ],
+          "slot": "shoes"
+        },
+        {
+          "options": [
+            {
+              "highlights": [],
+              "name": "Grey ribbed beanie",
+              "score": 0.8230519718110725
+            }
+          ],
+          "slot": "accessory"
+        }
+      ]
+    },
+    "work": {
+      "candidates": [
+        "Camel wool trench",
+        "Long charcoal coat",
+        "Oatmeal crewneck",
+        "Navy overshirt",
+        "Brown quarter-zip",
+        "Olive cargos",
+        "Grey wide-leg trousers",
+        "Indigo straight jeans",
+        "Black penny loafers",
+        "Suede boots",
+        "White sneakers",
+        "Grey ribbed beanie"
+      ],
+      "layer": "0c0a7000-0000-4000-8000-00000000000b",
+      "layerWithCoat": "0c0a7000-0000-4000-8000-00000000000b",
+      "looks": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000003",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "score": 0.8748571428571428
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000004",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.8565747257006028
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "score": 0.8482250190427023
+        }
+      ],
+      "relaxed": [],
+      "signatureName": "The quiet layer",
+      "signatureReason": "The overcoat has waited six weeks for this. The overcoat handles 12–18°.",
+      "signatureScore": {
+        "dimensions": {
+          "cohesion": 0.9633333333333333,
+          "color": 0.9645519755691057,
+          "context": 0.7,
+          "formality": 0.75,
+          "freshness": 0.5972222222222222,
+          "personalFit": 1,
+          "silhouette": 0.8,
+          "texture": 0.65
+        },
+        "total": 0.8170757813348819
+      },
+      "styled": [
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000003",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000005",
+            "top": "0c0a7000-0000-4000-8000-000000000006"
+          },
+          "name": "The quiet layer",
+          "reason": "The crewneck has waited three months for this. The overcoat handles 12–18°.",
+          "score": 0.8748571428571428
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000009",
+            "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+            "shoes": "0c0a7000-0000-4000-8000-000000000004",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The quiet cover",
+          "reason": "The cargos have waited eight weeks for this. The overcoat handles 12–18°.",
+          "score": 0.8565747257006028
+        },
+        {
+          "look": {
+            "bottom": "0c0a7000-0000-4000-8000-000000000008",
+            "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+            "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+            "top": "0c0a7000-0000-4000-8000-000000000007"
+          },
+          "name": "The quiet outer edit",
+          "reason": "The loafers have waited two months for this. The trench coat handles 12–18°.",
+          "score": 0.8482250190427023
+        }
+      ],
+      "swaps": [
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 45 days"],
+              "name": "Camel wool trench",
+              "score": 0.8192980035571041
+            }
+          ],
+          "slot": "outerwear"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Waiting 33 days", "Better texture mix"],
+              "name": "Navy overshirt",
+              "score": 0.8485152940520637
+            },
+            {
+              "highlights": ["Waiting 90 days", "Better proportions"],
+              "name": "Oatmeal crewneck",
+              "score": 0.8414285714285714
+            }
+          ],
+          "slot": "top"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Better texture mix", "Better proportions"],
+              "name": "Indigo straight jeans",
+              "score": 0.8395791571191713
+            },
+            {
+              "highlights": ["Waiting 58 days", "Better texture mix"],
+              "name": "Olive cargos",
+              "score": 0.8390399748881828
+            }
+          ],
+          "slot": "bottom"
+        },
+        {
+          "options": [],
+          "slot": "full_body"
+        },
+        {
+          "options": [
+            {
+              "highlights": ["Closer in formality"],
+              "name": "Suede boots",
+              "score": 0.8413614956205963
+            },
+            {
+              "highlights": ["Waiting 72 days", "Closer in formality"],
+              "name": "Black penny loafers",
+              "score": 0.8260281622872628
+            }
+          ],
+          "slot": "shoes"
+        },
+        {
+          "options": [
+            {
+              "highlights": [],
+              "name": "Grey ribbed beanie",
+              "score": 0.8032662575253582
+            }
+          ],
+          "slot": "accessory"
+        }
+      ]
+    }
+  },
+  "summary": [14, 5, 6, 1],
+  "wire": {
+    "inspo": [
+      {
+        "look": {
+          "bottom": "0c0a7000-0000-4000-8000-000000000008",
+          "outerwear": "0c0a7000-0000-4000-8000-00000000000b",
+          "shoes": "0c0a7000-0000-4000-8000-000000000005",
+          "top": "0c0a7000-0000-4000-8000-000000000007"
+        },
+        "name": "The camel layer",
+        "score": 0.8921932730109563
+      }
+    ],
+    "outfits": [
+      {
+        "look": {
+          "bottom": "0c0a7000-0000-4000-8000-000000000003",
+          "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+          "shoes": "0c0a7000-0000-4000-8000-00000000000c",
+          "top": "0c0a7000-0000-4000-8000-000000000007"
+        },
+        "name": "The navy column",
+        "score": 0.9580391035758734
+      },
+      {
+        "look": {
+          "bottom": "0c0a7000-0000-4000-8000-000000000009",
+          "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+          "shoes": "0c0a7000-0000-4000-8000-000000000005",
+          "top": "0c0a7000-0000-4000-8000-000000000006"
+        },
+        "name": "The charcoal layer",
+        "score": 0.9517142857142857
+      },
+      {
+        "look": {
+          "accessory": "0c0a7000-0000-4000-8000-00000000000d",
+          "bottom": "0c0a7000-0000-4000-8000-000000000003",
+          "outerwear": "0c0a7000-0000-4000-8000-000000000001",
+          "shoes": "0c0a7000-0000-4000-8000-000000000005",
+          "top": "0c0a7000-0000-4000-8000-000000000002"
+        },
+        "name": "The quiet edit",
+        "score": 0.8446948289539297
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import { assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
 import { ModelError, type VisionModel } from "../_shared/llm/index.ts";
 import { silentLogger } from "../_shared/log.ts";
-import { parseAllowedEmails } from "../_shared/model-handler.ts";
+import { MemoryQuota } from "../_shared/testing/quota.ts";
 import { CANDIDATES } from "../_shared/testing/fixtures.ts";
 import { postJson, ScriptedModel, StalledModel } from "../_shared/testing/models.ts";
 import { toUnit } from "./answer.ts";
@@ -26,7 +26,7 @@ function handlerWith(model: VisionModel, overrides: Partial<FitCheckDeps> = {}) 
   return createFitCheckHandler({
     model: () => model,
     log: silentLogger,
-    allowedEmails: new Set([USER.email]),
+    quota: new MemoryQuota(),
     retryDelayMs: 0,
     ...overrides,
   });
@@ -316,17 +316,14 @@ Deno.test("the schema offers only the listed refs, and asks for [y, x] points", 
   assertStringIncludes(model.requests[0]!.prompt, '"fit_notes":"Crops short on me"');
 });
 
-Deno.test("allowlist, deadline and a client that goes away behave as in every function", async () => {
-  const empty = await call(new ScriptedModel([]), body(), {
-    allowedEmails: parseAllowedEmails(undefined),
+Deno.test("allowance, deadline and a client that goes away behave as in every function", async () => {
+  const quota = new MemoryQuota({
+    perPerson: { tag_item: 5, style: 5, fit_check: 0 },
+    everyone: 100,
   });
-  assertEquals(empty.json.error.code, "allowlist_empty");
-  assertStringIncludes(empty.json.error.message, "The fit check is off");
-
-  const denied = await call(new ScriptedModel([]), body(), {
-    allowedEmails: parseAllowedEmails("other@guapo.test"),
-  });
-  assertEquals(denied.response.status, 403);
+  const off = await call(new ScriptedModel([]), body(), { quota });
+  assertEquals(off.response.status, 429);
+  assertEquals(off.json.error.message, "Mirror checks are off on this server.");
 
   const late = await call(new StalledModel(), body(), { deadlineMs: 60, minAttemptMs: 30 });
   assertEquals(late.response.status, 504);

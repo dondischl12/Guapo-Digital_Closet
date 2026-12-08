@@ -129,8 +129,8 @@ public struct LogWearParams: Encodable, Sendable {
         try c.encode(itemIDs.map(\.lowercasedString), forKey: .itemIDs)
         try c.encode(wornOn, forKey: .wornOn)
         try c.encode(meta.occasion, forKey: .occasion)
-        try c.encodeIfPresent(meta.name.map { String($0.prefix(60)) }, forKey: .name)
-        try c.encodeIfPresent(meta.reason.map { String($0.prefix(400)) }, forKey: .reason)
+        try c.encodeIfPresent(meta.name.map { $0.clipped(to: 60) }, forKey: .name)
+        try c.encodeIfPresent(meta.reason.map { $0.clipped(to: 400) }, forKey: .reason)
         if meta.generated { try c.encode("generated", forKey: .source) }
         try c.encodeIfPresent(meta.weather, forKey: .weather)
     }

@@ -1,0 +1,101 @@
+/**
+ * Photos leave the browser only as pixels re-encoded here, so no EXIF (and
+ * no GPS) survives, and every photo is upright: createImageBitmap applies the
+ * camera's orientation before drawing. The same sizes as the iOS app:
+ *
+ *   - original, kept in storage: ≤ 1600 px JPEG
+ *   - the piece's display image: ≤ 1024 px JPEG
+ *   - for tagging: ≤ 768 px JPEG on white
+ *   - for the stylist (mirror and inspo photos, never stored): ≤ 1600 px JPEG
+ */
+
+export interface EncodeOptions {
+  readonly maxSide: number;
+  readonly quality?: number;
+  /** Painted under the photo, for formats or models that want no transparency. */
+  readonly background?: string;
+}
+
+export const ORIGINAL: EncodeOptions = { maxSide: 1600, quality: 0.84 };
+export const DISPLAY: EncodeOptions = { maxSide: 1024, quality: 0.84 };
+export const FOR_TAGGING: EncodeOptions = { maxSide: 768, quality: 0.8, background: "#ffffff" };
+export const FOR_STYLIST: EncodeOptions = { maxSide: 1600, quality: 0.82, background: "#ffffff" };
+
+export class PhotoError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PhotoError";
+  }
+}
+
+/** Decodes a picked file, upright. HEIC works where the browser can decode it (Safari). */
+export async function decodePhoto(file: Blob): Promise<ImageBitmap> {
+  if (file.size === 0) throw new PhotoError("That file is empty.");
+  if (file.size > 40 * 1024 * 1024)
+    throw new PhotoError("That photo is too large. Pick one under 40 MB.");
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new PhotoError("That file isn't a photo this browser can open. Try a JPEG or PNG.");
+  }
+}
+
+/** The size a photo is drawn at so its long side is at most maxSide. */
+export function fittedSize(
+  width: number,
+  height: number,
+  maxSide: number,
+): { width: number; height: number } {
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
+/** Re-encodes from pixels: a new JPEG with no metadata from the original. */
+export async function encodeJpeg(image: ImageBitmap, options: EncodeOptions): Promise<Blob> {
+  const { width, height } = fittedSize(image.width, image.height, options.maxSide);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new PhotoError("This browser can't process photos.");
+  context.fillStyle = options.background ?? "#ffffff";
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, width, height);
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, "image/jpeg", options.quality ?? 0.84);
+  });
+  if (!blob) throw new PhotoError("Couldn't process that photo.");
+  return blob;
+}
+
+/** Plain base64 (no data: prefix), as the Edge Functions take images. */
+export async function toBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/** A stylist-ready photo: ≤ 1600 px, upright, no metadata, as the function's image field. */
+export async function photoForStylist(
+  file: Blob,
+): Promise<{ mime_type: "image/jpeg"; data: string; preview: string }> {
+  const image = await decodePhoto(file);
+  try {
+    const jpeg = await encodeJpeg(image, FOR_STYLIST);
+    return {
+      mime_type: "image/jpeg",
+      data: await toBase64(jpeg),
+      preview: URL.createObjectURL(jpeg),
+    };
+  } finally {
+    image.close();
+  }
+}

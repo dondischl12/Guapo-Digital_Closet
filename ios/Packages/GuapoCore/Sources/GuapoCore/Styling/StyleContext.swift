@@ -36,7 +36,7 @@ public struct StyleContext: Codable, Hashable, Sendable {
         guard let trimmed = request?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
             return nil
         }
-        return String(trimmed.prefix(maxRequestLength))
+        return trimmed.clipped(to: maxRequestLength)
     }
 
     /// A recognized dress code wins over the occasion's default range.

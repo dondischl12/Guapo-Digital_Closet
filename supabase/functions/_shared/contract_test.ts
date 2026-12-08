@@ -13,6 +13,7 @@ import { createStyleHandler } from "../style/handler.ts";
 import type { ModelHandlerDeps } from "./model-handler.ts";
 import { silentLogger } from "./log.ts";
 import { postJson, ScriptedModel } from "./testing/models.ts";
+import { MemoryQuota } from "./testing/quota.ts";
 
 const FOLDER = new URL("./testing/contract/", import.meta.url);
 const RECORDING = Deno.env.get("GUAPO_RECORD_CONTRACT") === "1";
@@ -24,7 +25,7 @@ function deps(answer: unknown): ModelHandlerDeps {
   return {
     model: () => new ScriptedModel([JSON.stringify(answer)]),
     log: silentLogger,
-    allowedEmails: new Set([USER.email]),
+    quota: new MemoryQuota(),
     retryDelayMs: 0,
     // A frozen clock makes latency_ms 0, so the response file is stable.
     now: () => 0,

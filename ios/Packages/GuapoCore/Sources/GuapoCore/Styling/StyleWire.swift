@@ -22,18 +22,18 @@ public struct CandidateWire: Codable, Hashable, Sendable {
     public init(ref: String, item: Item, idleDays: Int) {
         self.ref = ref
         slot = item.category.slot
-        name = String(item.name.prefix(60))
-        subcategory = item.subcategory.map { String($0.prefix(40)) }
+        name = item.name.clipped(to: 60)
+        subcategory = item.subcategory.map { $0.clipped(to: 40) }
         colors = Array(item.colors.prefix(3))
         pattern = item.pattern
         formality = item.formality
         warmth = item.warmth
         fit = item.fit
         vibes = Array(item.vibes.prefix(3))
-        fabric = item.fabric.map { String($0.prefix(40)) }
+        fabric = item.fabric.map { $0.clipped(to: 40) }
         fitNotes = item.fitNotes.flatMap { notes in
             let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? nil : String(trimmed.prefix(300))
+            return trimmed.isEmpty ? nil : trimmed.clipped(to: 300)
         }
         self.idleDays = max(0, idleDays)
     }
@@ -72,7 +72,7 @@ public struct ProfileWire: Codable, Hashable, Sendable {
         // The stylist rejects a height outside the profile's range; unknown is fine.
         heightCm = profile.heightCm.flatMap { FitProfile.heightRange.contains($0) ? $0 : nil }
         notes = profile.notes
-            .map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)) }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).clipped(to: 120) }
             .filter { !$0.isEmpty }
             .prefix(FitProfile.maxNotes)
             .map(\.self)
@@ -128,7 +128,7 @@ public struct WeatherWire: Codable, Hashable, Sendable {
     public let windy: Bool
 
     public init(_ brief: WeatherBrief) {
-        summary = String(brief.summary.prefix(120))
+        summary = brief.summary.clipped(to: 120)
         lowC = (brief.lowC * 10).rounded() / 10
         highC = (brief.highC * 10).rounded() / 10
         wet = brief.wet
@@ -382,8 +382,8 @@ extension StyleRequest {
             let rankBonus = 0.02 * Double(response.outfits.count - rank)
             looks.append(StyledLook(
                 look: look,
-                name: String(name.prefix(40)),
-                reason: String(reason.prefix(160)),
+                name: name.clipped(to: 40),
+                reason: reason.clipped(to: 160),
                 source: .stylist,
                 score: stylist.score(look).total + rankBonus
             ))

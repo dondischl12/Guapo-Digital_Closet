@@ -1,0 +1,244 @@
+.fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.editor {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--xl);
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+    min-width: 0;
+}
+
+.sectionHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s);
+}
+
+.sectionTitle {
+    flex: none;
+}
+
+.note {
+    color: var(--taupe);
+    font-size: var(--small);
+    text-align: right;
+}
+
+/* Text fields: bare text over a hairline, which turns ink while you type. */
+.field {
+    display: flex;
+    flex-direction: column;
+}
+
+.input {
+    width: 100%;
+    min-height: var(--tap);
+    padding: var(--xs) 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    /* 16 px at least: iOS Safari zooms the page into smaller fields. */
+    font-size: max(16px, var(--body));
+    line-height: 1.4;
+    outline: none;
+    appearance: none;
+}
+
+.input::placeholder {
+    color: var(--taupe);
+    opacity: 0.7;
+}
+
+.nameInput {
+    font-family: var(--serif);
+    font-size: 26px;
+    line-height: 1.15;
+}
+
+.notes {
+    resize: none;
+    field-sizing: content;
+    min-height: calc(2lh + 2 * var(--xs));
+    max-height: calc(6lh + 2 * var(--xs));
+}
+
+.rule {
+    height: 1px;
+    background: var(--hairline);
+    transition:
+        background 0.2s var(--ease),
+        box-shadow 0.2s var(--ease);
+}
+
+.field:focus-within .rule {
+    background: var(--ink);
+    box-shadow: 0 0.5px 0 0.5px var(--ink);
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xs);
+}
+
+.suggestions {
+    min-width: 0;
+}
+
+.picked {
+    color: var(--taupe);
+    font-size: var(--small);
+}
+
+/* Colors: 30 px swatches on 44 px targets, numbered in the order picked. */
+.swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xxs);
+}
+
+.colorButton {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: opacity 0.2s var(--ease);
+}
+
+.colorButton:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.colorFill {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    transition: box-shadow 0.2s var(--ease);
+}
+
+.colorLight {
+    box-shadow: inset 0 0 0 1px rgb(17 17 16 / 0.12);
+}
+
+.colorButton[aria-pressed="true"] .colorFill {
+    box-shadow:
+        0 0 0 3px var(--ground),
+        0 0 0 4.5px var(--ink);
+}
+
+.colorButton[aria-pressed="true"] .colorLight {
+    box-shadow:
+        inset 0 0 0 1px rgb(17 17 16 / 0.12),
+        0 0 0 3px var(--ground),
+        0 0 0 4.5px var(--ink);
+}
+
+.colorBadge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+/* Formality and warmth: five capsules sharing the row. */
+.scale {
+    display: flex;
+    gap: var(--xs);
+}
+
+.step {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--outline);
+    font-size: var(--body);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+        background 0.2s var(--ease),
+        color 0.2s var(--ease);
+}
+
+.step[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: none;
+}
+
+.step:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* Fabric and brand side by side; their hairlines line up. */
+.pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--xl) var(--l);
+}
+
+.issues {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Empty, it takes no room (and adds no gap), but stays a live region. */
+.issues:empty {
+    position: absolute;
+}
+
+.issue {
+    display: flex;
+    align-items: baseline;
+    gap: var(--xs);
+    font-size: var(--small);
+    color: var(--ink);
+}
+
+.issue > :first-child {
+    transform: translateY(-1px);
+}
+
+/* The hidden input of a disabled fieldset looks finished, not broken. */
+.fieldset:disabled .input {
+    color: var(--taupe);
+}
