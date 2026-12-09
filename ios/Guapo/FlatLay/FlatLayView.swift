@@ -1,8 +1,8 @@
 import GuapoCore
 import SwiftUI
 
-/// The signature component: an outfit's cutouts arranged like clothes laid on
-/// linen, each with a soft contact shadow and a small deterministic tilt.
+/// The signature component: an outfit's cutouts laid out as an outfit board,
+/// upright and in proportion, each with a soft contact shadow.
 ///
 /// Geometry comes from `FlatLayLayout` in GuapoCore (unit-tested); this view
 /// only maps unit coordinates onto the stage and handles interaction.
@@ -27,7 +27,7 @@ struct FlatLayView: View {
     @State private var tagSize: CGSize?
 
     var body: some View {
-        let placements = FlatLayLayout.placements(for: flatLayPieces, jitter: !reduceMotion)
+        let placements = FlatLayLayout.placements(for: flatLayPieces)
         ZStack {
             LinenSurface(cornerRadius: Radius.stage)
             GeometryReader { proxy in
@@ -70,7 +70,8 @@ struct FlatLayView: View {
                 id: item.id,
                 slot: slot,
                 aspectRatio: images.aspectRatio(for: item),
-                drawsAsPair: item.singleShoe
+                drawsAsPair: item.singleShoe,
+                subcategory: item.subcategory
             )
         }
     }
@@ -82,11 +83,10 @@ struct FlatLayView: View {
         // A single-shoe photo is drawn twice; only the first copy is announced.
         let isEcho = placement.id.hasSuffix("#1")
 
-        GarmentImage(item: item)
+        GarmentImage(item: item, stickerOutline: 2.5)
             .frame(width: placement.size.x * stage.width, height: placement.size.y * stage.height)
             .contentShape(Rectangle())
             .garmentShadow()
-            .rotationEffect(.degrees(placement.rotationDegrees))
             .scaleEffect(isHighlighted ? 1.035 : 1)
             .opacity(isDimmed ? 0.42 : 1)
             .position(x: placement.center.x * stage.width, y: placement.center.y * stage.height)
@@ -109,9 +109,10 @@ struct FlatLayView: View {
         CGSize(width: CGFloat(text.count) * 6.6 + 42, height: 30)
     }
 
-    /// The stage corner whose label would hide the least of the outfit. Corners
-    /// are mostly linen; resting on the piece the label names reads as pinned to
-    /// it, so that overlap costs half. Ties go to the corner nearest that piece.
+    /// The stage corner whose label would hide the least of the outfit. The
+    /// collage fills the stage, but its corners are where it's thinnest (a
+    /// shoulder, a strap); resting on the piece the label names reads as pinned
+    /// to it, so that overlap costs half. Ties go to the corner nearest that piece.
     static func tagPosition(
         size: CGSize,
         naming slot: OutfitSlot,

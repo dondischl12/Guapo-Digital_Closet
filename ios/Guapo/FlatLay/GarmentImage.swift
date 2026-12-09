@@ -8,6 +8,9 @@ import UIKit
 /// a loading piece is a quiet linen block, so the layout never jumps.
 struct GarmentImage: View {
     let item: Item
+    /// A thin white border hugging the cutout, like a die-cut sticker on an
+    /// outfit board. The border is in points, so it stays thin at any size.
+    var stickerOutline: CGFloat = 0
 
     @Environment(ImageStore.self) private var images
     @State private var loaded: UIImage?
@@ -17,6 +20,18 @@ struct GarmentImage: View {
         let image = loaded ?? images.cachedImage(for: item.cutoutPath)
         ZStack {
             if let image {
+                if stickerOutline > 0 {
+                    // The cutout's silhouette in white, nudged out in eight directions.
+                    ForEach(Self.outlineOffsets, id: \.self) { direction in
+                        Image(uiImage: image)
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(.white)
+                            .offset(x: direction.across * stickerOutline, y: direction.down * stickerOutline)
+                    }
+                    .transition(.opacity)
+                }
                 Image(uiImage: image)
                     .resizable()
                     .interpolation(.high)
@@ -42,6 +57,17 @@ struct GarmentImage: View {
             failed = result == nil
         }
     }
+
+    private struct Direction: Hashable {
+        let across: CGFloat
+        let down: CGFloat
+    }
+
+    private static let outlineOffsets: [Direction] = [
+        Direction(across: 1, down: 0), Direction(across: -1, down: 0), Direction(across: 0, down: 1), Direction(across: 0, down: -1),
+        Direction(across: 0.71, down: 0.71), Direction(across: -0.71, down: 0.71),
+        Direction(across: 0.71, down: -0.71), Direction(across: -0.71, down: -0.71),
+    ]
 
     private struct TaskID: Equatable {
         let path: String

@@ -133,7 +133,7 @@ export function pinnedSlotOf(body: StyleRequest): Slot | null {
 export function styleJsonSchema(body: StyleRequest, rules: OutfitRules): Record<string, unknown> {
   const bySlot = refsBySlot(body);
   const pinnedSlot = pinnedSlotOf(body);
-  const optional: Slot[] = ["outerwear", "shoes", "accessory"];
+  const optional: Slot[] = ["outerwear", "layer", "shoes", "accessory"];
   const extras = optional.filter((slot) => bySlot.has(slot));
   const requiredExtras = extras.filter((slot) =>
     slot === pinnedSlot || (slot === "shoes" && rules.needsShoes)

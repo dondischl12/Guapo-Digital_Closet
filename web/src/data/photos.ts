@@ -76,6 +76,39 @@ export async function scaledBitmap(image: ImageBitmap, maxSide: number): Promise
   return createImageBitmap(drawn(image, width, height, "#ffffff"));
 }
 
+/**
+ * A transparent PNG turned clockwise by quarter turns: Rotate in the add
+ * flow, or the tagger's reading of which edge of the photo is up.
+ */
+export async function turnedPng(
+  png: Blob,
+  quarterTurns: number,
+): Promise<{ png: Blob; width: number; height: number }> {
+  const turns = ((quarterTurns % 4) + 4) % 4;
+  const image = await createImageBitmap(png);
+  try {
+    if (turns === 0) return { png, width: image.width, height: image.height };
+    const sideways = turns % 2 === 1;
+    const canvas = document.createElement("canvas");
+    canvas.width = sideways ? image.height : image.width;
+    canvas.height = sideways ? image.width : image.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new PhotoError("This browser can't process photos.");
+    // The canvas's y grows downward, so a positive angle turns clockwise;
+    // the translation brings the turned picture back onto the canvas.
+    context.translate(turns === 3 ? 0 : canvas.width, turns === 1 ? 0 : canvas.height);
+    context.rotate((turns * Math.PI) / 2);
+    context.drawImage(image, 0, 0);
+    const turned = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, "image/png");
+    });
+    if (!turned) throw new PhotoError("Couldn't turn that picture.");
+    return { png: turned, width: canvas.width, height: canvas.height };
+  } finally {
+    image.close();
+  }
+}
+
 /** The photo drawn at the given size on a background. */
 function drawn(
   image: ImageBitmap,

@@ -19,9 +19,11 @@ public struct CandidateWire: Codable, Hashable, Sendable {
     public let fitNotes: String?
     public let idleDays: Int
 
-    public init(ref: String, item: Item, idleDays: Int) {
+    /// `slot` defaults to the category's: pass the pool's when a mid layer may
+    /// go over a top (see `Layering`).
+    public init(ref: String, item: Item, idleDays: Int, slot: OutfitSlot? = nil) {
         self.ref = ref
-        slot = item.category.slot
+        self.slot = slot ?? item.category.slot
         name = item.name.clipped(to: 60)
         subcategory = item.subcategory.map { $0.clipped(to: 40) }
         colors = Array(item.colors.prefix(3))
@@ -209,7 +211,7 @@ public struct StyleRequest: Encodable, Sendable {
         for (index, item) in chosen.enumerated() {
             let ref = "c\(index + 1)"
             refs[ref] = item.id
-            wires.append(CandidateWire(ref: ref, item: item, idleDays: pool.idleDays(item)))
+            wires.append(CandidateWire(ref: ref, item: item, idleDays: pool.idleDays(item), slot: pool.slot(of: item)))
         }
         self.refs = refs
         candidates = wires

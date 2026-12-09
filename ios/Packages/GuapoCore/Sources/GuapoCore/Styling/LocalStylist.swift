@@ -70,7 +70,7 @@ public struct LocalStylist: Sendable {
                 problems.append(.unknownPiece)
                 continue
             }
-            if item.category.slot != slot { problems.append(.wrongSlot(slot)) }
+            if pool.slot(of: item) != slot { problems.append(.wrongSlot(slot)) }
         }
         let separates = pieces[.top] != nil && pieces[.bottom] != nil
         let fullBody = pieces[.fullBody] != nil
@@ -118,7 +118,7 @@ public struct LocalStylist: Sendable {
         var slots: [OutfitSlot] = []
         let canSeparates = !pool.candidates(for: .top).isEmpty && !pool.candidates(for: .bottom).isEmpty
         let canFullBody = !pool.candidates(for: .fullBody).isEmpty
-        let pinnedSlot = pool.item(pool.context.pinned)?.category.slot
+        let pinnedSlot = pool.item(pool.context.pinned).map(pool.slot(of:))
         let wantsFullBody: Bool = if pinnedSlot == .fullBody {
             true
         } else if pinnedSlot == .top || pinnedSlot == .bottom || !canFullBody {
@@ -133,6 +133,13 @@ public struct LocalStylist: Sendable {
         if wantsLayer || pinnedSlot == .outerwear, !pool.candidates(for: .outerwear).isEmpty {
             slots.append(.outerwear)
         }
+        // A layer over the top on a cool day, and sometimes on a mild one.
+        let lowC = pool.context.weather?.lowC ?? (season == .winter ? 4 : season == .fall ? 12 : 20)
+        let layerChance = lowC < 12 ? 0.85 : lowC < 17 ? 0.5 : 0
+        let wantsMidLayer = pinnedSlot == .layer || Double.random(in: 0..<1, using: &generator) < layerChance
+        if wantsMidLayer, !wantsFullBody || pinnedSlot == .layer, !pool.candidates(for: .layer).isEmpty {
+            slots.append(.layer)
+        }
         if pinnedSlot == .accessory { slots.append(.accessory) }
         return slots
     }
@@ -140,7 +147,7 @@ public struct LocalStylist: Sendable {
     private func sample(using generator: inout some RandomNumberGenerator) -> Look {
         var look = Look()
         if let pinned = pool.item(pool.context.pinned) {
-            look.set(pinned.id, for: pinned.category.slot)
+            look.set(pinned.id, for: pool.slot(of: pinned))
         }
         let slots = slots(using: &generator)
         if pool.context.rediscover, !look.itemIDs.contains(where: { (pool.idleDays[$0] ?? 0) >= Freshness.staleAfterDays }) {
@@ -148,7 +155,7 @@ public struct LocalStylist: Sendable {
                 .flatMap { pool.candidates(for: $0) }
                 .filter { pool.idleDays($0) >= Freshness.staleAfterDays }
             if let anchor = weightedPick(stale, using: &generator) {
-                look.set(anchor.id, for: anchor.category.slot)
+                look.set(anchor.id, for: pool.slot(of: anchor))
             }
         }
         for slot in slots where look[slot] == nil {

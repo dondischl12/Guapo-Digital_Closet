@@ -61,9 +61,9 @@ func weather(low: Double, high: Double, wet: Bool = false, windy: Bool = false) 
     WeatherBrief(lowC: low, highC: high, wet: wet, windy: windy, wetFrom: nil, summary: "\(Int(low))–\(Int(high))°")
 }
 
-func pool(_ context: StyleContext) -> CandidatePool {
+func pool(_ context: StyleContext, items: [Item] = snapshot.items) -> CandidatePool {
     CandidatePool(
-        items: snapshot.items,
+        items: items,
         stats: snapshot.stats,
         today: testToday,
         context: context,
@@ -131,15 +131,29 @@ let ratios = Dictionary(uniqueKeysWithValues: snapshot.items.map {
     ($0.id, SampleCloset.placeholderAspectRatio(for: $0.category))
 })
 
-func placementsJ(_ look: Look, jitter: Bool = true) -> J {
-    let pieces = builder.flatLayPieces(for: look, aspectRatios: ratios)
-    return .a(FlatLayLayout.placements(for: pieces, jitter: jitter).map { p in
+func placementsJ(_ pieces: [FlatLayPiece], stage: Double = FlatLayLayout.stageAspectRatio) -> J {
+    .a(FlatLayLayout.placements(for: pieces, stageAspectRatio: stage).map { p in
         .o([
             "id": .s(p.id), "pieceID": id(p.pieceID), "slot": .s(p.slot.rawValue),
             "cx": .d(p.center.x), "cy": .d(p.center.y), "w": .d(p.size.x), "h": .d(p.size.y),
-            "rotation": .d(p.rotationDegrees), "z": .d(p.zIndex),
+            "z": .d(p.zIndex),
         ])
     })
+}
+
+func placementsJ(_ look: Look) -> J {
+    placementsJ(builder.flatLayPieces(for: look, aspectRatios: ratios))
+}
+
+/// A fixed id for a made-up piece: 0c0a7000-0000-4000-8000-000000000901 and on.
+func pieceID(_ number: Int) -> UUID {
+    UUID(uuidString: "0c0a7000-0000-4000-8000-000000000\(number)")!
+}
+
+/// A collage piece from its number, slot, cutout shape and subcategory
+/// (swift-parity.test.ts has the twin).
+func collagePiece(_ number: Int, _ slot: OutfitSlot, _ ratio: Double, _ sub: String?, pair: Bool = false) -> FlatLayPiece {
+    FlatLayPiece(id: pieceID(number), slot: slot, aspectRatio: ratio, drawsAsPair: pair, subcategory: sub)
 }
 
 let bootsLook = Look([
@@ -148,11 +162,83 @@ let bootsLook = Look([
     .shoes: named("Suede boots").id,
     .accessory: named("Grey ribbed beanie").id,
 ])
+/// The tee under the quarter-zip under the coat, with the beanie under the coat.
+let layeredLook = Look([
+    .outerwear: named("Long charcoal coat").id,
+    .layer: named("Brown quarter-zip").id,
+    .top: named("Cream heavyweight tee").id,
+    .bottom: named("Grey wide-leg trousers").id,
+    .shoes: named("White sneakers").id,
+    .accessory: named("Grey ribbed beanie").id,
+])
+/// A layered look with two bags stacked at the right, small things stacked
+/// at the left, and a tall single boot drawn as a side-by-side pair.
+let bagCollage = [
+    collagePiece(901, .accessory, 1.1, "shoulder bag"),
+    collagePiece(902, .top, 0.95, "oxford shirt"),
+    collagePiece(903, .accessory, 2.4, "sunglasses"),
+    collagePiece(904, .layer, 0.9, "cardigan"),
+    collagePiece(905, .bottom, 0.7, "midi skirt"),
+    collagePiece(906, .shoes, 0.6, "ankle boots", pair: true),
+    collagePiece(907, .accessory, 0.8, "tote"),
+    collagePiece(908, .accessory, 1, "watch"),
+]
+/// Two coats over a dress, two pairs of shoes side by side, accessories under the coats.
+let coatsCollage = [
+    collagePiece(911, .outerwear, 0.8, "trench coat"),
+    collagePiece(912, .outerwear, 1.1, "denim jacket"),
+    collagePiece(913, .fullBody, 0.48, "midi dress"),
+    collagePiece(914, .shoes, 1.7, "sneakers"),
+    collagePiece(915, .shoes, 1.4, "sandals"),
+    collagePiece(916, .accessory, 1, "beanie"),
+    collagePiece(917, .accessory, 0.3, "scarf"),
+]
+/// No top: two bottoms hang side by side from the coat, a backpack beside them.
+let bottomsCollage = [
+    collagePiece(921, .outerwear, 0.78, "puffer"),
+    collagePiece(922, .bottom, 0.52, "jeans"),
+    collagePiece(923, .bottom, 0.9, "shorts"),
+    collagePiece(924, .shoes, 1.9, nil, pair: true),
+    collagePiece(925, .accessory, 1.2, "backpack"),
+]
+/// Nothing to gather around: shoes, a bag and a ring on their own.
+let looseCollage = [
+    collagePiece(931, .shoes, 1.7, "loafers"),
+    collagePiece(932, .accessory, 1.1, "bag"),
+    collagePiece(933, .accessory, 1, "ring"),
+]
 out["flatLay"] = .o([
     "signature": placementsJ(SampleCloset.signatureLook),
     "boots": placementsJ(bootsLook),
-    "bootsPlain": placementsJ(bootsLook, jitter: false),
+    "layered": placementsJ(layeredLook),
+    "bagCollage": placementsJ(bagCollage),
+    "bagCollageWide": placementsJ(bagCollage, stage: 1.5),
+    "coatsCollage": placementsJ(coatsCollage),
+    "bottomsCollage": placementsJ(bottomsCollage),
+    "looseCollage": placementsJ(looseCollage),
+    "solo": placementsJ([collagePiece(941, .outerwear, 0.5, "parka")]),
 ])
+
+/// Every word in GarmentScale's tables, a few near misses, and nothing.
+let scaleProbes: [String?] = [
+    "t-shirt", "Tee", "tank top", "sweatshirt", "overshirt", "hoodie", "quarter-zip", "half-zip", "cardigan",
+    "sweater", "crewneck", "turtleneck", "polo", "henley", "blouse", "oxford shirt", "shirt", "shorts", "mini skirt",
+    "midi", "maxi dress", "skirt", "leggings", "joggers", "sweatpants", "jeans", "chinos", "cargos", "trousers",
+    "trench coat", "overcoat", "parka", "puffer", "bomber", "denim jacket", "leather jacket", "chore coat",
+    "blazer", "fleece", "rain shell", "vest", "coat", "jacket", "dress", "jumpsuit", "overalls", "suit", "sandals",
+    "slides", "chelsea boots", "loafers", "beanie", "cap", "hat", "scarf", "belt", "backpack", "tote", "bag",
+    "sunglasses", "watch", "ring", "bracelet", "necklace", "jewelry", "gloves", "clutch", "purse", "mules", "", nil,
+]
+out["garmentScale"] = .o(
+    Dictionary(uniqueKeysWithValues: GarmentCategory.allCases.map { category in
+        (category.rawValue, J.a(scaleProbes.map { .d(GarmentScale.size(of: category, subcategory: $0)) }))
+    }).merging(["bags": .a(scaleProbes.map { .b(GarmentScale.isBag($0)) })]) { first, _ in first }
+)
+let tileRatios: [Double] = [0.2, 0.78, 1, 1.6, 6, .nan, 0, -1]
+out["tileFit"] = .a(tileRatios.map { ratio in
+    let size = TileFit.size(aspectRatio: ratio, width: 160, height: 148)
+    return .a([.d(size.width), .d(size.height)])
+})
 
 // MARK: Look builder
 
@@ -172,6 +258,32 @@ out["lookBuilder"] = .o([
     "candidates": .o(Dictionary(uniqueKeysWithValues: OutfitSlot.allCases.map { slot in
         (slot.rawValue, J.a(builder.candidates(for: slot).map { .s($0.name) }))
     })),
+])
+
+// MARK: Layering
+
+/// The sample closet with the tee back from the wash: a base top, so the
+/// crewneck, the overshirt and the quarter-zip go over it as layers.
+let washed = snapshot.items.map { item in
+    var copy = item
+    if copy.name == "Cream heavyweight tee" { copy.status = .available }
+    return copy
+}
+
+let layeredBuilder = LookBuilder(items: washed, stats: snapshot.stats, today: testToday, calendar: boston)
+var layeredSuggestions: [J] = []
+var g5 = SeededGenerator(seed: 5)
+for _ in 0..<4 { layeredSuggestions.append(lookJ(layeredBuilder.suggest(using: &g5))) }
+var g6 = SeededGenerator(seed: 6)
+for _ in 0..<4 { layeredSuggestions.append(lookJ(layeredBuilder.suggest(rediscover: true, using: &g6))) }
+out["layering"] = .o([
+    "midLayers": .a(washed.filter(Layering.isMidLayer).map { .s($0.name) }),
+    "suggestions": .a(layeredSuggestions),
+    "candidates": .o(Dictionary(uniqueKeysWithValues: OutfitSlot.allCases.map { slot in
+        (slot.rawValue, J.a(layeredBuilder.candidates(for: slot).map { .s($0.name) }))
+    })),
+    "slots": .o(Dictionary(uniqueKeysWithValues: washed.map { ($0.name, J.s(layeredBuilder.slot(of: $0).rawValue)) })),
+    "availableSlots": .a(layeredBuilder.availableSlots.map(\.rawValue).sorted().map { .s($0) }),
 ])
 
 // MARK: Local stylist
@@ -196,11 +308,18 @@ let contexts: [(String, StyleContext)] = [
     ("hot", StyleContext(occasion: .goingOut, request: "streetwear, y2k", weather: weather(low: 24, high: 31))),
     ("gym", StyleContext(occasion: .gym)),
     ("pinTop", StyleContext(occasion: .familyDinner, pinned: named("Navy overshirt").id, weather: weather(low: 2, high: 5, windy: true))),
+    // The tee from the wash, pinned: a base top, so the knits go over it.
+    ("layered", StyleContext(pinned: named("Cream heavyweight tee").id, weather: weather(low: 3, high: 8))),
+    ("mild", StyleContext(occasion: .work, pinned: named("Cream heavyweight tee").id, weather: weather(low: 15, high: 21))),
+    // These two style the washed closet (see Layering above).
+    ("pinLayer", StyleContext(pinned: named("Brown quarter-zip").id, weather: weather(low: 9, high: 14, wet: true))),
+    ("washed", StyleContext(rediscover: true, weather: weather(low: 10, high: 16))),
 ]
+let washedContexts: Set<String> = ["pinLayer", "washed"]
 
 var stylists: [String: J] = [:]
 for (label, context) in contexts {
-    let built = pool(context)
+    let built = pool(context, items: washedContexts.contains(label) ? washed : snapshot.items)
     let stylist = LocalStylist(pool: built)
     var g = SeededGenerator(seed: 11)
     let looks = stylist.looks(count: 3, using: &g)

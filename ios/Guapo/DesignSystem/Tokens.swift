@@ -85,8 +85,9 @@ extension View {
     /// `0 16 18 rgba(52,38,24,.20)` + `0 2 3 rgba(52,38,24,.14)`.
     /// SwiftUI's radius is roughly half a CSS blur, hence 9 and 1.5.
     func garmentShadow(isEnabled: Bool = true) -> some View {
-        shadow(color: Palette.shadowTint.opacity(isEnabled ? 0.20 : 0), radius: 9, x: 0, y: 16)
-            .shadow(color: Palette.shadowTint.opacity(isEnabled ? 0.14 : 0), radius: 1.5, x: 0, y: 2)
+        // A soft, close shadow, as a piece lying on paper casts.
+        shadow(color: Palette.shadowTint.opacity(isEnabled ? 0.16 : 0), radius: 8, x: 0, y: 6)
+            .shadow(color: Palette.shadowTint.opacity(isEnabled ? 0.12 : 0), radius: 1.5, x: 0, y: 1.5)
     }
 
     /// Soft lift for paper cards and floating chrome.

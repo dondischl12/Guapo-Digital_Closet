@@ -121,10 +121,7 @@ struct FlatLayTagTests {
     let inset: CGFloat = 8
 
     private func placements(_ slots: [OutfitSlot]) -> [FlatLayPlacement] {
-        FlatLayLayout.placements(
-            for: slots.map { FlatLayPiece(id: UUID(), slot: $0, aspectRatio: 0.8) },
-            jitter: false
-        )
+        FlatLayLayout.placements(for: slots.map { FlatLayPiece(id: UUID(), slot: $0, aspectRatio: 0.8) })
     }
 
     private func frame(_ placement: FlatLayPlacement) -> CGRect {
@@ -152,9 +149,11 @@ struct FlatLayTagTests {
         }
     }
 
+    /// The collage fills the stage, so only a label that fits beside a narrow
+    /// look (shirt over trousers) has a corner to itself; it must find it.
     @Test func aFreeCornerHidesNothing() {
         let pieces = placements([.top, .bottom])
-        let size = CGSize(width: 150, height: 30)
+        let size = CGSize(width: 70, height: 30)
         let center = FlatLayView.tagPosition(size: size, naming: .top, avoiding: pieces, stage: stage)
         let rect = label(at: center, size: size)
         #expect(pieces.allSatisfy { !rect.intersects(frame($0)) })

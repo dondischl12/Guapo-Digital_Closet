@@ -1,6 +1,7 @@
 import { idleDays as idleDaysOf, STALE_AFTER_DAYS } from "../closet/freshness";
 import { OUTFIT_SLOTS } from "../flat-lay/outfit-slot";
 import type { OutfitSlot } from "../flat-lay/outfit-slot";
+import { isMidLayer, layeringSlots } from "../looks/layering";
 import type { Item } from "../models/item";
 import { isAvailable } from "../models/item";
 import { EMPTY_FIT_PROFILE } from "../models/records";
@@ -44,6 +45,11 @@ export class CandidatePool {
   readonly idleDaysById: ReadonlyMap<Uuid, number>;
   /** Allowed pieces per slot, longest-waiting first. */
   readonly bySlot: ReadonlyMap<OutfitSlot, readonly Item[]>;
+  /**
+   * Each allowed piece's slot: a mid layer goes over a base top when one is
+   * allowed today, and stands in as the top when none is (see `layering.ts`).
+   */
+  readonly slots: ReadonlyMap<Uuid, OutfitSlot>;
   readonly relaxed: ReadonlySet<Relaxation>;
 
   constructor(init: CandidatePoolInit) {
@@ -65,14 +71,18 @@ export class CandidatePool {
       ["weather"],
       ["weather", "formality"],
     ];
-    let bySlot = new Map<OutfitSlot, Item[]>();
+    let built: { bySlot: Map<OutfitSlot, Item[]>; slots: Map<Uuid, OutfitSlot> } = {
+      bySlot: new Map(),
+      slots: new Map(),
+    };
     let relaxed = new Set<Relaxation>();
     for (const relaxing of attempts) {
       relaxed = new Set(relaxing);
-      bySlot = this.#build(init.items, relaxed);
-      if (CandidatePool.#canMakeLook(bySlot)) break;
+      built = this.#build(init.items, relaxed);
+      if (CandidatePool.#canMakeLook(built.bySlot)) break;
     }
-    this.bySlot = bySlot;
+    this.bySlot = built.bySlot;
+    this.slots = built.slots;
     this.relaxed = relaxed;
   }
 
@@ -83,6 +93,11 @@ export class CandidatePool {
   /** Every allowed piece, in slot order. */
   get allCandidates(): Item[] {
     return OUTFIT_SLOTS.flatMap((slot) => this.candidates(slot));
+  }
+
+  /** The slot this piece takes today (its category's slot when it isn't allowed). */
+  slotOf(item: Item): OutfitSlot {
+    return this.slots.get(item.id) ?? categorySlot(item.category);
   }
 
   idleDays(item: Item): number {
@@ -111,11 +126,15 @@ export class CandidatePool {
 
   // MARK: Filters
 
-  #build(items: readonly Item[], relaxing: ReadonlySet<Relaxation>): Map<OutfitSlot, Item[]> {
+  #build(
+    items: readonly Item[],
+    relaxing: ReadonlySet<Relaxation>,
+  ): { bySlot: Map<OutfitSlot, Item[]>; slots: Map<Uuid, OutfitSlot> } {
+    const allowed = items.filter((item) => this.#allows(item, relaxing));
+    const slots = layeringSlots(allowed);
     const result = new Map<OutfitSlot, Item[]>();
-    for (const item of items) {
-      if (!this.#allows(item, relaxing)) continue;
-      const slot = categorySlot(item.category);
+    for (const item of allowed) {
+      const slot = slots.get(item.id) ?? categorySlot(item.category);
       const list = result.get(slot);
       if (list === undefined) result.set(slot, [item]);
       else list.push(item);
@@ -128,7 +147,7 @@ export class CandidatePool {
         return localizedStandardCompare(a.name, b.name);
       });
     }
-    return result;
+    return { bySlot: result, slots };
   }
 
   #allows(item: Item, relaxing: ReadonlySet<Relaxation>): boolean {
@@ -176,6 +195,11 @@ export class CandidatePool {
         // No layer on a warm dry day, and no heavy coat on a mild one.
         return !(weather.lowC >= 22 && !weather.wet) && !(warmth >= 5 && weather.lowC >= 14);
       case "top":
+        if (isMidLayer(item)) {
+          // Worn over a top, so it needs a day cool enough for two.
+          return warmth <= maxTopWarmth(weather) + 1 && weather.lowC < 20;
+        }
+        return warmth <= maxTopWarmth(weather) + 1 && !(named("tank") && weather.highC < 15);
       case "full_body":
         return warmth <= maxTopWarmth(weather) + 1 && !(named("tank") && weather.highC < 15);
       case "bottom":

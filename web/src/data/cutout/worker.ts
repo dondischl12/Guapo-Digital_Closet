@@ -249,9 +249,8 @@ async function cut(photo: ImageBitmap): Promise<CutResult> {
     // by the photo's edge isn't turned (the cut line would tilt).
     const whole = withMask(square, mask);
     const backdrop = measureBackdrop(whole, MODEL_SIDE, MODEL_SIDE);
-    const angle = runsOffPhoto(whole, MODEL_SIDE, MODEL_SIDE)
-      ? 0
-      : levelAngle(plain.pixels, plain.width, plain.height);
+    const runsOff = runsOffPhoto(whole, MODEL_SIDE, MODEL_SIDE);
+    const angle = runsOff ? 0 : levelAngle(plain.pixels, plain.width, plain.height);
     const turned = (angle !== 0 && render(photo, masked, crop, angle)) || plain;
     const touchedUp: Rendered = {
       ...turned,
@@ -269,6 +268,7 @@ async function cut(photo: ImageBitmap): Promise<CutResult> {
       plain: pictures[1],
       forTagging: await onWhite(touchedCanvas),
       pieces: countPieces(mask),
+      runsOffPhoto: runsOff,
     };
   } finally {
     photo.close();

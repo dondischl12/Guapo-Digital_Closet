@@ -132,7 +132,7 @@ final class TodayModel {
         let everWorn = closet.stats(for: piece.id)?.lastWornOn != nil
         return FlatLayView.Tag(
             text: Copy.staleTag(for: piece, idleDays: narrative.longestWaitingDays, everWorn: everWorn),
-            slot: piece.category.slot
+            slot: look.filledSlots.first { look[$0] == piece.id } ?? piece.category.slot
         )
     }
 
@@ -158,11 +158,12 @@ final class TodayModel {
         return closet.lookBuilder(today: day).swapOptions(for: slot, in: look)
     }
 
-    /// Slots the current look could add: a layer or an accessory, when the closet has one.
+    /// Slots the current look could add: outerwear, a layer over the top, or an
+    /// accessory, when the closet has one.
     var addableSlots: [OutfitSlot] {
         guard let look = current?.look else { return [] }
         let pool = pool
-        return [OutfitSlot.outerwear, .accessory].filter { look[$0] == nil && !pool.candidates(for: $0).isEmpty }
+        return [OutfitSlot.outerwear, .layer, .accessory].filter { look[$0] == nil && !pool.candidates(for: $0).isEmpty }
     }
 
     // MARK: Lifecycle
@@ -306,7 +307,7 @@ final class TodayModel {
         restyle()
     }
 
-    /// Swap sheet result. Nil removes an optional piece (layer, accessory).
+    /// Swap sheet result. Nil removes an optional piece (outerwear, layer, accessory).
     func swap(_ slot: OutfitSlot, to item: Item?) {
         guard let styled = current else { return }
         let next = styled.look.setting(item?.id, for: slot)

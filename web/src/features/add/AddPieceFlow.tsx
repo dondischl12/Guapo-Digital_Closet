@@ -9,7 +9,7 @@ import {
     type DragEvent,
     type RefObject,
 } from "react";
-import { Camera, Images, Undo2 } from "lucide-react";
+import { Camera, Images, RotateCw, Undo2 } from "lucide-react";
 import { isDraftValid, STAGE_ASPECT_RATIO } from "../../core";
 import type { ItemDraft } from "../../core";
 import { useAccount } from "../../app/AccountContext";
@@ -25,6 +25,7 @@ import {
     ORIGINAL,
     PhotoError,
     scaledBitmap,
+    turnedPng,
 } from "../../data/photos";
 import { Button } from "../../ui/Button";
 import { Sheet } from "../../ui/Sheet";
@@ -41,6 +42,7 @@ import {
     INITIAL_ADD_STATE,
     newPieceItem,
     savedImage,
+    savedTurns,
     showsCutout,
     shownCutout,
     taggingFailure,
@@ -231,7 +233,7 @@ function AddPieceSession({ open, onClose }: Props) {
             const result = await tool.cut(source, cutting.signal);
             if (cutting.signal.aborted) return;
             if (result.kind === "cutout") {
-                const { touchedUp, plain, forTagging, pieces } = result;
+                const { touchedUp, plain, forTagging, pieces, runsOffPhoto } = result;
                 const withPreview = (image: CutoutPicture): CutoutImage => ({
                     ...image,
                     previewUrl: URL.createObjectURL(image.png),
@@ -241,6 +243,7 @@ function AddPieceSession({ open, onClose }: Props) {
                     plain: withPreview(plain),
                     forTagging,
                     pieces,
+                    runsOffPhoto,
                 };
             } else {
                 note = CUTOUT_NOTES.unclear;
@@ -305,6 +308,18 @@ function AddPieceSession({ open, onClose }: Props) {
         if (saving.current || !canSave(state) || !photo || !image || !isDraftValid(draft)) return;
         saving.current = true;
         dispatch({ type: "saveStarted" });
+        let stored: Blob;
+        try {
+            const turns = savedTurns(state);
+            stored = turns === 0 ? image : (await turnedPng(image, turns)).png;
+        } catch (error) {
+            dispatch({
+                type: "saveFailed",
+                message: userMessage(error, "save this piece").message,
+            });
+            saving.current = false;
+            return;
+        }
         const item = newPieceItem(
             draft,
             { id: crypto.randomUUID(), owner: session.userId, createdAt: Date.now() },
@@ -312,9 +327,9 @@ function AddPieceSession({ open, onClose }: Props) {
         );
         // Shown from memory at once; the grid never waits on a download.
         photos.remember(item.imagePath, photo.original);
-        photos.remember(item.cutoutPath, image);
+        photos.remember(item.cutoutPath, stored);
         try {
-            const saved = await closet.add(item, aiTags, photo.original, image);
+            const saved = await closet.add(item, aiTags, photo.original, stored);
             toast.show(`Added ${saved.name}`);
             onClose();
         } catch (error) {
@@ -405,6 +420,9 @@ function AddPieceSession({ open, onClose }: Props) {
                         }}
                         onKeepOriginalLook={(keep) => {
                             dispatch({ type: "keepOriginalLook", keep });
+                        }}
+                        onTurn={() => {
+                            dispatch({ type: "turn" });
                         }}
                         onRetake={startOver}
                         onFillIn={fillInMyself}
@@ -583,6 +601,7 @@ function Review({
     onEdit,
     onKeepBackground,
     onKeepOriginalLook,
+    onTurn,
     onRetake,
     onFillIn,
     onRetry,
@@ -594,6 +613,7 @@ function Review({
     readonly onEdit: (draft: ItemDraft) => void;
     readonly onKeepBackground: (keep: boolean) => void;
     readonly onKeepOriginalLook: (keep: boolean) => void;
+    readonly onTurn: () => void;
     readonly onRetake: () => void;
     readonly onFillIn: () => void;
     readonly onRetry: () => void;
@@ -602,7 +622,7 @@ function Review({
     const isSaving = state.stage === "saving";
     const tagging = state.tagging;
     const photo = state.photo;
-    const cutout = shownCutout(state);
+    const cutout = useTurnedCutout(shownCutout(state), state.quarterTurns);
 
     return (
         <div className={styles.review}>
@@ -655,6 +675,16 @@ function Review({
                                     Original look
                                 </Button>
                             )}
+                            {state.keepsBackground ? null : (
+                                <Button
+                                    variant="quiet"
+                                    icon={RotateCw}
+                                    disabled={isSaving}
+                                    onClick={onTurn}
+                                >
+                                    Rotate
+                                </Button>
+                            )}
                             <Button
                                 variant="quiet"
                                 className={styles.toggle}
@@ -670,6 +700,15 @@ function Review({
                     ) : null}
                     {!photo.cutout && state.cutoutNote ? (
                         <p className={styles.hint}>{state.cutoutNote}</p>
+                    ) : null}
+                    {cutout && photo.cutout?.runsOffPhoto ? (
+                        <p className={styles.notice}>
+                            <AccentDot />
+                            <span>
+                                Part of this piece is cut off at the photo&rsquo;s edge. For the
+                                cleanest look, retake it with a little room around it.
+                            </span>
+                        </p>
                     ) : null}
                 </div>
             ) : null}
@@ -748,6 +787,46 @@ function Review({
 }
 
 // MARK: Cutting
+
+/**
+ * The shown cutout turned by the review's quarter turns. Each turned copy is
+ * made once and kept until the review closes; until it's ready, the unturned
+ * one shows.
+ */
+function useTurnedCutout(image: CutoutImage | null, quarterTurns: number): CutoutImage | null {
+    const [turned, setTurned] = useState<ReadonlyMap<string, CutoutImage>>(() => new Map());
+    const made = useRef<string[]>([]);
+    const key = image && quarterTurns !== 0 ? `${image.previewUrl}#${String(quarterTurns)}` : null;
+    const ready = key ? turned.get(key) : undefined;
+
+    useEffect(() => {
+        if (!image || !key || ready) return undefined;
+        let current = true;
+        turnedPng(image.png, quarterTurns).then(
+            (result) => {
+                if (!current) return;
+                const previewUrl = URL.createObjectURL(result.png);
+                made.current.push(previewUrl);
+                setTurned((map) => new Map(map).set(key, { ...result, previewUrl }));
+            },
+            () => {
+                // The unturned picture stays on screen; saving turns it again.
+            },
+        );
+        return () => {
+            current = false;
+        };
+    }, [image, key, quarterTurns, ready]);
+
+    useEffect(() => {
+        const urls = made.current;
+        return () => {
+            for (const url of urls) URL.revokeObjectURL(url);
+        };
+    }, []);
+
+    return ready ?? image;
+}
 
 function Cutting({
     step,

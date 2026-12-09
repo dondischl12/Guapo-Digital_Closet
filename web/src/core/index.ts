@@ -108,6 +108,7 @@ export type {
   EdgeFunctionError,
   ItemTags,
   ItemTagsJson,
+  PhotoEdge,
   TagItemRequestJson,
   TagItemResponse,
 } from "./models/item-tags";
@@ -117,6 +118,8 @@ export {
   decodeTagItemResponse,
   encodeItemTags,
   encodeTagItemRequest,
+  PHOTO_EDGES,
+  quarterTurnsToUpright,
 } from "./models/item-tags";
 export type { DraftIssue, ItemDraft } from "./models/item-draft";
 export {
@@ -201,6 +204,7 @@ export {
 } from "./looks/look";
 export type { LookNarrative, SuggestOptions } from "./looks/look-builder";
 export { LookBuilder } from "./looks/look-builder";
+export { hasBaseTop, isMidLayer, layeringSlot, layeringSlots } from "./looks/layering";
 
 // Flat lay
 export type { OutfitSlot } from "./flat-lay/outfit-slot";
@@ -211,12 +215,10 @@ export type {
   FlatLayPlacement,
   UnitPair,
 } from "./flat-lay/flat-lay-layout";
-export {
-  aspectFit,
-  flatLayPiece,
-  flatLayPlacements,
-  STAGE_ASPECT_RATIO,
-} from "./flat-lay/flat-lay-layout";
+export { flatLayPiece, flatLayPlacements, STAGE_ASPECT_RATIO } from "./flat-lay/flat-lay-layout";
+export type { GarmentScaleAxis } from "./flat-lay/garment-scale";
+export { garmentScaleAxis, garmentScaleIsBag, garmentScaleSize } from "./flat-lay/garment-scale";
+export { TILE_FIT_COVERAGE, tileFitSize } from "./flat-lay/tile-fit";
 
 // Styling
 export type { Occasion } from "./styling/occasion";

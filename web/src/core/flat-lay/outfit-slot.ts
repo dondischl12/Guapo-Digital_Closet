@@ -2,10 +2,13 @@ import type { GarmentCategory } from "../taxonomy/taxonomy";
 
 /**
  * Where a garment sits in an outfit, and on the flat lay. The order is the
- * slot order everything lists pieces in: outermost first.
+ * slot order everything lists pieces in: outermost first. `layer` is a top
+ * worn over the base top: a sweater, quarter-zip, cardigan, hoodie or
+ * overshirt (see `layering.ts`).
  */
 export const OUTFIT_SLOTS = [
   "outerwear",
+  "layer",
   "top",
   "bottom",
   "full_body",
@@ -14,11 +17,12 @@ export const OUTFIT_SLOTS = [
 ] as const;
 export type OutfitSlot = (typeof OUTFIT_SLOTS)[number];
 
-/** The category that fills a slot (a slot is its category; `full_body` stays `full_body`). */
+/** The category that fills a slot (a layer is a top; `full_body` stays `full_body`). */
 export function slotCategory(slot: OutfitSlot): GarmentCategory {
   switch (slot) {
     case "outerwear":
       return "outerwear";
+    case "layer":
     case "top":
       return "top";
     case "bottom":
@@ -36,6 +40,8 @@ export function slotCategory(slot: OutfitSlot): GarmentCategory {
 export function slotNoun(slot: OutfitSlot): string {
   switch (slot) {
     case "outerwear":
+      return "outerwear";
+    case "layer":
       return "layer";
     case "top":
       return "top";

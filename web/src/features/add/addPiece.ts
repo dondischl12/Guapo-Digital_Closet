@@ -1,4 +1,10 @@
-import { draftFromTags, itemFolder, makeItemDraft, makeItemFromDraft } from "../../core";
+import {
+  draftFromTags,
+  itemFolder,
+  makeItemDraft,
+  makeItemFromDraft,
+  quarterTurnsToUpright,
+} from "../../core";
 import type { EpochMs, Item, ItemDraft, ItemTags, Uuid } from "../../core";
 import { BackendError, userMessage } from "../../data/errors";
 
@@ -34,6 +40,8 @@ export interface Cutout {
   readonly forTagging: Blob;
   /** Separate shapes in it: one shoe on its own is drawn as a pair. */
   readonly pieces: number;
+  /** The piece runs off the photo's edge, so part of it is missing: worth a retake. */
+  readonly runsOffPhoto: boolean;
 }
 
 /** One version of a cutout. */
@@ -82,6 +90,13 @@ export interface AddPieceState {
   readonly keepsBackground: boolean;
   /** "Original look": the cutout as shot is saved, not the touched-up one. */
   readonly keepsOriginalLook: boolean;
+  /**
+   * Clockwise quarter turns the shown cutout gets, on screen and when saved:
+   * from the tagger's reading of which edge is up, or from Rotate.
+   */
+  readonly quarterTurns: number;
+  /** Rotate was used, so the tagger's reading no longer applies. */
+  readonly turnedByHand: boolean;
   /** Why there's no cutout, when the tool ran and decided against one. */
   readonly cutoutNote: string | null;
   readonly draft: ItemDraft;
@@ -100,6 +115,8 @@ export const INITIAL_ADD_STATE: AddPieceState = {
   cutoutStep: null,
   keepsBackground: false,
   keepsOriginalLook: false,
+  quarterTurns: 0,
+  turnedByHand: false,
   cutoutNote: null,
   draft: makeItemDraft(),
   aiTags: null,
@@ -123,6 +140,8 @@ export type AddPieceAction =
     }
   | { readonly type: "keepBackground"; readonly keep: boolean }
   | { readonly type: "keepOriginalLook"; readonly keep: boolean }
+  /** Rotate: a quarter turn clockwise. */
+  | { readonly type: "turn" }
   | { readonly type: "tagged"; readonly tags: ItemTags }
   | { readonly type: "tagFailed"; readonly message: string; readonly canRetry: boolean }
   | { readonly type: "tagManually" }
@@ -182,6 +201,9 @@ export function addPieceReducer(state: AddPieceState, action: AddPieceAction): A
     case "keepOriginalLook":
       if (state.stage !== "review" || !state.photo?.cutout) return state;
       return { ...state, keepsOriginalLook: action.keep };
+    case "turn":
+      if (state.stage !== "review" || !showsCutout(state)) return state;
+      return { ...state, quarterTurns: (state.quarterTurns + 1) % 4, turnedByHand: true };
     case "tagged":
       // A late answer after "Fill in myself" or a retake isn't news.
       if (state.stage !== "review" || state.tagging.kind !== "running") return state;
@@ -189,6 +211,10 @@ export function addPieceReducer(state: AddPieceState, action: AddPieceAction): A
         ...state,
         tagging: { kind: "done" },
         aiTags: action.tags,
+        quarterTurns:
+          state.turnedByHand || !action.tags.topEdge
+            ? state.quarterTurns
+            : quarterTurnsToUpright(action.tags.topEdge),
         draft: draftFromTags(action.tags, showsCutout(state) && state.photo?.cutout?.pieces === 1),
       };
     case "tagFailed":
@@ -295,7 +321,12 @@ export function newPieceItem(
   return { ...item, cutoutPath: `${itemFolder(ids.owner, ids.id)}/${file}` };
 }
 
-/** The piece's image as it will be saved: the cutout PNG, or the photo with its background. */
+/** Quarter turns the saved image gets: the shown cutout's; a photo is saved as it is. */
+export function savedTurns(state: AddPieceState): number {
+  return showsCutout(state) ? state.quarterTurns : 0;
+}
+
+/** The piece's image as it will be saved, before savedTurns: the cutout PNG, or the photo. */
 export function savedImage(state: AddPieceState): Blob | null {
   const photo = state.photo;
   if (!photo) return null;

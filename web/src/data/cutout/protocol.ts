@@ -49,6 +49,8 @@ export type CutResult =
       readonly forTagging: Blob;
       /** Separate shapes found; one shoe on its own is drawn as a pair. */
       readonly pieces: number;
+      /** The piece runs off the photo's edge, so part of it is missing. */
+      readonly runsOffPhoto: boolean;
     }
   /** The model ran but its mask isn't one to keep: the photo stays as is. */
   | { readonly kind: "rejected"; readonly reason: string };

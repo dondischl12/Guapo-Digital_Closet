@@ -24,6 +24,7 @@ import { FlatLay } from "../shared/FlatLay";
 import { InspoSheet } from "./InspoSheet";
 import { PlaceSheet } from "./PlaceSheet";
 import { SwapSheet } from "./SwapSheet";
+import { addSlotLabel } from "./todayStore";
 import styles from "./TodayScreen.module.css";
 
 function greeting(hour = new Date().getHours()): string {
@@ -300,7 +301,7 @@ function LookSection({ onSwap }: { readonly onSwap: (slot: OutfitSlot) => void }
                                 onSwap(slot);
                             }}
                         >
-                            {slot === "outerwear" ? "Add a layer" : "Add an accessory"}
+                            {addSlotLabel(slot)}
                         </Button>
                     ))}
                 </div>

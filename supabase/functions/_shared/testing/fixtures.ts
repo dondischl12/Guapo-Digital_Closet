@@ -14,6 +14,7 @@ export const VALID_TAGS: ItemTags = {
   vibe: ["minimal", "classic"],
   fabric: "wool blend",
   brand: null,
+  top_edge: "top",
 };
 
 /**

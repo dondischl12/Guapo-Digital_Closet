@@ -22,6 +22,7 @@ import {
   makeStyleRequest,
   OCCASIONS,
   SeededGenerator,
+  slotNoun,
   todayIn,
   weatherWire,
 } from "../../core";
@@ -150,6 +151,20 @@ function storageKey(userId: string): string {
  * looks instead and the screen says so. Today's looks and choices are
  * remembered until tomorrow.
  */
+/** The button that adds a missing slot to the look. */
+export function addSlotLabel(slot: OutfitSlot): string {
+  switch (slot) {
+    case "outerwear":
+      return "Add outerwear";
+    case "layer":
+      return "Add a layer";
+    case "accessory":
+      return "Add an accessory";
+    default:
+      return `Add ${slotNoun(slot)}`;
+  }
+}
+
 export class TodayStore extends Store<TodayState> {
   private userId: string | null = null;
   private styling: AbortController | null = null;
@@ -254,7 +269,10 @@ export class TodayStore extends Store<TodayState> {
     const everWorn = Boolean(this.closet.getSnapshot().stats.get(piece.id)?.lastWornOn);
     return {
       text: staleTag(piece, narrative.longestWaitingDays, everWorn),
-      slot: categorySlot(piece.category),
+      // A sweater worn as a layer is pinned in the layer slot, not the top's.
+      slot:
+        lookFilledSlots(look).find((slot) => look[slot] === piece.id) ??
+        categorySlot(piece.category),
     };
   }
 
@@ -280,12 +298,12 @@ export class TodayStore extends Store<TodayState> {
     return look ? this.lookBuilder().swapOptions(slot, look) : [];
   }
 
-  /** Slots the current look could add: a layer or an accessory, when the closet has one. */
+  /** Slots the current look could add: outerwear, a layer or an accessory, when the closet has one. */
   addableSlots(): OutfitSlot[] {
     const look = this.current()?.look;
     if (!look) return [];
     const pool = this.pool();
-    return (["outerwear", "accessory"] as const).filter(
+    return (["outerwear", "layer", "accessory"] as const).filter(
       (slot) => look[slot] === undefined && pool.candidates(slot).length > 0,
     );
   }

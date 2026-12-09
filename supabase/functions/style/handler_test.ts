@@ -107,6 +107,25 @@ Deno.test("200 with the model's outfits, pieces in slot order, and no image in o
   assertEquals(sent.maxOutputTokens, 8192, "room for thinking");
 });
 
+Deno.test("a layer goes over the top: offered in the schema and the prompt, kept in slot order", async () => {
+  const quarterZip = { ...CANDIDATES[1], ref: "c10", slot: "layer", name: "Grey quarter-zip" };
+  const layered = outfit(
+    { shoes: "c7", bottom: "c5", top: "c2", layer: "c10" },
+    "Collar under knit",
+  );
+  const model = new ScriptedModel([answer([layered, A, B])]);
+  const { response, json } = await call(model, body({ candidates: [...CANDIDATES, quarterZip] }));
+
+  assertEquals(response.status, 200);
+  assertEquals(Object.keys(json.outfits[0].pieces), ["layer", "top", "bottom", "shoes"]);
+  const sent = model.requests[0]!;
+  assertStringIncludes(JSON.stringify(sent.jsonSchema), '"layer":{"type":"string","enum":["c10"]}');
+  assertStringIncludes(
+    sent.system,
+    "a layer (sweater, quarter-zip, cardigan, hoodie, overshirt) is worn over the top",
+  );
+});
+
 Deno.test("keeps the first `count` valid outfits; the spare is only a backup", async () => {
   const { json } = await call(new ScriptedModel([answer([A, B, C])]), body({ count: 2 }));
   assertEquals(json.outfits.map((o: { name: string }) => o.name), [A.name, B.name]);

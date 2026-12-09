@@ -174,16 +174,16 @@ private struct AddItemContent: View {
                     closeButton(onDark: false)
                 }
 
-                if let subject = model.subject, let cutout = model.shownCutout {
+                if let subject = model.subject, let preview = model.shownPreview {
                     LinenSurface(cornerRadius: Radius.stage)
                         .frame(height: 300)
                         .overlay {
-                            Image(uiImage: cutout.preview)
+                            Image(uiImage: preview)
                                 .resizable()
                                 .scaledToFit()
                                 .garmentShadow()
-                                .rotationEffect(.degrees(-2))
                                 .padding(Spacing.xl)
+                                .animation(.easeOut(duration: 0.2), value: model.quarterTurns)
                         }
                         .overlay(alignment: .bottomLeading) {
                             if !subject.wasLifted {
@@ -198,19 +198,40 @@ private struct AddItemContent: View {
                                 : "Your photo, with the background removed, straightened and touched up"
                         )
 
-                    if subject.wasLifted {
-                        Button {
-                            model.keepsOriginalLook.toggle()
-                        } label: {
-                            Text("Original look")
-                                .underline(model.keepsOriginalLook)
-                                .foregroundStyle(model.keepsOriginalLook ? Palette.ink : Palette.taupe)
+                    HStack(spacing: Spacing.l) {
+                        if subject.wasLifted {
+                            Button {
+                                model.keepsOriginalLook.toggle()
+                            } label: {
+                                Text("Original look")
+                                    .underline(model.keepsOriginalLook)
+                                    .foregroundStyle(model.keepsOriginalLook ? Palette.ink : Palette.taupe)
+                            }
+                            .accessibilityAddTraits(model.keepsOriginalLook ? .isSelected : [])
+                            .accessibilityHint("Shows the cutout as you shot it, without the touch-up")
                         }
-                        .buttonStyle(.quiet)
-                        .disabled(model.stage == .saving)
-                        .accessibilityAddTraits(model.keepsOriginalLook ? .isSelected : [])
-                        .accessibilityHint("Shows the cutout as you shot it, without the touch-up")
-                        .padding(.top, -Spacing.m)
+                        Button {
+                            model.turn()
+                        } label: {
+                            Label("Rotate", systemImage: "rotate.right")
+                                .foregroundStyle(Palette.taupe)
+                        }
+                        .accessibilityHint("Turns the piece a quarter turn clockwise")
+                    }
+                    .buttonStyle(.quiet)
+                    .disabled(model.stage == .saving)
+                    .padding(.top, -Spacing.m)
+
+                    if subject.runsOffPhoto {
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                            AccentDot()
+                            Text(
+                                "Part of this piece is cut off at the photo's edge. "
+                                    + "For the cleanest look, retake it with a little room around it."
+                            )
+                            .font(Typography.small)
+                            .foregroundStyle(Palette.taupe)
+                        }
                     }
                 }
 

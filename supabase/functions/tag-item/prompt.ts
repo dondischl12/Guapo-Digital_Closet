@@ -30,7 +30,8 @@ ${subcategories}
 - fit: the garment's cut as designed (slim, regular, relaxed, oversized, cropped), not how it would look on a body.
 - vibe: 1–3 from: ${vibes}. Strongest first.
 - fabric: your best visual guess, lowercase, short ("wool blend", "heavyweight cotton", "suede").
-- brand: only if a logo or label is clearly legible in the image. If unsure, null. Never guess a brand from style.`;
+- brand: only if a logo or label is clearly legible in the image. If unsure, null. Never guess a brand from style.
+- top_edge: pieces are often photographed lying sideways or upside down on a bed or the floor. Name the edge of the photo that the top of the piece points to: the neckline, collar or shoulders of a top, coat or dress; the waistband of bottoms. "top" when the piece already stands upright, and always "top" for shoes and accessories.`;
 }
 
 export const USER_PROMPT = "Catalogue this garment.";

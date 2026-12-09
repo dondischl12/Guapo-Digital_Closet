@@ -283,13 +283,21 @@ struct TodayView: View {
         .transition(.opacity)
     }
 
+    static func addLabel(for slot: OutfitSlot) -> String {
+        switch slot {
+        case .outerwear: "Add outerwear"
+        case .layer: "Add a layer"
+        default: "Add an accessory"
+        }
+    }
+
     private var addRow: some View {
         FlowLayout(spacing: Spacing.m) {
             ForEach(today.addableSlots) { slot in
                 Button {
                     swapSlot = slot
                 } label: {
-                    Label(slot == .outerwear ? "Add a layer" : "Add an accessory", systemImage: "plus")
+                    Label(Self.addLabel(for: slot), systemImage: "plus")
                 }
                 .buttonStyle(.quiet)
             }

@@ -23,7 +23,7 @@ const ROLE =
 
 function outfitRulesText(inspo: boolean): string {
   const rules = [
-    "pieces maps a slot (outerwear, top, bottom, full_body, shoes, accessory) to the ref of a candidate with that slot. One piece per slot.",
+    "pieces maps a slot (outerwear, layer, top, bottom, full_body, shoes, accessory) to the ref of a candidate with that slot. One piece per slot.",
     "No ref twice.",
     "A base: a top and a bottom, or a full_body piece with neither a top nor a bottom.",
     inspo
@@ -37,7 +37,8 @@ function outfitRulesText(inspo: boolean): string {
   ];
   return `Rules for every outfit (an outfit that breaks one is thrown away)
 ${rules.map((rule, index) => `${index + 1}. ${rule}`).join("\n")}
-Outerwear and an accessory are optional: add them when the weather or the look calls for them.`;
+Outerwear, a layer and an accessory are optional: add them when the weather or the look calls for them.
+Layering: a layer (sweater, quarter-zip, cardigan, hoodie, overshirt) is worn over the top, so the top is what shows at the collar, cuffs and hem. Pick a top that works under it: a collared shirt or a tee under a quarter-zip or crewneck, a tee under a hoodie. Dress in layers from the inside out for the weather: a top alone when it's warm; a layer or outerwear when it's cool; the top, a layer and outerwear when it's cold.`;
 }
 
 const INSPO = `The inspiration photo

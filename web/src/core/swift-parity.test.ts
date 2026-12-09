@@ -10,8 +10,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyClosetQuery, CLOSET_SORTS, makeClosetQuery } from "./closet/closet-query";
 import { closetSummary } from "./closet/freshness";
-import { flatLayPlacements } from "./flat-lay/flat-lay-layout";
+import { flatLayPiece, flatLayPlacements } from "./flat-lay/flat-lay-layout";
+import type { FlatLayPiece, FlatLayPlacement } from "./flat-lay/flat-lay-layout";
+import { garmentScaleIsBag, garmentScaleSize } from "./flat-lay/garment-scale";
 import { OUTFIT_SLOTS } from "./flat-lay/outfit-slot";
+import type { OutfitSlot } from "./flat-lay/outfit-slot";
+import { tileFitSize } from "./flat-lay/tile-fit";
+import { isMidLayer } from "./looks/layering";
 import { lookItemIds, lookSetting } from "./looks/look";
 import type { Look } from "./looks/look";
 import { LookBuilder } from "./looks/look-builder";
@@ -36,7 +41,7 @@ import {
   SeededGenerator,
 } from "./support/stable-random";
 import type { RandomNumberGenerator } from "./support/stable-random";
-import { VIBES } from "./taxonomy/taxonomy";
+import { GARMENT_CATEGORIES, VIBES } from "./taxonomy/taxonomy";
 import {
   cropped,
   levelAngle,
@@ -59,9 +64,19 @@ interface PlacementJson {
   readonly cy: number;
   readonly w: number;
   readonly h: number;
-  readonly rotation: number;
   readonly z: number;
 }
+
+type FlatLayRecording =
+  | "signature"
+  | "boots"
+  | "layered"
+  | "bagCollage"
+  | "bagCollageWide"
+  | "coatsCollage"
+  | "bottomsCollage"
+  | "looseCollage"
+  | "solo";
 
 interface StylistJson {
   readonly relaxed: readonly string[];
@@ -112,9 +127,17 @@ interface Recording {
     readonly openAfter: string;
   };
   readonly fnv1a: Readonly<Record<string, string>>;
-  readonly flatLay: Readonly<
-    Record<"signature" | "boots" | "bootsPlain", readonly PlacementJson[]>
-  >;
+  readonly flatLay: Readonly<Record<FlatLayRecording, readonly PlacementJson[]>>;
+  /** Sizes per category for each probe, plus whether each probe names a bag. */
+  readonly garmentScale: Readonly<Record<string, readonly (number | boolean)[]>>;
+  readonly tileFit: readonly (readonly [number, number])[];
+  readonly layering: {
+    readonly midLayers: readonly string[];
+    readonly suggestions: readonly LookJson[];
+    readonly candidates: Readonly<Record<string, readonly string[]>>;
+    readonly slots: Readonly<Record<string, string>>;
+    readonly availableSlots: readonly string[];
+  };
   readonly lookBuilder: {
     readonly suggestions: readonly LookJson[];
     readonly singles: readonly (string | null)[];
@@ -165,9 +188,9 @@ function named(name: string): Item {
   return item;
 }
 
-function pool(context: StyleContext): CandidatePool {
+function pool(context: StyleContext, items: readonly Item[] = snapshot.items): CandidatePool {
   return new CandidatePool({
-    items: snapshot.items,
+    items,
     stats: snapshot.stats,
     today: TEST_TODAY,
     context,
@@ -189,8 +212,8 @@ function draws(count: number, draw: () => number): number[] {
   return Array.from({ length: count }, draw);
 }
 
-function placements(look: Look, jitter = true): PlacementJson[] {
-  return flatLayPlacements(builder.flatLayPieces(look, ratios), { jitter }).map((placement) => ({
+function placementsJson(placements: readonly FlatLayPlacement[]): PlacementJson[] {
+  return placements.map((placement) => ({
     // Swift draws ids from `uuidString`, which is uppercase.
     id: placement.id.toUpperCase(),
     pieceID: placement.pieceId,
@@ -199,10 +222,32 @@ function placements(look: Look, jitter = true): PlacementJson[] {
     cy: placement.center.y,
     w: placement.size.x,
     h: placement.size.y,
-    rotation: placement.rotationDegrees,
     z: placement.zIndex,
   }));
 }
+
+function placements(look: Look): PlacementJson[] {
+  return placementsJson(flatLayPlacements(builder.flatLayPieces(look, ratios)));
+}
+
+/** The recorder's collagePiece: a made-up piece, 0c0a7000-0000-4000-8000-000000000901 and on. */
+function collagePiece(
+  number: number,
+  slot: OutfitSlot,
+  ratio: number,
+  sub: string | null,
+  pair = false,
+): FlatLayPiece {
+  return flatLayPiece(`0c0a7000-0000-4000-8000-000000000${number}`, slot, ratio, pair, sub);
+}
+
+/**
+ * The sample closet with the tee back from the wash: a base top, so the
+ * crewneck, the overshirt and the quarter-zip go over it as layers.
+ */
+const washed: readonly Item[] = snapshot.items.map((item) =>
+  item.name === "Cream heavyweight tee" ? { ...item, status: "available" } : item,
+);
 
 const rainyDay = weather(6, 11, true);
 
@@ -232,7 +277,24 @@ const CONTEXTS: Readonly<Record<string, StyleContext>> = {
     pinned: named("Navy overshirt").id,
     weather: weather(2, 5, false, true),
   }),
+  // The tee from the wash, pinned: a base top, so the knits go over it.
+  layered: makeStyleContext({
+    pinned: named("Cream heavyweight tee").id,
+    weather: weather(3, 8),
+  }),
+  mild: makeStyleContext({
+    occasion: "work",
+    pinned: named("Cream heavyweight tee").id,
+    weather: weather(15, 21),
+  }),
+  // These two style the washed closet.
+  pinLayer: makeStyleContext({
+    pinned: named("Brown quarter-zip").id,
+    weather: weather(9, 14, true),
+  }),
+  washed: makeStyleContext({ rediscover: true, weather: weather(10, 16) }),
 };
+const WASHED_CONTEXTS = new Set(["pinLayer", "washed"]);
 
 // MARK: Tests
 
@@ -291,13 +353,200 @@ describe("Swift parity: flat lay", () => {
     accessory: named("Grey ribbed beanie").id,
   };
 
-  it("the signature look lays out identically, jitter included", () => {
+  const layeredLook: Look = {
+    outerwear: named("Long charcoal coat").id,
+    layer: named("Brown quarter-zip").id,
+    top: named("Cream heavyweight tee").id,
+    bottom: named("Grey wide-leg trousers").id,
+    shoes: named("White sneakers").id,
+    accessory: named("Grey ribbed beanie").id,
+  };
+  const bagCollage = [
+    collagePiece(901, "accessory", 1.1, "shoulder bag"),
+    collagePiece(902, "top", 0.95, "oxford shirt"),
+    collagePiece(903, "accessory", 2.4, "sunglasses"),
+    collagePiece(904, "layer", 0.9, "cardigan"),
+    collagePiece(905, "bottom", 0.7, "midi skirt"),
+    collagePiece(906, "shoes", 0.6, "ankle boots", true),
+    collagePiece(907, "accessory", 0.8, "tote"),
+    collagePiece(908, "accessory", 1, "watch"),
+  ];
+  const coatsCollage = [
+    collagePiece(911, "outerwear", 0.8, "trench coat"),
+    collagePiece(912, "outerwear", 1.1, "denim jacket"),
+    collagePiece(913, "full_body", 0.48, "midi dress"),
+    collagePiece(914, "shoes", 1.7, "sneakers"),
+    collagePiece(915, "shoes", 1.4, "sandals"),
+    collagePiece(916, "accessory", 1, "beanie"),
+    collagePiece(917, "accessory", 0.3, "scarf"),
+  ];
+  const bottomsCollage = [
+    collagePiece(921, "outerwear", 0.78, "puffer"),
+    collagePiece(922, "bottom", 0.52, "jeans"),
+    collagePiece(923, "bottom", 0.9, "shorts"),
+    collagePiece(924, "shoes", 1.9, null, true),
+    collagePiece(925, "accessory", 1.2, "backpack"),
+  ];
+  const looseCollage = [
+    collagePiece(931, "shoes", 1.7, "loafers"),
+    collagePiece(932, "accessory", 1.1, "bag"),
+    collagePiece(933, "accessory", 1, "ring"),
+  ];
+
+  it("the signature look lays out identically", () => {
     expect(placements(SIGNATURE_LOOK)).toEqual(swift.flatLay.signature);
   });
 
   it("a single shoe drawn as a pair lays out identically", () => {
     expect(placements(bootsLook)).toEqual(swift.flatLay.boots);
-    expect(placements(bootsLook, false)).toEqual(swift.flatLay.bootsPlain);
+  });
+
+  it("a layer over the top under a coat lays out identically", () => {
+    expect(placements(layeredLook)).toEqual(swift.flatLay.layered);
+  });
+
+  it("collages with bags, small things, coats and pairs lay out identically", () => {
+    expect({
+      bagCollage: placementsJson(flatLayPlacements(bagCollage)),
+      bagCollageWide: placementsJson(flatLayPlacements(bagCollage, { stageAspectRatio: 1.5 })),
+      coatsCollage: placementsJson(flatLayPlacements(coatsCollage)),
+      bottomsCollage: placementsJson(flatLayPlacements(bottomsCollage)),
+      looseCollage: placementsJson(flatLayPlacements(looseCollage)),
+      solo: placementsJson(flatLayPlacements([collagePiece(941, "outerwear", 0.5, "parka")])),
+    }).toEqual({
+      bagCollage: swift.flatLay.bagCollage,
+      bagCollageWide: swift.flatLay.bagCollageWide,
+      coatsCollage: swift.flatLay.coatsCollage,
+      bottomsCollage: swift.flatLay.bottomsCollage,
+      looseCollage: swift.flatLay.looseCollage,
+      solo: swift.flatLay.solo,
+    });
+  });
+
+  it("garment sizes come from the same tables", () => {
+    // Every word in the tables, a few near misses, and nothing (the recorder's scaleProbes).
+    const probes: (string | null)[] = [
+      "t-shirt",
+      "Tee",
+      "tank top",
+      "sweatshirt",
+      "overshirt",
+      "hoodie",
+      "quarter-zip",
+      "half-zip",
+      "cardigan",
+      "sweater",
+      "crewneck",
+      "turtleneck",
+      "polo",
+      "henley",
+      "blouse",
+      "oxford shirt",
+      "shirt",
+      "shorts",
+      "mini skirt",
+      "midi",
+      "maxi dress",
+      "skirt",
+      "leggings",
+      "joggers",
+      "sweatpants",
+      "jeans",
+      "chinos",
+      "cargos",
+      "trousers",
+      "trench coat",
+      "overcoat",
+      "parka",
+      "puffer",
+      "bomber",
+      "denim jacket",
+      "leather jacket",
+      "chore coat",
+      "blazer",
+      "fleece",
+      "rain shell",
+      "vest",
+      "coat",
+      "jacket",
+      "dress",
+      "jumpsuit",
+      "overalls",
+      "suit",
+      "sandals",
+      "slides",
+      "chelsea boots",
+      "loafers",
+      "beanie",
+      "cap",
+      "hat",
+      "scarf",
+      "belt",
+      "backpack",
+      "tote",
+      "bag",
+      "sunglasses",
+      "watch",
+      "ring",
+      "bracelet",
+      "necklace",
+      "jewelry",
+      "gloves",
+      "clutch",
+      "purse",
+      "mules",
+      "",
+      null,
+    ];
+    expect({
+      ...Object.fromEntries(
+        GARMENT_CATEGORIES.map((category) => [
+          category,
+          probes.map((probe) => garmentScaleSize(category, probe)),
+        ]),
+      ),
+      bags: probes.map(garmentScaleIsBag),
+    }).toEqual(swift.garmentScale);
+  });
+
+  it("closet tiles fit the same", () => {
+    expect(
+      [0.2, 0.78, 1, 1.6, 6, Number.NaN, 0, -1].map((ratio) => {
+        const size = tileFitSize(ratio, 160, 148);
+        return [size.width, size.height];
+      }),
+    ).toEqual(swift.tileFit);
+  });
+});
+
+describe("Swift parity: layering", () => {
+  const layeredBuilder = new LookBuilder(washed, snapshot.stats, TEST_TODAY, BOSTON);
+
+  it("the washed closet layers the same pieces", () => {
+    expect(washed.filter(isMidLayer).map((item) => item.name)).toEqual(swift.layering.midLayers);
+    expect(
+      Object.fromEntries(washed.map((item) => [item.name, layeredBuilder.slotOf(item)])),
+    ).toEqual(swift.layering.slots);
+    expect([...layeredBuilder.availableSlots].sort()).toEqual(swift.layering.availableSlots);
+    expect(
+      Object.fromEntries(
+        OUTFIT_SLOTS.map((slot) => [
+          slot,
+          layeredBuilder.candidates(slot).map((item) => item.name),
+        ]),
+      ),
+    ).toEqual(swift.layering.candidates);
+  });
+
+  it("winter suggestions add the same layer, draw for draw", () => {
+    const suggestions: Look[] = [];
+    const g5 = new SeededGenerator(5);
+    for (let run = 0; run < 4; run += 1) suggestions.push(layeredBuilder.suggest(g5));
+    const g6 = new SeededGenerator(6);
+    for (let run = 0; run < 4; run += 1) {
+      suggestions.push(layeredBuilder.suggest(g6, { rediscover: true }));
+    }
+    expect(suggestions).toEqual(swift.layering.suggestions);
   });
 });
 
@@ -334,7 +583,7 @@ describe("Swift parity: local stylist", () => {
     const context = CONTEXTS[label];
     const expected = swift.stylist[label];
     if (context === undefined || expected === undefined) throw new Error(`no ${label} context`);
-    const built = pool(context);
+    const built = pool(context, WASHED_CONTEXTS.has(label) ? washed : snapshot.items);
     const stylist = new LocalStylist(built);
     const signatureItems = lookItemIds(SIGNATURE_LOOK).flatMap((id) => {
       const item = built.item(id);

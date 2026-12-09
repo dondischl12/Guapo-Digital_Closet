@@ -73,7 +73,7 @@ public enum LookCopy {
     }
 
     private static func strength(of pieces: [OutfitSlot: Item], score: OutfitRubric.Score, context: StyleContext) -> String? {
-        if let top = pieces[.top], let bottom = pieces[.bottom], score[.silhouette] >= 0.95 {
+        if let top = OutfitRubric.visibleTop(pieces), let bottom = pieces[.bottom], score[.silhouette] >= 0.95 {
             return "The \(noun(for: bottom)) and \(noun(for: top)) balance each other's shape."
         }
         let accents = OutfitSlot.allCases.compactMap { pieces[$0]?.dominantColor }.filter { !$0.isNeutral }
@@ -95,6 +95,9 @@ public enum LookCopy {
         if let layer = pieces[.outerwear], weather.needsLayer {
             let rain = weather.wet ? " and the rain" : ""
             return "The \(noun(for: layer)) handles \(range)\(rain)."
+        }
+        if let layer = pieces[.layer], let top = pieces[.top], pieces[.outerwear] == nil, weather.lowC < 17 {
+            return "The \(noun(for: layer)) over the \(noun(for: top)) is enough for \(range)."
         }
         if pieces[.outerwear] == nil, !weather.needsLayer, weather.highC >= 22 {
             return "Light enough for \(range)."

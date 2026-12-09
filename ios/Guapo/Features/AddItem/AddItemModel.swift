@@ -25,6 +25,10 @@ final class AddItemModel {
     private(set) var subject: LiftedSubject?
     /// "Original look": the cutout as shot is saved, not the touched-up one.
     var keepsOriginalLook = false
+    /// Clockwise quarter turns to stand the piece upright: from the tagger for
+    /// a piece shot lying on its side, or from you with Rotate.
+    private(set) var quarterTurns = 0
+    @ObservationIgnored private var turnedByHand = false
     private(set) var problem: String?
     var draft = ItemDraft()
     /// Validation messages appear only after the first save attempt.
@@ -95,16 +99,30 @@ final class AddItemModel {
         tagging = .done
     }
 
-    /// The cutout as it will be saved (and is shown): touched up, or as shot.
+    /// The cutout as it will be saved: touched up, or as shot. Turned by
+    /// `quarterTurns` when it's saved.
     var shownCutout: CutoutPicture? {
         guard let subject else { return nil }
         return keepsOriginalLook ? subject.plainCutout ?? subject.cutout : subject.cutout
+    }
+
+    /// What review shows: the shown cutout, turned upright.
+    var shownPreview: UIImage? {
+        shownCutout.map { CutoutRenderer.turnedPreview($0.preview, quarterTurns: quarterTurns) }
+    }
+
+    /// Rotate: a quarter turn clockwise, and the tagger's turn no longer applies.
+    func turn() {
+        turnedByHand = true
+        quarterTurns = (quarterTurns + 1) % 4
     }
 
     func startOver() {
         work?.cancel()
         subject = nil
         keepsOriginalLook = false
+        quarterTurns = 0
+        turnedByHand = false
         aiTags = nil
         draft = ItemDraft()
         tagging = .running
@@ -120,13 +138,21 @@ final class AddItemModel {
         stage = .saving
         problem = nil
         let item = draft.makeItem(id: itemID, owner: ownerID)
-        images.store(cutout.png, preview: cutout.preview, for: item.cutoutPath)
+        let turns = quarterTurns
+        guard let png = await Self.turned(cutout.png, quarterTurns: turns),
+              let preview = turns == 0 ? cutout.preview : UIImage(data: png)
+        else {
+            stage = .review
+            problem = UserFacingError.from(SubjectLiftError.encodingFailed, while: "save this piece").message
+            return nil
+        }
+        images.store(png, preview: preview, for: item.cutoutPath)
         do {
             let saved = try await closet.add(
                 item,
                 aiTags: aiTags,
                 original: subject.originalJPEG,
-                cutout: cutout.png
+                cutout: png
             )
             Log.capture.info("Saved new piece in category \(saved.category.rawValue, privacy: .public)")
             return saved
@@ -144,6 +170,12 @@ final class AddItemModel {
 
     // MARK: Private
 
+    /// Turning redraws the whole PNG, so it stays off the main thread.
+    @concurrent
+    private nonisolated static func turned(_ png: Data, quarterTurns: Int) async -> Data? {
+        CutoutRenderer.turnedPNG(png, quarterTurns: quarterTurns)
+    }
+
     private func tag(_ subject: LiftedSubject) async {
         tagging = .running
         do {
@@ -152,6 +184,8 @@ final class AddItemModel {
             aiTags = response.tags
             // Vision saw one object: probably a single shoe. Two: a pair. You can change it.
             draft = ItemDraft(tags: response.tags, singleShoe: subject.instanceCount == 1)
+            // Shot lying on its side: stand it up, unless you already turned it yourself.
+            if !turnedByHand, let edge = response.tags.topEdge { quarterTurns = edge.quarterTurnsToUpright }
             tagging = .done
             Log.capture
                 .info("Tagged by \(response.model, privacy: .public) in \(response.latencyMs) ms after \(response.attempts) attempt(s)")

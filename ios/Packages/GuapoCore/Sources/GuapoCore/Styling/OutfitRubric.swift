@@ -69,10 +69,11 @@ public struct OutfitRubric: Sendable {
     // MARK: Silhouette and proportion
 
     /// Volume balance: wide legs with a boxy or cropped top, slim with slim,
-    /// oversized only when every piece commits to it.
+    /// oversized only when every piece commits to it. The top that shows is
+    /// the layer when there is one.
     func silhouette(_ pieces: [OutfitSlot: Item]) -> Double {
         if pieces[.fullBody] != nil { return 0.9 }
-        guard let top = pieces[.top], let bottom = pieces[.bottom],
+        guard let top = Self.visibleTop(pieces), let bottom = pieces[.bottom],
               let topFit = top.fit, let row = Self.proportions[topFit] else { return 0.75 }
         let sub = bottom.subcategory?.lowercased() ?? ""
         if sub.contains("wide") || sub.contains("baggy") || bottom.fit == .relaxed || bottom.fit == .oversized {
@@ -94,6 +95,11 @@ public struct OutfitRubric: Sendable {
 
     func personalFit(_ pieces: [OutfitSlot: Item]) -> Double {
         Self.ordered(pieces).reduce(1) { $0 * preferences.fit(of: $1.item).factor }
+    }
+
+    /// The top you see: the layer over the top when there is one.
+    static func visibleTop(_ pieces: [OutfitSlot: Item]) -> Item? {
+        pieces[.layer] ?? pieces[.top]
     }
 
     /// Pieces in slot order, so every sum and product runs the same way each launch.
@@ -130,7 +136,7 @@ public struct OutfitRubric: Sendable {
         }
 
         var contrastScore = 1.0
-        if let top = pieces[.top]?.dominantColor, let bottom = pieces[.bottom]?.dominantColor {
+        if let top = Self.visibleTop(pieces)?.dominantColor, let bottom = pieces[.bottom]?.dominantColor {
             let delta = abs(top.luminance - bottom.luminance)
             contrastScore = 0.7 + 0.3 * min(1, delta / 0.25)
         }
@@ -228,7 +234,7 @@ public struct OutfitRubric: Sendable {
     /// Mixed surfaces (knit with denim with leather) beat one surface head to
     /// toe; fabric weight should suit the day.
     func texture(_ pieces: [OutfitSlot: Item]) -> Double {
-        let clothes = [OutfitSlot.outerwear, .top, .bottom, .fullBody].compactMap { pieces[$0] }
+        let clothes = [OutfitSlot.outerwear, .layer, .top, .bottom, .fullBody].compactMap { pieces[$0] }
         let surfaces = clothes.compactMap(Self.surface)
         var score: Double = if surfaces.count < 2 {
             0.8
@@ -255,10 +261,14 @@ public struct OutfitRubric: Sendable {
     }
 
     /// Warm enough without overheating, a layer when the day needs one, and
-    /// shoes that survive the rain.
+    /// shoes that survive the rain. A layer over the top adds a step of warmth.
     private func weatherFit(_ pieces: [OutfitSlot: Item], _ weather: WeatherBrief) -> Double {
         var score = 1.0
-        let baseWarmth = (pieces[.fullBody] ?? pieces[.top])?.warmth ?? 3
+        let topWarmth = (pieces[.fullBody] ?? pieces[.top])?.warmth ?? 3
+        let baseWarmth = pieces[.layer].map { min(5, max(topWarmth, $0.warmth ?? 3) + 1) } ?? topWarmth
+        if pieces[.layer] != nil, weather.lowC >= 20 { score *= 0.5 }
+        // A cold day wants something warm under the coat as well.
+        if weather.lowC < 8, pieces[.fullBody] == nil, pieces[.layer] == nil, topWarmth < 4 { score *= 0.85 }
         if let layer = pieces[.outerwear] {
             let warmth = layer.warmth ?? 3
             if !weather.needsLayer {

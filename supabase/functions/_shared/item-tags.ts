@@ -65,6 +65,11 @@ export const ItemTagsSchema = z
       .max(40)
       .nullable()
       .describe("Brand only if a logo or label is clearly legible, otherwise null."),
+    top_edge: z
+      .enum(["top", "right", "bottom", "left"])
+      .describe(
+        "The edge of the photo the piece's top faces (a neckline, collar, shoulders or waistband). 'top' when it stands upright, and always for shoes and accessories.",
+      ),
   })
   .strict();
 
@@ -116,6 +121,8 @@ export function normalizeTags(tags: ItemTags): ItemTags {
     vibe: dedupe(tags.vibe),
     fabric: collapseWhitespace(tags.fabric).toLocaleLowerCase("en-US"),
     brand: brand === null || NULLISH_BRANDS.has(brand.toLocaleLowerCase("en-US")) ? null : brand,
+    // Only clothes have a way up; a shoe or a bag is shown as shot.
+    top_edge: ["shoes", "accessory"].includes(tags.category) ? "top" : tags.top_edge,
   };
 }
 

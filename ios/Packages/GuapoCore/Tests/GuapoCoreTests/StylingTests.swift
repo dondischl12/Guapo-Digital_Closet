@@ -387,7 +387,8 @@ struct CandidatePoolTests {
             [closet.tee, closet.oxford, closet.knit, closet.jeans],
             worn: [closet.tee.id: 2, closet.oxford.id: 60, closet.knit.id: 10]
         )
-        #expect(built.candidates(for: .top).map(\.id) == [closet.oxford.id, closet.knit.id, closet.tee.id])
+        #expect(built.candidates(for: .top).map(\.id) == [closet.oxford.id, closet.tee.id])
+        #expect(built.candidates(for: .layer).map(\.id) == [closet.knit.id], "the crewneck goes over a top")
         #expect(built.hasStalePieces)
     }
 }
@@ -474,10 +475,13 @@ struct OutfitRubricTests {
         let coat = piece("Wool coat", .outerwear, warmth: 4, fabric: "wool")
         let suede = piece("Suede boots", .shoes, fabric: "suede")
         let leather = piece("Leather boots", .shoes, fabric: "leather")
-        let layered = cold.contextFit([.top: tee, .bottom: jeans, .outerwear: coat, .shoes: leather])
+        let sweater = piece("Sweater", .top, sub: "sweater", warmth: 3)
+        let layered = cold.contextFit([.layer: sweater, .top: tee, .bottom: jeans, .outerwear: coat, .shoes: leather])
+        let teeUnderCoat = cold.contextFit([.top: tee, .bottom: jeans, .outerwear: coat, .shoes: leather])
         let bare = cold.contextFit([.top: tee, .bottom: jeans, .shoes: leather])
-        let thirsty = cold.contextFit([.top: tee, .bottom: jeans, .outerwear: coat, .shoes: suede])
+        let thirsty = cold.contextFit([.layer: sweater, .top: tee, .bottom: jeans, .outerwear: coat, .shoes: suede])
         #expect(layered == 1)
+        #expect(teeUnderCoat < layered, "a cold day wants a sweater under the coat too")
         #expect(bare < 0.5)
         #expect(thirsty < layered)
     }

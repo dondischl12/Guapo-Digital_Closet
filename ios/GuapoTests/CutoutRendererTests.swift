@@ -3,6 +3,7 @@ import CoreVideo
 import Foundation
 import GuapoCore
 import Testing
+import UIKit
 @testable import Guapo
 
 /// The drawing around GuapoCore's touch-up: Core Graphics counts y upwards,
@@ -47,6 +48,24 @@ struct CutoutRendererTests {
         #expect(cutout.width == 10 && cutout.height == 80)
         #expect(Array(cutout.rgba[0..<4]) == [220, 20, 30, 255], "the red end stays on top")
         #expect(Array(cutout.rgba.suffix(4)) == [0, 0, 0, 255])
+    }
+
+    @Test func aQuarterTurnClockwiseStandsASidewaysPieceUp() throws {
+        let (photo, mask) = try barPhoto()
+        let maskImage = try #require(CutoutRenderer.maskImage(mask, width: side, height: side))
+        let crop = TouchUp.PixelRect(x: 0, y: 0, width: side, height: side)
+        let cutout = try #require(CutoutRenderer.cutout(of: photo, mask: maskImage, crop: crop, degrees: 0, maxPixelSize: 1400))
+        let png = try #require(CutoutRenderer.image(cutout).flatMap(ImageProcessing.pngData))
+        let turned = try #require(CutoutRenderer.turnedPNG(png, quarterTurns: 1))
+        let image = try #require(UIImage(data: turned)?.cgImage)
+        #expect(image.width == 80 && image.height == 10)
+        // Clockwise, the red top end swings to the right.
+        let pixels = try #require(CutoutRenderer.masked(image, mask: [UInt8](repeating: 255, count: 800)))
+        #expect(Array(pixels.rgba[(5 * 80 + 79) * 4..<(5 * 80 + 79) * 4 + 3]) == [220, 20, 30])
+        #expect(Array(pixels.rgba[(5 * 80) * 4..<(5 * 80) * 4 + 3]) == [0, 0, 0])
+        #expect(CutoutRenderer.turnedPNG(png, quarterTurns: 4) == png, "a full turn changes nothing")
+        let preview = CutoutRenderer.turnedPreview(UIImage(data: png) ?? UIImage(), quarterTurns: 3)
+        #expect(preview.size == CGSize(width: 80, height: 10))
     }
 
     @Test func aPositiveAngleTurnsClockwise() throws {

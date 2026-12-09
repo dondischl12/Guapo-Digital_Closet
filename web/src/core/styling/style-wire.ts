@@ -58,12 +58,21 @@ export interface CandidateJson {
   readonly idle_days: number;
 }
 
-/** An item cut to the contract's limits (names 60, subcategory and fabric 40, notes 300). */
-export function candidateWire(ref: string, item: Item, idleDays: number): CandidateWire {
+/**
+ * An item cut to the contract's limits (names 60, subcategory and fabric 40,
+ * notes 300). `slot` defaults to the category's: pass the pool's when a mid
+ * layer may go over a top (see `layering.ts`).
+ */
+export function candidateWire(
+  ref: string,
+  item: Item,
+  idleDays: number,
+  slot: OutfitSlot | null = null,
+): CandidateWire {
   const notes = item.fitNotes === null ? "" : trimmed(item.fitNotes);
   return {
     ref,
-    slot: categorySlot(item.category),
+    slot: slot ?? categorySlot(item.category),
     name: clip(item.name, 60),
     subcategory: item.subcategory === null ? null : clip(item.subcategory, 40),
     colors: item.colors.slice(0, 3),
@@ -237,7 +246,7 @@ export function makeStyleRequest(init: StyleRequestInit): StyleRequest {
   const candidates = chosen.map((item, index) => {
     const ref = `c${index + 1}`;
     refs.set(ref, item.id);
-    return candidateWire(ref, item, pool.idleDays(item));
+    return candidateWire(ref, item, pool.idleDays(item), pool.slotOf(item));
   });
   let pinnedRef: string | null = null;
   for (const [ref, id] of refs) {

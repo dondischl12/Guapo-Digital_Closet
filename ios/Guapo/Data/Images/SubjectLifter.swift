@@ -19,6 +19,8 @@ nonisolated struct LiftedSubject: Sendable {
     let taggingJPEG: Data
     /// Separate foreground objects Vision found. Two usually means a pair of shoes.
     let instanceCount: Int
+    /// The piece runs off the photo's edge, so part of it is missing.
+    let runsOffPhoto: Bool
     let elapsed: Duration
 
     /// False when Vision found no subject (or isn't available, as in some
@@ -113,6 +115,7 @@ nonisolated enum SubjectLifter {
             plainCutout: plainCutout,
             taggingJPEG: taggingJPEG,
             instanceCount: instanceCount,
+            runsOffPhoto: lifted?.runsOffPhoto ?? false,
             elapsed: elapsed
         )
     }
@@ -125,6 +128,8 @@ nonisolated enum SubjectLifter {
         let plain: CGImage
         /// Degrees it was turned clockwise.
         let angle: Double
+        /// The piece runs off the photo, so it wasn't turned.
+        let runsOffPhoto: Bool
     }
 
     /// The cutout as shot, and the catalog version: turned upright (unless the
@@ -137,16 +142,15 @@ nonisolated enum SubjectLifter {
               let plain = CutoutRenderer.cutout(of: photo, mask: maskImage, crop: crop, degrees: 0, maxPixelSize: cutoutMaxPixels)
         else { return nil }
         let backdrop = TouchUp.measureBackdrop(rgba: whole.rgba, width: whole.width, height: whole.height)
-        let angle = TouchUp.runsOffPhoto(rgba: whole.rgba, width: whole.width, height: whole.height)
-            ? 0
-            : TouchUp.levelAngle(rgba: plain.rgba, width: plain.width, height: plain.height)
+        let runsOff = TouchUp.runsOffPhoto(rgba: whole.rgba, width: whole.width, height: whole.height)
+        let angle = runsOff ? 0 : TouchUp.levelAngle(rgba: plain.rgba, width: plain.width, height: plain.height)
         let turned = angle == 0
             ? plain
             : CutoutRenderer.cutout(of: photo, mask: maskImage, crop: crop, degrees: angle, maxPixelSize: cutoutMaxPixels) ?? plain
         var touchedUp = turned
         touchedUp.rgba = TouchUp.apply(rgba: turned.rgba, width: turned.width, height: turned.height, backdrop: backdrop)
         guard let touchedUpImage = CutoutRenderer.image(touchedUp), let plainImage = CutoutRenderer.image(plain) else { return nil }
-        return CatalogCutout(touchedUp: touchedUpImage, plain: plainImage, angle: angle)
+        return CatalogCutout(touchedUp: touchedUpImage, plain: plainImage, angle: angle, runsOffPhoto: runsOff)
     }
 
     /// Vision's mask as one byte a pixel at the photo's size, rows top to

@@ -345,9 +345,12 @@ describe("Candidate pool", () => {
     });
     expect(built.candidates("top").map((item) => item.id)).toEqual([
       closet.oxford.id,
-      closet.knit.id,
       closet.tee.id,
     ]);
+    expect(
+      built.candidates("layer").map((item) => item.id),
+      "the crewneck goes over a top",
+    ).toEqual([closet.knit.id]);
     expect(built.hasStalePieces).toBe(true);
   });
 });
@@ -439,10 +442,30 @@ describe("Outfit rubric", () => {
     const coat = piece("Wool coat", "outerwear", { warmth: 4, fabric: "wool" });
     const suede = piece("Suede boots", "shoes", { fabric: "suede" });
     const leather = piece("Leather boots", "shoes", { fabric: "leather" });
-    const layered = cold.contextFit({ top: tee, bottom: jeans, outerwear: coat, shoes: leather });
+    const sweater = piece("Sweater", "top", { sub: "sweater", warmth: 3 });
+    const layered = cold.contextFit({
+      layer: sweater,
+      top: tee,
+      bottom: jeans,
+      outerwear: coat,
+      shoes: leather,
+    });
+    const teeUnderCoat = cold.contextFit({
+      top: tee,
+      bottom: jeans,
+      outerwear: coat,
+      shoes: leather,
+    });
     const bare = cold.contextFit({ top: tee, bottom: jeans, shoes: leather });
-    const thirsty = cold.contextFit({ top: tee, bottom: jeans, outerwear: coat, shoes: suede });
+    const thirsty = cold.contextFit({
+      layer: sweater,
+      top: tee,
+      bottom: jeans,
+      outerwear: coat,
+      shoes: suede,
+    });
     expect(layered).toBe(1);
+    expect(teeUnderCoat, "a cold day wants a sweater under the coat too").toBeLessThan(layered);
     expect(bare).toBeLessThan(0.5);
     expect(thirsty).toBeLessThan(layered);
   });

@@ -89,7 +89,9 @@ PhotosPicker / camera
   → TouchUp (GuapoCore): turned upright, white balance and exposure read off
       the photo's background, light and colour evened out, wrinkles softened,
       a catalog tone; the cutout as shot is kept for "Original look"
-  → tag-item Edge Function → Gemini structured output → zod validation (1 retry)
+  → tag-item Edge Function → Gemini structured output → zod validation (1 retry);
+      top_edge says which edge of the photo the piece's top faces, so a piece
+      shot lying sideways is turned upright (Rotate in review overrides it)
   → TagEditor (every field editable; validation in ItemDraft)
   → ClosetStore.add: upload photos, insert row
 ```
@@ -132,6 +134,22 @@ Because the model only sees refs, an invented or misspelled piece can't reach
 the screen: the function drops refs it didn't send, and the phone maps refs to
 its own items. The rubric runs on both kinds of looks, so Today ranks the
 model's looks and its own the same way.
+
+Looks dress in layers. A sweater, quarter-zip, cardigan, hoodie, sweatshirt
+or overshirt goes in the `layer` slot over a base top (a tee, shirt, polo), as
+people wear them; `Layering` decides from the subcategory, and a closet with
+no base top lets its mid layers stand in as the top. The pool keeps mid layers
+off warm days, the on-device stylist adds one on cool and cold days, and the
+rubric reads the layer as the top you see and as a step of warmth.
+
+**The flat lay** (`FlatLayLayout`) is an outfit collage in the style of a
+Pinterest board: every piece upright and in real proportion (`GarmentScale`'s
+sizes by subcategory; shoes and accessories drawn a little larger so they
+read), outerwear standing at the left, the top and its layer cascading in
+front of it, bottoms tucked under the hem, shoes over the bottoms' lower
+right, a bag at the right and small accessories at the left, each with a thin
+white sticker outline. Closet tiles use `TileFit`, which gives every piece the
+same area whatever its shape.
 
 Swaps never call the model. `LocalStylist.swapOptions` holds the rest of the
 look in place, scores every piece that fits the slot, and the sheet shows the

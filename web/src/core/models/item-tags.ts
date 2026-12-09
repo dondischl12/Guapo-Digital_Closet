@@ -35,6 +35,33 @@ export interface ItemTags {
   readonly vibes: readonly Vibe[];
   readonly fabric: string;
   readonly brand: string | null;
+  /**
+   * Which edge of the photo the piece's top faces; null from an older server.
+   * Optional so tags made by hand can leave it out, as Swift's init defaults it.
+   */
+  readonly topEdge?: PhotoEdge | null;
+}
+
+/**
+ * An edge of a photo. Pieces are often shot lying sideways on a bed; the
+ * tagger says which edge the piece's top (neckline, waistband) faces, so the
+ * cutout can be turned upright.
+ */
+export const PHOTO_EDGES = ["top", "right", "bottom", "left"] as const;
+export type PhotoEdge = (typeof PHOTO_EDGES)[number];
+
+/** Clockwise quarter turns that bring this edge to the top. */
+export function quarterTurnsToUpright(edge: PhotoEdge): number {
+  switch (edge) {
+    case "top":
+      return 0;
+    case "right":
+      return 3;
+    case "bottom":
+      return 2;
+    case "left":
+      return 1;
+  }
 }
 
 /** `ItemTags` on the wire (and in `items.ai_tags`). */
@@ -51,6 +78,8 @@ export interface ItemTagsJson {
   readonly vibe: readonly Vibe[];
   readonly fabric: string;
   readonly brand: string | null;
+  /** Written only when known. */
+  readonly top_edge?: PhotoEdge;
 }
 
 const itemTagsSchema = z
@@ -67,6 +96,7 @@ const itemTagsSchema = z
     vibe: lossyArraySchema(VIBES),
     fabric: z.string().nullish(),
     brand: z.string().nullish(),
+    top_edge: lossyValueSchema(PHOTO_EDGES),
   })
   .transform((raw): ItemTags => ({
     name: raw.name,
@@ -81,6 +111,7 @@ const itemTagsSchema = z
     vibes: raw.vibe,
     fabric: raw.fabric ?? "",
     brand: raw.brand ?? null,
+    topEdge: raw.top_edge,
   }));
 
 export function decodeItemTags(json: unknown): ItemTags {
@@ -101,6 +132,7 @@ export function encodeItemTags(tags: ItemTags): ItemTagsJson {
     vibe: tags.vibes,
     fabric: tags.fabric,
     brand: tags.brand,
+    ...(tags.topEdge === undefined || tags.topEdge === null ? {} : { top_edge: tags.topEdge }),
   };
 }
 

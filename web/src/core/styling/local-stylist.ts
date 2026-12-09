@@ -8,7 +8,7 @@ import { randomDouble } from "../support/stable-random";
 import type { RandomNumberGenerator } from "../support/stable-random";
 import { localizedStandardCompare } from "../support/text";
 import type { Uuid } from "../support/wire";
-import { categorySlot, currentSeason, rangeContains } from "../taxonomy/taxonomy";
+import { currentSeason, rangeContains } from "../taxonomy/taxonomy";
 import type { CandidatePool } from "./candidate-pool";
 import { lookName, lookReason } from "./look-copy";
 import type { OutfitPieces, RubricDimension, RubricScore } from "./outfit-rubric";
@@ -90,7 +90,7 @@ export class LocalStylist {
         problems.push({ kind: "unknownPiece" });
         continue;
       }
-      if (categorySlot(item.category) !== slot) problems.push({ kind: "wrongSlot", slot });
+      if (this.pool.slotOf(item) !== slot) problems.push({ kind: "wrongSlot", slot });
     }
     const separates = pieces.top !== undefined && pieces.bottom !== undefined;
     const fullBody = pieces.full_body !== undefined;
@@ -152,7 +152,7 @@ export class LocalStylist {
     const canSeparates = pool.candidates("top").length > 0 && pool.candidates("bottom").length > 0;
     const canFullBody = pool.candidates("full_body").length > 0;
     const pinnedItem = pool.item(pool.context.pinned);
-    const pinnedSlot = pinnedItem === undefined ? null : categorySlot(pinnedItem.category);
+    const pinnedSlot = pinnedItem === undefined ? null : pool.slotOf(pinnedItem);
     let wantsFullBody: boolean;
     if (pinnedSlot === "full_body") {
       wantsFullBody = true;
@@ -171,6 +171,19 @@ export class LocalStylist {
     if ((wantsLayer || pinnedSlot === "outerwear") && pool.candidates("outerwear").length > 0) {
       slots.push("outerwear");
     }
+    // A layer over the top on a cool day, and sometimes on a mild one.
+    const lowC =
+      weather === null ? (season === "winter" ? 4 : season === "fall" ? 12 : 20) : weather.lowC;
+    const layerChance = lowC < 12 ? 0.85 : lowC < 17 ? 0.5 : 0;
+    // The dice are rolled unless the layer is pinned, as in Swift's `||`.
+    const wantsMidLayer = pinnedSlot === "layer" || randomDouble(generator, 0, 1) < layerChance;
+    if (
+      wantsMidLayer &&
+      (!wantsFullBody || pinnedSlot === "layer") &&
+      pool.candidates("layer").length > 0
+    ) {
+      slots.push("layer");
+    }
     if (pinnedSlot === "accessory") slots.push("accessory");
     return slots;
   }
@@ -179,7 +192,7 @@ export class LocalStylist {
     const pool = this.pool;
     let look = EMPTY_LOOK;
     const pinned = pool.item(pool.context.pinned);
-    if (pinned !== undefined) look = lookSetting(look, pinned.id, categorySlot(pinned.category));
+    if (pinned !== undefined) look = lookSetting(look, pinned.id, pool.slotOf(pinned));
     const slots = this.#slots(generator);
     const isStaleId = (id: Uuid) => (pool.idleDaysById.get(id) ?? 0) >= STALE_AFTER_DAYS;
     if (pool.context.rediscover && !lookItemIds(look).some(isStaleId)) {
@@ -188,7 +201,7 @@ export class LocalStylist {
         .flatMap((slot) => pool.candidates(slot))
         .filter((item) => pool.idleDays(item) >= STALE_AFTER_DAYS);
       const anchor = this.#weightedPick(stale, generator);
-      if (anchor !== undefined) look = lookSetting(look, anchor.id, categorySlot(anchor.category));
+      if (anchor !== undefined) look = lookSetting(look, anchor.id, pool.slotOf(anchor));
     }
     for (const slot of slots) {
       if (look[slot] !== undefined) continue;

@@ -144,11 +144,12 @@ export class OutfitRubric {
 
   /**
    * Volume balance: wide legs with a boxy or cropped top, slim with slim,
-   * oversized only when every piece commits to it.
+   * oversized only when every piece commits to it. The top that shows is
+   * the layer when there is one.
    */
   silhouette(pieces: OutfitPieces): number {
     if (pieces.full_body !== undefined) return 0.9;
-    const top = pieces.top;
+    const top = OutfitRubric.visibleTop(pieces);
     const bottom = pieces.bottom;
     if (top === undefined || bottom === undefined || top.fit === null) return 0.75;
     const row = PROPORTIONS[top.fit];
@@ -221,7 +222,8 @@ export class OutfitRubric {
     }
 
     let contrastScore = 1.0;
-    const topColor = pieces.top === undefined ? null : dominantColor(pieces.top);
+    const visibleTop = OutfitRubric.visibleTop(pieces);
+    const topColor = visibleTop === undefined ? null : dominantColor(visibleTop);
     const bottomColor = pieces.bottom === undefined ? null : dominantColor(pieces.bottom);
     if (topColor !== null && bottomColor !== null) {
       const delta = Math.abs(colorLuminance(topColor) - colorLuminance(bottomColor));
@@ -319,10 +321,12 @@ export class OutfitRubric {
    * toe; fabric weight should suit the day.
    */
   texture(pieces: OutfitPieces): number {
-    const clothes = (["outerwear", "top", "bottom", "full_body"] as const).flatMap((slot) => {
-      const item = pieces[slot];
-      return item === undefined ? [] : [item];
-    });
+    const clothes = (["outerwear", "layer", "top", "bottom", "full_body"] as const).flatMap(
+      (slot) => {
+        const item = pieces[slot];
+        return item === undefined ? [] : [item];
+      },
+    );
     const surfaces = clothes.flatMap((item) => {
       const surface = OutfitRubric.surface(item);
       return surface === null ? [] : [surface];
@@ -348,11 +352,26 @@ export class OutfitRubric {
 
   /**
    * Warm enough without overheating, a layer when the day needs one, and
-   * shoes that survive the rain.
+   * shoes that survive the rain. A layer over the top adds a step of warmth.
    */
   #weatherFit(pieces: OutfitPieces, weather: WeatherBrief): number {
     let score = 1.0;
-    const baseWarmth = (pieces.full_body ?? pieces.top)?.warmth ?? 3;
+    const topWarmth = (pieces.full_body ?? pieces.top)?.warmth ?? 3;
+    const midLayer = pieces.layer;
+    const baseWarmth =
+      midLayer === undefined
+        ? topWarmth
+        : Math.min(5, Math.max(topWarmth, midLayer.warmth ?? 3) + 1);
+    if (midLayer !== undefined && weather.lowC >= 20) score *= 0.5;
+    // A cold day wants something warm under the coat as well.
+    if (
+      weather.lowC < 8 &&
+      pieces.full_body === undefined &&
+      midLayer === undefined &&
+      topWarmth < 4
+    ) {
+      score *= 0.85;
+    }
     const layer = pieces.outerwear;
     if (layer !== undefined) {
       const warmth = layer.warmth ?? 3;
@@ -391,6 +410,11 @@ export class OutfitRubric {
       score *= 0.85;
     }
     return score;
+  }
+
+  /** The top you see: the layer over the top when there is one. */
+  static visibleTop(pieces: OutfitPieces): Item | undefined {
+    return pieces.layer ?? pieces.top;
   }
 
   /** Whether the piece's fabric, subcategory or name mentions any of `words`. */

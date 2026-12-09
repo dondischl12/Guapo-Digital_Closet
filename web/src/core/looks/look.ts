@@ -46,6 +46,7 @@ export function lookSetting(look: Look, id: Uuid | null, slot: OutfitSlot): Look
       next.full_body = undefined;
       break;
     case "outerwear":
+    case "layer":
     case "shoes":
     case "accessory":
       break;
@@ -58,7 +59,7 @@ export function lookSetting(look: Look, id: Uuid | null, slot: OutfitSlot): Look
   return ordered(next);
 }
 
-/** Item ids in slot order (outerwear, top, bottom, full body, shoes, accessory). */
+/** Item ids in slot order (outerwear, layer, top, bottom, full body, shoes, accessory). */
 export function lookItemIds(look: SlotPieces): Uuid[] {
   return OUTFIT_SLOTS.flatMap((slot) => {
     const id = look[slot];

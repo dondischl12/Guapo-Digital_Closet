@@ -9,6 +9,7 @@ import {
   INITIAL_ADD_STATE,
   newPieceItem,
   savedImage,
+  savedTurns,
   showsCutout,
   shownCutout,
   taggingFailure,
@@ -44,6 +45,7 @@ const CUTOUT: Cutout = {
   },
   forTagging: new Blob(["cutout on white"], { type: "image/jpeg" }),
   pieces: 1,
+  runsOffPhoto: false,
 };
 
 const TAGS: ItemTags = {
@@ -281,6 +283,54 @@ describe("Cutouts", () => {
       { type: "tagged", tags: TAGS },
     );
     expect(coat.draft.singleShoe).toBe(false);
+  });
+
+  it("stands a sideways piece up from the tags, unless you turned it yourself", () => {
+    const review = run(...cutting, { type: "cutoutFinished", cutout: CUTOUT, note: null });
+    // The collar is at the photo's right: three quarter turns clockwise.
+    const tagged = addPieceReducer(review, { type: "tagged", tags: { ...TAGS, topEdge: "right" } });
+    expect(tagged.quarterTurns).toBe(3);
+    expect(savedTurns(tagged)).toBe(3);
+
+    const byHand = run(
+      ...cutting,
+      { type: "cutoutFinished", cutout: CUTOUT, note: null },
+      {
+        type: "turn",
+      },
+    );
+    expect(byHand.quarterTurns).toBe(1);
+    const taggedLate = addPieceReducer(byHand, {
+      type: "tagged",
+      tags: { ...TAGS, topEdge: "right" },
+    });
+    expect(taggedLate.quarterTurns).toBe(1);
+  });
+
+  it("turns a quarter at a time, only a cutout, and starting over clears it", () => {
+    const review = run(...cutting, { type: "cutoutFinished", cutout: CUTOUT, note: null });
+    const turned = [1, 2, 3, 4].map(
+      (count) =>
+        Array.from({ length: count }).reduce<AddPieceState>(
+          (state) => addPieceReducer(state, { type: "turn" }),
+          review,
+        ).quarterTurns,
+    );
+    expect(turned).toEqual([1, 2, 3, 0]);
+
+    // A photo that keeps its background is saved as it is.
+    const kept = addPieceReducer(addPieceReducer(review, { type: "turn" }), {
+      type: "keepBackground",
+      keep: true,
+    });
+    expect(savedTurns(kept)).toBe(0);
+    expect(addPieceReducer(kept, { type: "turn" })).toBe(kept);
+    const photoOnly = run(...reviewing);
+    expect(addPieceReducer(photoOnly, { type: "turn" })).toBe(photoOnly);
+
+    const over = addPieceReducer(addPieceReducer(review, { type: "turn" }), { type: "startOver" });
+    expect(over.quarterTurns).toBe(0);
+    expect(over.turnedByHand).toBe(false);
   });
 
   it("has nothing to set aside without a cutout, and drops a late cutout", () => {

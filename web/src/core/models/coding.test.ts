@@ -6,7 +6,15 @@ import { newId, TEST_TODAY, testItem } from "../test-support";
 import { DecodingError } from "../support/wire";
 import { decodeItemRow, encodeItemInsert, encodeItemUpdate } from "./item";
 import type { Item } from "./item";
-import { decodeEdgeFunctionError, decodeTagItemResponse, encodeTagItemRequest } from "./item-tags";
+import {
+  decodeEdgeFunctionError,
+  decodeItemTags,
+  decodeTagItemResponse,
+  encodeItemTags,
+  encodeTagItemRequest,
+  PHOTO_EDGES,
+  quarterTurnsToUpright,
+} from "./item-tags";
 import type { ItemTags } from "./item-tags";
 import {
   cutoutPhotoPath,
@@ -145,6 +153,32 @@ describe("Wire formats", () => {
     expect(decoded.tags.category).toBe("outerwear");
     expect(decoded.tags.vibes).toEqual(["minimal", "tailored"]);
     expect(decoded.latencyMs).toBe(1840);
+  });
+
+  // Beyond the Swift suite: `top_edge` is new on the wire.
+
+  it("reads which edge a piece's top faces, leniently, and writes it only when known", () => {
+    const base = {
+      name: "Grey hoodie",
+      category: "top",
+      subcategory: "hoodie",
+      colors: ["grey"],
+      pattern: "solid",
+      formality: 1,
+      seasons: ["fall"],
+      warmth: 3,
+      fit: "relaxed",
+      vibe: ["streetwear"],
+      fabric: "cotton fleece",
+      brand: null,
+    };
+    const sideways = decodeItemTags({ ...base, top_edge: "left" });
+    expect(sideways.topEdge).toBe("left");
+    expect(json(encodeItemTags(sideways))["top_edge"]).toBe("left");
+    expect(decodeItemTags(base).topEdge, "an older server sends none").toBeNull();
+    expect(decodeItemTags({ ...base, top_edge: "diagonal" }).topEdge).toBeNull();
+    expect(json(encodeItemTags(decodeItemTags(base)))).not.toHaveProperty("top_edge");
+    expect(PHOTO_EDGES.map(quarterTurnsToUpright)).toEqual([0, 3, 2, 1]);
   });
 
   it("the tag request is plain base64 JPEG", () => {

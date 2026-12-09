@@ -2,6 +2,7 @@ import Foundation
 import GuapoCore
 import SwiftData
 import Testing
+import UIKit
 @testable import Guapo
 
 @Suite("Add item")
@@ -45,6 +46,19 @@ struct AddItemModelTests {
         model.startOver()
         #expect(!model.keepsOriginalLook)
         #expect(model.shownCutout == nil)
+    }
+
+    @Test func rotateTurnsAQuarterAtATimeAndStartingOverClearsIt() async throws {
+        try await reviewing()
+        let before = try #require(model.shownPreview?.size)
+        model.turn()
+        #expect(model.quarterTurns == 1)
+        #expect(model.shownPreview?.size == CGSize(width: before.height, height: before.width))
+        for _ in 0..<3 { model.turn() }
+        #expect(model.quarterTurns == 0)
+        model.turn()
+        model.startOver()
+        #expect(model.quarterTurns == 0)
     }
 
     @Test func savingAddsThePieceToTheCloset() async throws {

@@ -1,6 +1,8 @@
 import CoreGraphics
 import Foundation
 import GuapoCore
+import ImageIO
+import UIKit
 
 /// Pixels with a mask as their alpha: RGBA, 4 bytes a pixel, rows top to
 /// bottom, the alpha *not* premultiplied (the layout GuapoCore's `TouchUp`
@@ -159,5 +161,51 @@ nonisolated enum CutoutRenderer {
         for channel in 0..<3 {
             rgba[offset + channel] = UInt8(min(255, (Int(rgba[offset + channel]) * 255 + alpha / 2) / alpha))
         }
+    }
+
+    // MARK: Quarter turns
+
+    /// The picture shown turned clockwise by quarter turns, without touching
+    /// its pixels: for a piece shot lying on its side.
+    static func turnedPreview(_ image: UIImage, quarterTurns: Int) -> UIImage {
+        let turns = ((quarterTurns % 4) + 4) % 4
+        guard turns != 0, let cgImage = image.cgImage else { return image }
+        let orientation: UIImage.Orientation = switch turns {
+        case 1: .right
+        case 2: .down
+        default: .left
+        }
+        return UIImage(cgImage: cgImage, scale: image.scale, orientation: orientation)
+    }
+
+    /// The PNG redrawn turned clockwise by quarter turns, transparency kept.
+    static func turnedPNG(_ png: Data, quarterTurns: Int) -> Data? {
+        let turns = ((quarterTurns % 4) + 4) % 4
+        guard turns != 0 else { return png }
+        guard let source = CGImageSourceCreateWithData(png as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { return nil }
+        let sideways = turns.isMultiple(of: 2) == false
+        let width = sideways ? image.height : image.width
+        let height = sideways ? image.width : image.height
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        // Core Graphics is y-up: turning clockwise on screen is a negative angle here.
+        context.translateBy(x: CGFloat(width) / 2, y: CGFloat(height) / 2)
+        context.rotate(by: -CGFloat(turns) * .pi / 2)
+        context.draw(image, in: CGRect(
+            x: -CGFloat(image.width) / 2,
+            y: -CGFloat(image.height) / 2,
+            width: CGFloat(image.width),
+            height: CGFloat(image.height)
+        ))
+        return context.makeImage().flatMap(ImageProcessing.pngData)
     }
 }

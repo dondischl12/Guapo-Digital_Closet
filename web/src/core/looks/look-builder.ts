@@ -1,7 +1,6 @@
 import { idleDays as idleDaysOf, STALE_AFTER_DAYS } from "../closet/freshness";
 import { flatLayPiece } from "../flat-lay/flat-lay-layout";
 import type { FlatLayPiece } from "../flat-lay/flat-lay-layout";
-import { slotCategory } from "../flat-lay/outfit-slot";
 import type { OutfitSlot } from "../flat-lay/outfit-slot";
 import type { Item } from "../models/item";
 import { isAvailable } from "../models/item";
@@ -12,6 +11,7 @@ import type { RandomNumberGenerator } from "../support/stable-random";
 import { localizedStandardCompare } from "../support/text";
 import type { Uuid } from "../support/wire";
 import { categorySlot, currentSeason } from "../taxonomy/taxonomy";
+import { layeringSlots } from "./layering";
 import type { Look } from "./look";
 import { EMPTY_LOOK, lookFilledSlots, lookItemIds, lookSetting } from "./look";
 
@@ -27,7 +27,10 @@ export interface LookNarrative {
 export interface SuggestOptions {
   /** Guarantees at least one piece idle for 30+ days when one exists. */
   readonly rediscover?: boolean;
-  /** Three states on purpose: on, off, or null (the default) to decide by season. */
+  /**
+   * Three states on purpose: on, off, or null (the default) to decide by
+   * season (fall and winter add outerwear, and winter a layer over the top too).
+   */
   readonly includeOuterwear?: boolean | null;
 }
 
@@ -38,6 +41,8 @@ export interface SuggestOptions {
  */
 export class LookBuilder {
   readonly #idle: ReadonlyMap<Uuid, number>;
+  /** Each piece's slot, with mid layers over a base top when there is one (see `layering.ts`). */
+  readonly #slots: ReadonlyMap<Uuid, OutfitSlot>;
   readonly #candidates = new Map<OutfitSlot, readonly Item[]>();
 
   constructor(
@@ -49,6 +54,12 @@ export class LookBuilder {
     this.#idle = new Map(
       items.map((item) => [item.id, idleDaysOf(item, stats.get(item.id), today, timeZone)]),
     );
+    this.#slots = layeringSlots(items.filter(isAvailable));
+  }
+
+  /** The slot this piece takes in a look. */
+  slotOf(item: Item): OutfitSlot {
+    return this.#slots.get(item.id) ?? categorySlot(item.category);
   }
 
   idleDays(item: Item): number {
@@ -67,7 +78,7 @@ export class LookBuilder {
     const season = currentSeason(this.today);
     const inSeason = (item: Item) => item.seasons.length === 0 || item.seasons.includes(season);
     const sorted = this.items
-      .filter((item) => isAvailable(item) && item.category === slotCategory(slot))
+      .filter((item) => isAvailable(item) && this.slotOf(item) === slot)
       .sort((a, b) => {
         const aSeason = inSeason(a);
         const bSeason = inSeason(b);
@@ -89,7 +100,7 @@ export class LookBuilder {
 
   /** Which slots this closet can fill at all. */
   get availableSlots(): ReadonlySet<OutfitSlot> {
-    return new Set(this.items.filter(isAvailable).map((item) => categorySlot(item.category)));
+    return new Set(this.items.filter(isAvailable).map((item) => this.slotOf(item)));
   }
 
   /** Builds a look from what's clean and in season, weighted toward idle pieces. */
@@ -110,6 +121,7 @@ export class LookBuilder {
     }
     if (has("shoes")) slots.push("shoes");
     if (wantsLayer && has("outerwear")) slots.push("outerwear");
+    if (season === "winter" && slots.includes("top") && has("layer")) slots.push("layer");
 
     // Rediscover: anchor the look on a stale piece first.
     if (options.rediscover === true) {
@@ -117,7 +129,7 @@ export class LookBuilder {
         .flatMap((slot) => this.candidates(slot))
         .filter((item) => this.idleDays(item) >= STALE_AFTER_DAYS);
       const anchor = this.weightedPick(stale, generator);
-      if (anchor !== undefined) look = lookSetting(look, anchor.id, categorySlot(anchor.category));
+      if (anchor !== undefined) look = lookSetting(look, anchor.id, this.slotOf(anchor));
     }
 
     for (const slot of slots) {
@@ -185,7 +197,15 @@ export class LookBuilder {
     return lookFilledSlots(look).flatMap((slot) => {
       const item = this.item(look[slot]);
       if (item === undefined) return [];
-      return [flatLayPiece(item.id, slot, aspectRatios.get(item.id) ?? 1, item.singleShoe)];
+      return [
+        flatLayPiece(
+          item.id,
+          slot,
+          aspectRatios.get(item.id) ?? 1,
+          item.singleShoe,
+          item.subcategory,
+        ),
+      ];
     });
   }
 }

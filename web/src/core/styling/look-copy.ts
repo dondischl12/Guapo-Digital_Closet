@@ -113,7 +113,8 @@ function lookStrength(
   score: RubricScore,
   context: StyleContext,
 ): string | null {
-  const { top, bottom } = pieces;
+  const top = OutfitRubric.visibleTop(pieces);
+  const bottom = pieces.bottom;
   if (top !== undefined && bottom !== undefined && score.dimensions.silhouette >= 0.95) {
     return `The ${garmentNoun(bottom)} and ${garmentNoun(top)} balance each other's shape.`;
   }
@@ -143,6 +144,11 @@ function weatherLine(pieces: OutfitPieces, context: StyleContext): string | null
   if (layer !== undefined && needsLayer(weather)) {
     const rain = weather.wet ? " and the rain" : "";
     return `The ${garmentNoun(layer)} handles ${range}${rain}.`;
+  }
+  const midLayer = pieces.layer;
+  const top = pieces.top;
+  if (midLayer !== undefined && top !== undefined && layer === undefined && weather.lowC < 17) {
+    return `The ${garmentNoun(midLayer)} over the ${garmentNoun(top)} is enough for ${range}.`;
   }
   if (layer === undefined && !needsLayer(weather) && weather.highC >= 22) {
     return `Light enough for ${range}.`;

@@ -16,13 +16,18 @@ import {
   VIBE_IDS,
 } from "./taxonomy.ts";
 
-/** A candidate's slot is its category (full_body stays full_body). */
-export const SlotSchema = z.enum(CATEGORY_IDS);
+/**
+ * A candidate's slot is its category (full_body stays full_body), except a mid
+ * layer: a sweater, quarter-zip, cardigan, hoodie or overshirt the app sends
+ * as "layer", to wear over a top. Older apps never send "layer".
+ */
+export const SlotSchema = z.enum([...CATEGORY_IDS, "layer"]);
 export type Slot = z.infer<typeof SlotSchema>;
 
 /** The order pieces are listed in, outermost first, as the app's Look lists them. */
 export const SLOT_ORDER: readonly Slot[] = [
   "outerwear",
+  "layer",
   "top",
   "bottom",
   "full_body",

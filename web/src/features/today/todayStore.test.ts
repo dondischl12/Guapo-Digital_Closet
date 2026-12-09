@@ -7,7 +7,7 @@ import { BackendError } from "../../data/errors";
 import { FitProfileStore } from "../../data/fitProfileStore";
 import { PhotoUrls } from "../../data/photoUrls";
 import { WeatherService } from "../../data/weather";
-import { TodayStore } from "./todayStore";
+import { addSlotLabel, TodayStore } from "./todayStore";
 
 // Node has no Web Storage; the stores only need get, set, remove and keys.
 class MemoryStorage {
@@ -203,5 +203,13 @@ describe("TodayStore", () => {
     const state = next.today.getSnapshot();
     expect(state.looks).toHaveLength(0);
     expect(state.rediscover).toBe(true);
+  });
+});
+
+describe("Adding a slot", () => {
+  it("names what each add button adds", () => {
+    expect(addSlotLabel("outerwear")).toBe("Add outerwear");
+    expect(addSlotLabel("layer")).toBe("Add a layer");
+    expect(addSlotLabel("accessory")).toBe("Add an accessory");
   });
 });

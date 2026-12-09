@@ -8,6 +8,7 @@ struct ItemCard: View {
     let today: CalendarDay
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(ImageStore.self) private var images
 
     var body: some View {
         // Two-up tiles keep to one line each; the single column at accessibility
@@ -15,12 +16,21 @@ struct ItemCard: View {
         let lines = typeSize.isAccessibilitySize ? 3 : 1
         let isStale = item.isAvailable && Freshness.isStale(item, stats: stats, today: today)
         VStack(alignment: .leading, spacing: Spacing.s) {
-            GarmentImage(item: item)
-                .frame(height: 148)
-                .frame(maxWidth: .infinity)
-                .padding(.top, Spacing.xs)
-                .garmentShadow()
-                .opacity(item.isAvailable ? 1 : 0.55)
+            // Every piece with about the same presence, whatever its shape.
+            GeometryReader { proxy in
+                let fitted = TileFit.size(
+                    aspectRatio: images.aspectRatio(for: item),
+                    width: proxy.size.width,
+                    height: proxy.size.height
+                )
+                GarmentImage(item: item)
+                    .frame(width: fitted.width, height: fitted.height)
+                    .garmentShadow()
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            }
+            .frame(height: 156)
+            .padding(.top, Spacing.xs)
+            .opacity(item.isAvailable ? 1 : 0.55)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)

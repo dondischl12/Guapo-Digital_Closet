@@ -20,6 +20,9 @@ public struct CandidatePool: Sendable {
     public let idleDays: [UUID: Int]
     /// Allowed pieces per slot, longest-waiting first.
     public private(set) var bySlot: [OutfitSlot: [Item]] = [:]
+    /// Each allowed piece's slot: a mid layer goes over a base top when one is
+    /// allowed today, and stands in as the top when none is (see `Layering`).
+    public private(set) var slots: [UUID: OutfitSlot] = [:]
     public private(set) var relaxed: Set<Relaxation> = []
 
     public init(
@@ -41,7 +44,7 @@ public struct CandidatePool: Sendable {
 
         let attempts: [Set<Relaxation>] = [[], [.weather], [.weather, .formality]]
         for relaxing in attempts {
-            bySlot = build(from: items, relaxing: relaxing)
+            (bySlot, slots) = build(from: items, relaxing: relaxing)
             relaxed = relaxing
             if canMakeLook { break }
         }
@@ -53,6 +56,11 @@ public struct CandidatePool: Sendable {
 
     public var allCandidates: [Item] {
         OutfitSlot.allCases.flatMap { candidates(for: $0) }
+    }
+
+    /// The slot this piece takes today (its category's slot when it isn't allowed).
+    public func slot(of item: Item) -> OutfitSlot {
+        slots[item.id] ?? item.category.slot
     }
 
     public func idleDays(_ item: Item) -> Int {
@@ -75,10 +83,15 @@ public struct CandidatePool: Sendable {
 
     // MARK: Filters
 
-    private func build(from items: [Item], relaxing: Set<Relaxation>) -> [OutfitSlot: [Item]] {
+    private func build(
+        from items: [Item],
+        relaxing: Set<Relaxation>
+    ) -> (bySlot: [OutfitSlot: [Item]], slots: [UUID: OutfitSlot]) {
+        let allowed = items.filter { allows($0, relaxing: relaxing) }
+        let slots = Layering.slots(for: allowed)
         var result: [OutfitSlot: [Item]] = [:]
-        for item in items where allows(item, relaxing: relaxing) {
-            result[item.category.slot, default: []].append(item)
+        for item in allowed {
+            result[slots[item.id] ?? item.category.slot, default: []].append(item)
         }
         for slot in result.keys {
             result[slot]?.sort { a, b in
@@ -87,7 +100,7 @@ public struct CandidatePool: Sendable {
                 return a.name.localizedStandardCompare(b.name) == .orderedAscending
             }
         }
-        return result
+        return (result, slots)
     }
 
     private func allows(_ item: Item, relaxing: Set<Relaxation>) -> Bool {
@@ -128,6 +141,9 @@ public struct CandidatePool: Sendable {
         case .outerwear:
             // No layer on a warm dry day, and no heavy coat on a mild one.
             return !(weather.lowC >= 22 && !weather.wet) && !(warmth >= 5 && weather.lowC >= 14)
+        case .top where Layering.isMidLayer(item):
+            // Worn over a top, so it needs a day cool enough for two.
+            return warmth <= weather.maxTopWarmth + 1 && weather.lowC < 20
         case .top, .fullBody:
             return warmth <= weather.maxTopWarmth + 1 && !(named("tank") && weather.highC < 15)
         case .bottom:

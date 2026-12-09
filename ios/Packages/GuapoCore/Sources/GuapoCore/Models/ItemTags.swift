@@ -16,6 +16,8 @@ public struct ItemTags: Hashable, Sendable {
     public var vibes: [Vibe]
     public var fabric: String
     public var brand: String?
+    /// Which edge of the photo the piece's top faces; nil from an older server.
+    public var topEdge: PhotoEdge?
 
     public init(
         name: String,
@@ -29,7 +31,8 @@ public struct ItemTags: Hashable, Sendable {
         fit: GarmentFit?,
         vibes: [Vibe],
         fabric: String,
-        brand: String?
+        brand: String?,
+        topEdge: PhotoEdge? = nil
     ) {
         self.name = name
         self.category = category
@@ -43,6 +46,24 @@ public struct ItemTags: Hashable, Sendable {
         self.vibes = vibes
         self.fabric = fabric
         self.brand = brand
+        self.topEdge = topEdge
+    }
+}
+
+/// An edge of a photo. Pieces are often shot lying sideways on a bed; the
+/// tagger says which edge the piece's top (neckline, waistband) faces, so the
+/// cutout can be turned upright.
+public enum PhotoEdge: String, Codable, Sendable, CaseIterable {
+    case top, right, bottom, left
+
+    /// Clockwise quarter turns that bring this edge to the top.
+    public var quarterTurnsToUpright: Int {
+        switch self {
+        case .top: 0
+        case .right: 3
+        case .bottom: 2
+        case .left: 1
+        }
     }
 }
 
@@ -51,6 +72,7 @@ extension ItemTags: Codable {
         case name, category, subcategory, colors, pattern, formality, seasons, warmth, fit
         case vibes = "vibe"
         case fabric, brand
+        case topEdge = "top_edge"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -67,6 +89,7 @@ extension ItemTags: Codable {
         vibes = try c.decodeLossyArray(of: Vibe.self, forKey: .vibes)
         fabric = try c.decodeIfPresent(String.self, forKey: .fabric) ?? ""
         brand = try c.decodeIfPresent(String.self, forKey: .brand)
+        topEdge = try c.decodeLossyValue(of: PhotoEdge.self, forKey: .topEdge)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -83,6 +106,7 @@ extension ItemTags: Codable {
         try c.encode(vibes, forKey: .vibes)
         try c.encode(fabric, forKey: .fabric)
         try c.encode(brand, forKey: .brand)
+        try c.encodeIfPresent(topEdge, forKey: .topEdge)
     }
 }
 

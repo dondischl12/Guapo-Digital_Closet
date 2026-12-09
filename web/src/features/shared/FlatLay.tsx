@@ -17,28 +17,16 @@ import styles from "./FlatLay.module.css";
 
 const TAG_INSET = 8;
 
-function subscribeReducedMotion(onChange: () => void) {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    query.addEventListener("change", onChange);
-    return () => {
-        query.removeEventListener("change", onChange);
-    };
-}
-
-function prefersReducedMotion(): boolean {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 interface Size {
     readonly width: number;
     readonly height: number;
 }
 
 /**
- * The signature component: an outfit's pieces arranged like clothes laid on
- * linen, each with a soft contact shadow and a small deterministic tilt.
- * Geometry comes from core's flatLayPlacements (unit-tested); this only maps
- * unit coordinates onto the stage. A port of the iOS FlatLayView.
+ * The signature component: an outfit's pieces laid out as an outfit board,
+ * upright and in proportion, each with a white sticker edge and a soft
+ * contact shadow. Geometry comes from core's flatLayPlacements (unit-tested);
+ * this only maps unit coordinates onto the stage. A port of the iOS FlatLayView.
  */
 export function FlatLay({
     pieces,
@@ -58,7 +46,6 @@ export function FlatLay({
 }) {
     const { photos } = useAccount();
     useSyncExternalStore(photos.subscribe, photos.snapshot);
-    const reduceMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion);
 
     const entries = OUTFIT_SLOTS.flatMap((slot) => {
         const item = pieces[slot];
@@ -71,7 +58,10 @@ export function FlatLay({
         )
         .join(",");
     const pieceKey = entries
-        .map(({ slot, item }) => `${slot}:${item.id}:${item.singleShoe}`)
+        .map(
+            ({ slot, item }) =>
+                `${slot}:${item.id}:${String(item.singleShoe)}:${item.subcategory ?? ""}`,
+        )
         .join("|");
     const placements = useMemo(
         () =>
@@ -83,13 +73,13 @@ export function FlatLay({
                         photos.aspectRatio(item.cutoutPath) ??
                             placeholderAspectRatio(item.category),
                         item.singleShoe,
+                        item.subcategory,
                     ),
                 ),
-                { jitter: !reduceMotion },
             ),
         // entries is rebuilt every render; its content is what pieceKey and ratioKey name.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [pieceKey, ratioKey, reduceMotion],
+        [pieceKey, ratioKey],
     );
 
     const stage = useRef<HTMLDivElement>(null);
@@ -146,7 +136,7 @@ export function FlatLay({
                         width: `${placement.size.x * 100}%`,
                         height: `${placement.size.y * 100}%`,
                         zIndex: Math.round(placement.zIndex * 10) + (highlighted ? 500 : 0),
-                        transform: `rotate(${placement.rotationDegrees}deg) scale(${highlighted ? 1.035 : 1})`,
+                        transform: highlighted ? "scale(1.035)" : undefined,
                         opacity: dimmed ? 0.42 : 1,
                     };
                     const image = <GarmentImage item={item} />;
@@ -203,9 +193,10 @@ export function FlatLay({
 }
 
 /**
- * The stage corner whose label would hide the least of the outfit. Corners
- * are mostly linen; resting on the piece the label names reads as pinned to
- * it, so that overlap costs half. Ties go to the corner nearest that piece.
+ * The stage corner whose label would hide the least of the outfit. The
+ * collage fills the stage, but its corners are where it's thinnest (a
+ * shoulder, a strap); resting on the piece the label names reads as pinned
+ * to it, so that overlap costs half. Ties go to the corner nearest that piece.
  * Returns the label's top-left corner in pixels.
  */
 export function tagPosition(

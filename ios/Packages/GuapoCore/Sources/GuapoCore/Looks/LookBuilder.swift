@@ -10,6 +10,8 @@ public struct LookBuilder: Sendable {
     public let calendar: Calendar
 
     private let idle: [UUID: Int]
+    /// Each piece's slot, with mid layers over a base top when there is one (see `Layering`).
+    private let slots: [UUID: OutfitSlot]
 
     public init(items: [Item], stats: [UUID: WearStats], today: CalendarDay, calendar: Calendar = .current) {
         self.items = items
@@ -19,6 +21,12 @@ public struct LookBuilder: Sendable {
         idle = Dictionary(uniqueKeysWithValues: items.map {
             ($0.id, Freshness.idleDays(for: $0, stats: stats[$0.id], today: today, calendar: calendar))
         })
+        slots = Layering.slots(for: items.filter(\.isAvailable))
+    }
+
+    /// The slot this piece takes in a look.
+    public func slot(of item: Item) -> OutfitSlot {
+        slots[item.id] ?? item.category.slot
     }
 
     public func idleDays(_ item: Item) -> Int {
@@ -34,7 +42,7 @@ public struct LookBuilder: Sendable {
     public func candidates(for slot: OutfitSlot) -> [Item] {
         let season = Season.current(for: today)
         return items
-            .filter { $0.isAvailable && $0.category == slot.category }
+            .filter { $0.isAvailable && self.slot(of: $0) == slot }
             .sorted { a, b in
                 let aSeason = a.seasons.isEmpty || a.seasons.contains(season)
                 let bSeason = b.seasons.isEmpty || b.seasons.contains(season)
@@ -53,14 +61,15 @@ public struct LookBuilder: Sendable {
 
     /// Which slots this closet can fill at all.
     public var availableSlots: Set<OutfitSlot> {
-        Set(items.filter(\.isAvailable).map(\.category.slot))
+        Set(items.filter(\.isAvailable).map(slot(of:)))
     }
 
     /// Builds a look from what's clean and in season, weighted toward idle pieces.
     ///
     /// - Parameters:
     ///   - rediscover: Guarantees at least one piece idle for 30+ days when one exists.
-    ///   - includeOuterwear: nil decides by season (fall and winter add a layer).
+    ///   - includeOuterwear: nil decides by season (fall and winter add outerwear,
+    ///     and winter a layer over the top too).
     public func suggest(
         rediscover: Bool = false,
         // Three states on purpose: on, off, or decide by season.
@@ -84,6 +93,7 @@ public struct LookBuilder: Sendable {
         }
         if !candidates(for: .shoes).isEmpty { slots.append(.shoes) }
         if wantsLayer, !candidates(for: .outerwear).isEmpty { slots.append(.outerwear) }
+        if season == .winter, slots.contains(.top), !candidates(for: .layer).isEmpty { slots.append(.layer) }
 
         // Rediscover: anchor the look on a stale piece first.
         if rediscover {
@@ -91,7 +101,7 @@ public struct LookBuilder: Sendable {
                 .flatMap { candidates(for: $0) }
                 .filter { idleDays($0) >= Freshness.staleAfterDays }
             if let anchor = weightedPick(stale, using: &generator) {
-                look.set(anchor.id, for: anchor.category.slot)
+                look.set(anchor.id, for: slot(of: anchor))
             }
         }
 
@@ -158,7 +168,8 @@ public struct LookBuilder: Sendable {
                 id: item.id,
                 slot: slot,
                 aspectRatio: aspectRatios[item.id] ?? 1,
-                drawsAsPair: item.singleShoe
+                drawsAsPair: item.singleShoe,
+                subcategory: item.subcategory
             )
         }
     }

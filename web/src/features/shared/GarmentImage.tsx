@@ -28,10 +28,13 @@ export function GarmentImage({
     item,
     variant = "cutout",
     className,
+    onAspectRatio,
 }: {
     readonly item: Item;
     readonly variant?: "cutout" | "original";
     readonly className?: string;
+    /** The loaded picture's width ÷ height. */
+    readonly onAspectRatio?: (ratio: number) => void;
 }) {
     const { photos } = useAccount();
     const path = variant === "cutout" ? item.cutoutPath : item.imagePath;
@@ -66,7 +69,9 @@ export function GarmentImage({
             className={`${styles.image} ${framed ? styles.framed : ""} ${className ?? ""}`}
             onLoad={(event) => {
                 const image = event.currentTarget;
-                photos.learnAspectRatio(path, image.naturalWidth / image.naturalHeight);
+                const ratio = image.naturalWidth / image.naturalHeight;
+                photos.learnAspectRatio(path, ratio);
+                onAspectRatio?.(ratio);
             }}
             onError={() => {
                 setFailure({ path, count: failures + 1 });

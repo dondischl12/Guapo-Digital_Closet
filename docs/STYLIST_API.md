@@ -31,8 +31,13 @@ the mirror photo.
 
 ## Shared shapes
 
-**Slot**: `outerwear | top | bottom | full_body | shoes | accessory`. A
-candidate's slot is its category (`full_body` stays `full_body`).
+**Slot**: `outerwear | layer | top | bottom | full_body | shoes | accessory`. A
+candidate's slot is its category (`full_body` stays `full_body`), except a mid
+layer: a top whose subcategory makes it something worn over another top
+(sweater, quarter-zip, cardigan, hoodie, sweatshirt, overshirt) is sent as
+`layer` when the closet has a base top to wear under it, and as `top` when it
+doesn't (GuapoCore's `Layering`). `layer` is optional in every outfit, like
+`outerwear` and `accessory`; apps older than it never send it.
 
 **Occasion**: the `occasions` list in taxonomy.json:
 `everyday | class | work | date | interview | going_out | gym | family_dinner`.

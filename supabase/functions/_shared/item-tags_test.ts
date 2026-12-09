@@ -104,10 +104,21 @@ Deno.test("JSON schema is provider-ready and mirrors the taxonomy", () => {
       "pattern",
       "seasons",
       "subcategory",
+      "top_edge",
       "vibe",
       "warmth",
     ],
   );
   assertEquals(schema.properties.category?.enum, [...CATEGORY_IDS]);
   assertEquals(schema.properties.colors?.items?.enum, [...COLOR_IDS]);
+});
+
+Deno.test("top_edge says which way is up for clothes; shoes and accessories stay as shot", () => {
+  const sideways = parseTags(JSON.stringify({ ...VALID_TAGS, top_edge: "right" }));
+  assert(sideways.ok);
+  assertEquals(sideways.tags.top_edge, "right");
+  const shoe = parseTags(JSON.stringify({ ...VALID_TAGS, category: "shoes", top_edge: "left" }));
+  assert(shoe.ok);
+  assertEquals(shoe.tags.top_edge, "top");
+  assertFalse(parseTags(JSON.stringify({ ...VALID_TAGS, top_edge: "diagonal" })).ok);
 });
