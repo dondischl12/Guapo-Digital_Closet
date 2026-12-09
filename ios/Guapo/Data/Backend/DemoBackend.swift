@@ -117,6 +117,11 @@ final class DemoBackend: AuthService, ClosetBackend {
         photos[item.cutoutPath] = cutout
     }
 
+    func replacePhoto(_ data: Data, at path: String) async throws {
+        try await pause()
+        photos[path] = data
+    }
+
     func deletePhotos(at paths: [String]) async throws {
         for path in paths { photos[path] = nil }
     }

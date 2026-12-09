@@ -51,7 +51,11 @@ nonisolated enum SubjectLiftError: LocalizedError {
 /// upright, white-balanced, evened out. Runs entirely on-device and costs
 /// nothing.
 nonisolated enum SubjectLifter {
+    /// The photo is read at this size; the cutout is made from it.
     static let originalMaxPixels = 2048
+    /// The original is stored smaller: it's only shown on the piece's page.
+    static let storedOriginalMaxPixels = 1600
+    static let storedOriginalQuality = 0.8
     static let cutoutMaxPixels = 1400
     static let taggingMaxPixels = 768
 
@@ -64,7 +68,9 @@ nonisolated enum SubjectLifter {
         guard let base = ImageProcessing.downsample(imageData, maxPixelSize: originalMaxPixels) else {
             throw SubjectLiftError.unreadableImage
         }
-        guard let originalJPEG = ImageProcessing.jpegData(base, quality: 0.85) else {
+        guard let stored = ImageProcessing.scaled(base, maxPixelSize: storedOriginalMaxPixels),
+              let originalJPEG = ImageProcessing.jpegData(stored, quality: storedOriginalQuality)
+        else {
             throw SubjectLiftError.encodingFailed
         }
         try Task.checkCancellation()

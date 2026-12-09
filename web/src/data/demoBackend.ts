@@ -67,6 +67,8 @@ export class DemoBackend implements ClosetBackend {
   private readonly stats: Map<string, WearStats>;
   private profile: FitProfile;
   private readonly logged = new Set<string>();
+  /** Photos added this visit, by storage path. */
+  private readonly files = new Map<string, Blob>();
   readonly fitChecks: FitCheckResult[] = [];
 
   constructor(
@@ -143,12 +145,31 @@ export class DemoBackend implements ClosetBackend {
 
   async uploadPhotos(item: Item, original: Blob, cutout: Blob): Promise<void> {
     await this.pause();
+    this.files.set(item.imagePath, original);
+    this.files.set(item.cutoutPath, cutout);
     this.photos.remember(item.imagePath, original);
     this.photos.remember(item.cutoutPath, cutout);
   }
 
+  async downloadPhoto(path: string): Promise<Blob> {
+    await this.pause();
+    // The sample closet's pieces have no photos: only what this tab added.
+    const file = this.files.get(path);
+    if (!file) throw new BackendError({ kind: "notFound" });
+    return file;
+  }
+
+  async replacePhoto(path: string, photo: Blob): Promise<void> {
+    await this.pause();
+    this.files.set(path, photo);
+    this.photos.remember(path, photo);
+  }
+
   deletePhotos(paths: readonly string[]): Promise<void> {
-    for (const path of paths) this.photos.forget(path);
+    for (const path of paths) {
+      this.files.delete(path);
+      this.photos.forget(path);
+    }
     return Promise.resolve();
   }
 

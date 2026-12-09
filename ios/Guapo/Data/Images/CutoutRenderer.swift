@@ -178,34 +178,43 @@ nonisolated enum CutoutRenderer {
         return UIImage(cgImage: cgImage, scale: image.scale, orientation: orientation)
     }
 
-    /// The PNG redrawn turned clockwise by quarter turns, transparency kept.
-    static func turnedPNG(_ png: Data, quarterTurns: Int) -> Data? {
+    /// The cutout as it's stored: turned clockwise by quarter turns, at most
+    /// `storedMaxPixels` on its long side, and written as a palette PNG
+    /// (GuapoCore's `IndexedColors`), about a tenth the bytes of the
+    /// full-colour one with no difference you'd see.
+    static func storedCutout(_ png: Data, quarterTurns: Int) -> Data? {
+        guard let pixels = turnedPixels(png, quarterTurns: quarterTurns, maxPixelSize: storedMaxPixels) else { return nil }
+        let reduced = IndexedColors.reduce(rgba: pixels.rgba, width: pixels.width, height: pixels.height)
+        return IndexedPNG.encode(reduced)
+    }
+
+    /// Long side of a stored cutout. The app draws pieces at most 900 px
+    /// (`ImageStore.displayMaxPixels`); a little more keeps the website sharp.
+    static let storedMaxPixels = 1024
+
+    /// The picture's pixels (straight alpha) turned clockwise by quarter
+    /// turns and scaled down to at most `maxPixelSize` on the long side.
+    static func turnedPixels(_ data: Data, quarterTurns: Int, maxPixelSize: Int) -> MaskedPixels? {
         let turns = ((quarterTurns % 4) + 4) % 4
-        guard turns != 0 else { return png }
-        guard let source = CGImageSourceCreateWithData(png as CFData, nil),
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { return nil }
         let sideways = turns.isMultiple(of: 2) == false
-        let width = sideways ? image.height : image.width
-        let height = sideways ? image.width : image.height
-        guard let context = CGContext(
-            data: nil,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        // Core Graphics is y-up: turning clockwise on screen is a negative angle here.
-        context.translateBy(x: CGFloat(width) / 2, y: CGFloat(height) / 2)
-        context.rotate(by: -CGFloat(turns) * .pi / 2)
-        context.draw(image, in: CGRect(
-            x: -CGFloat(image.width) / 2,
-            y: -CGFloat(image.height) / 2,
-            width: CGFloat(image.width),
-            height: CGFloat(image.height)
-        ))
-        return context.makeImage().flatMap(ImageProcessing.pngData)
+        let scale = min(1, Double(maxPixelSize) / Double(max(image.width, image.height)))
+        let drawnWidth = Double(image.width) * scale
+        let drawnHeight = Double(image.height) * scale
+        let width = max(1, Int((sideways ? drawnHeight : drawnWidth).rounded()))
+        let height = max(1, Int((sideways ? drawnWidth : drawnHeight).rounded()))
+        guard var rgba = draw(width: width, height: height, gray: false, placing: { context in
+            context.interpolationQuality = .high
+            // Core Graphics is y-up: turning clockwise on screen is a negative angle here.
+            context.translateBy(x: CGFloat(width) / 2, y: CGFloat(height) / 2)
+            context.rotate(by: -CGFloat(turns) * .pi / 2)
+            context.draw(image, in: CGRect(x: -drawnWidth / 2, y: -drawnHeight / 2, width: drawnWidth, height: drawnHeight))
+        }) else { return nil }
+        for index in 0..<width * height {
+            unpremultiply(&rgba, at: index * 4)
+        }
+        return MaskedPixels(rgba: rgba, width: width, height: height)
     }
 }

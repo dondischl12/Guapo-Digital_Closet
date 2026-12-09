@@ -86,6 +86,17 @@ export class PhotoUrls {
     this.changed();
   }
 
+  /**
+   * A photo was written over at the same path (the same picture, stored
+   * smaller). One this tab holds in memory switches to the new bytes, which
+   * frees the old ones. A signed URL is for the path, not the file, so it
+   * goes on showing the piece with nothing reloading on screen; holding
+   * every shrunk photo in memory instead could run a phone's tab out of it.
+   */
+  replaced(path: string, blob: Blob): void {
+    if (this.local.has(path)) this.remember(path, blob);
+  }
+
   /** A photo was just uploaded or deleted: forget its URL. */
   forget(path: string): void {
     this.entries.delete(path);

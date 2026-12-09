@@ -139,7 +139,7 @@ final class AddItemModel {
         problem = nil
         let item = draft.makeItem(id: itemID, owner: ownerID)
         let turns = quarterTurns
-        guard let png = await Self.turned(cutout.png, quarterTurns: turns),
+        guard let png = await Self.stored(cutout.png, quarterTurns: turns),
               let preview = turns == 0 ? cutout.preview : UIImage(data: png)
         else {
             stage = .review
@@ -170,10 +170,10 @@ final class AddItemModel {
 
     // MARK: Private
 
-    /// Turning redraws the whole PNG, so it stays off the main thread.
+    /// Turning and shrinking redraw the whole PNG, so they stay off the main thread.
     @concurrent
-    private nonisolated static func turned(_ png: Data, quarterTurns: Int) async -> Data? {
-        CutoutRenderer.turnedPNG(png, quarterTurns: quarterTurns)
+    private nonisolated static func stored(_ png: Data, quarterTurns: Int) async -> Data? {
+        CutoutRenderer.storedCutout(png, quarterTurns: quarterTurns)
     }
 
     private func tag(_ subject: LiftedSubject) async {

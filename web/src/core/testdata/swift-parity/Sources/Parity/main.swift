@@ -507,6 +507,55 @@ touchUp["runsOff"] = .o([
 ])
 out["touchUp"] = .o(touchUp)
 
+// MARK: Indexed colours
+
+/// A few flat colours on a transparent margin, one of them see-through:
+/// fewer than 256, so the palette holds them exactly.
+func flatScene(width: Int, height: Int) -> [UInt8] {
+    let colours: [[UInt8]] = [[200, 30, 40, 255], [20, 120, 60, 255], [240, 240, 235, 255], [30, 30, 90, 128]]
+    var rgba = [UInt8](repeating: 0, count: width * height * 4)
+    for y in 0..<height {
+        for x in 4..<width - 4 {
+            let colour = colours[(x / 8 + y / 10) % colours.count]
+            rgba.replaceSubrange((y * width + x) * 4..<(y * width + x) * 4 + 4, with: colour)
+        }
+    }
+    return rgba
+}
+
+/// Smooth shading in every direction (more colours than a palette holds),
+/// fading in from the left edge and out at the bottom.
+func gradientScene(width: Int, height: Int) -> [UInt8] {
+    var rgba = [UInt8](repeating: 0, count: width * height * 4)
+    for y in 0..<height {
+        for x in 0..<width {
+            let offset = (y * width + x) * 4
+            rgba[offset] = UInt8(40 + x * 180 / width)
+            rgba[offset + 1] = UInt8(60 + y * 150 / height)
+            rgba[offset + 2] = UInt8(90 + (x + y) * 120 / (width + height))
+            rgba[offset + 3] = x < 6 ? UInt8(x * 40) : y >= height - 5 ? UInt8((height - y) * 50) : 255
+        }
+    }
+    return rgba
+}
+
+/// The palette and every pixel's index, base64: the scenes are small enough to keep whole.
+func indexedJ(_ rgba: [UInt8], width: Int, height: Int) -> J {
+    let image = IndexedColors.reduce(rgba: rgba, width: width, height: height)
+    return .o([
+        "palette": .s(Data(image.palette).base64EncodedString()),
+        "indices": .s(Data(image.indices).base64EncodedString()),
+    ])
+}
+
+// 48 × 40: the flat scene, the gradient, and the wall shirt as photographed
+// (noise, a crease, a half-transparent edge and a background to skip).
+out["indexedColors"] = .o([
+    "flat": indexedJ(flatScene(width: 48, height: 40), width: 48, height: 40),
+    "gradient": indexedJ(gradientScene(width: 48, height: 40), width: 48, height: 40),
+    "wall": indexedJ(touchUpScene("wall", width: 48, height: 40), width: 48, height: 40),
+])
+
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
 try FileHandle.standardOutput.write(encoder.encode(J.o(out)))

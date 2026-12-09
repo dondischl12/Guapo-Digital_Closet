@@ -123,20 +123,47 @@ export class SupabaseBackend implements ClosetBackend {
   }
 
   async uploadPhotos(item: Item, original: Blob, cutout: Blob): Promise<void> {
-    const bucket = this.client.storage.from(STORAGE_BUCKET);
-    const upload = async (path: string, blob: Blob) => {
-      try {
-        const { error } = await bucket.upload(path, blob, {
-          cacheControl: PHOTO_CACHE,
-          contentType: blob.type || "image/jpeg",
-          upsert: true,
-        });
-        if (error) throw fromStorageError(error);
-      } catch (error) {
-        throw error instanceof BackendError ? error : fromNetworkError(error);
-      }
-    };
-    await Promise.all([upload(item.imagePath, original), upload(item.cutoutPath, cutout)]);
+    await Promise.all([
+      this.upload(item.imagePath, original, original.type || "image/jpeg"),
+      this.upload(item.cutoutPath, cutout, cutout.type || "image/jpeg"),
+    ]);
+  }
+
+  async downloadPhoto(path: string): Promise<Blob> {
+    try {
+      // Past the browser's cache: a photo replaced at the same path would
+      // otherwise come back as it was for a year.
+      const { data, error } = await this.client.storage
+        .from(STORAGE_BUCKET)
+        .download(path, {}, { cache: "no-store" });
+      if (error) throw fromStorageError(error);
+      return data;
+    } catch (error) {
+      throw error instanceof BackendError ? error : fromNetworkError(error);
+    }
+  }
+
+  async replacePhoto(path: string, photo: Blob): Promise<void> {
+    // The type the file's name says, as the bucket only takes PNG and JPEG.
+    await this.upload(
+      path,
+      photo,
+      path.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg",
+    );
+  }
+
+  /** Writes a photo, over any file already at its path. */
+  private async upload(path: string, blob: Blob, contentType: string): Promise<void> {
+    try {
+      const { error } = await this.client.storage.from(STORAGE_BUCKET).upload(path, blob, {
+        cacheControl: PHOTO_CACHE,
+        contentType,
+        upsert: true,
+      });
+      if (error) throw fromStorageError(error);
+    } catch (error) {
+      throw error instanceof BackendError ? error : fromNetworkError(error);
+    }
   }
 
   async deletePhotos(paths: readonly string[]): Promise<void> {

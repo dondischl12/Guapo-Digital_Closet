@@ -165,6 +165,17 @@ final class SupabaseService: AuthService, ClosetBackend {
         }
     }
 
+    func replacePhoto(_ data: Data, at path: String) async throws {
+        let contentType = path.lowercased().hasSuffix(".png") ? "image/png" : "image/jpeg"
+        try await translating {
+            _ = try await client.storage.from(StoragePath.bucket).upload(
+                path,
+                data: data,
+                options: FileOptions(cacheControl: "31536000", contentType: contentType, upsert: true)
+            )
+        }
+    }
+
     func deletePhotos(at paths: [String]) async throws {
         guard !paths.isEmpty else { return }
         try await translating {

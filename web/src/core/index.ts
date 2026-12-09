@@ -1,7 +1,7 @@
 // Guapo's domain core, ported from the iOS app's GuapoCore package: models,
-// taxonomy, closet queries, looks, flat-lay geometry, the stylist (filters,
-// rubric, on-device looks, wire formats) and the sample closet. Pure
-// TypeScript: no DOM, no React, no network, no Supabase.
+// taxonomy, closet queries, looks, flat-lay geometry, palette images, the
+// stylist (filters, rubric, on-device looks, wire formats) and the sample
+// closet. Pure TypeScript: no DOM, no React, no network, no Supabase.
 
 // Support
 export type { CalendarDay, CalendarDayParts, EpochMs, ZonedParts } from "./support/calendar-day";
@@ -219,6 +219,15 @@ export { flatLayPiece, flatLayPlacements, STAGE_ASPECT_RATIO } from "./flat-lay/
 export type { GarmentScaleAxis } from "./flat-lay/garment-scale";
 export { garmentScaleAxis, garmentScaleIsBag, garmentScaleSize } from "./flat-lay/garment-scale";
 export { TILE_FIT_COVERAGE, tileFitSize } from "./flat-lay/tile-fit";
+
+// Images
+export type { IndexedImage } from "./images/indexed-colors";
+export {
+  indexedColorCount,
+  MAX_INDEXED_COLORS,
+  reduceToIndexedColors,
+} from "./images/indexed-colors";
+export { crc32, encodeIndexedPng } from "./images/indexed-png";
 
 // Styling
 export type { Occasion } from "./styling/occasion";

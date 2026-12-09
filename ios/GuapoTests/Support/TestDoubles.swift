@@ -11,7 +11,7 @@ let testUserID = DemoBackend.demoUserID
 final class ScriptedBackend: ClosetBackend {
     enum Operation: Hashable {
         case fetchCloset, fetchWearStats, insert, update, setStatus, delete, logWear
-        case uploadPhotos, deletePhotos, downloadPhoto, tag, fetchFitProfile, saveFitProfile
+        case uploadPhotos, replacePhoto, deletePhotos, downloadPhoto, tag, fetchFitProfile, saveFitProfile
         case style, fitCheck, saveFitCheck
     }
 
@@ -29,6 +29,7 @@ final class ScriptedBackend: ClosetBackend {
     var fitProfile: FitProfile??
     private(set) var calls: [Operation] = []
     private(set) var deletedPhotoPaths: [String] = []
+    private(set) var replacedPhotos: [String: Data] = [:]
     private(set) var savedProfiles: [FitProfile] = []
     private(set) var styleRequests: [StyleRequest] = []
     private(set) var loggedMeta: [OutfitMeta] = []
@@ -99,6 +100,12 @@ final class ScriptedBackend: ClosetBackend {
     func uploadPhotos(original: Data, cutout: Data, for item: Item) async throws {
         try perform(.uploadPhotos)
         try await demo.uploadPhotos(original: original, cutout: cutout, for: item)
+    }
+
+    func replacePhoto(_ data: Data, at path: String) async throws {
+        try perform(.replacePhoto)
+        replacedPhotos[path] = data
+        try await demo.replacePhoto(data, at: path)
     }
 
     func deletePhotos(at paths: [String]) async throws {
@@ -302,4 +309,14 @@ func samplePhotoJPEG(size: CGSize = CGSize(width: 600, height: 800)) -> Data {
         context.fill(CGRect(x: size.width * 0.2, y: size.height * 0.2, width: size.width * 0.6, height: size.height * 0.6))
     }
     return image.jpegData(compressionQuality: 0.9)!
+}
+
+/// A repeatable 0–31 jitter that looks like a photo's fabric grain. Smooth test gradients are
+/// something plain PNG already squeezes to almost nothing, which real photos never are; this
+/// mixes the bits so no pattern repeats for deflate to find.
+func fabricGrain(x: Int, y: Int) -> Int {
+    var bits = UInt32(truncatingIfNeeded: x &* 73_856_093 ^ y &* 19_349_663)
+    bits = (bits ^ (bits >> 16)) &* 0x045D_9F3B
+    bits ^= bits >> 16
+    return Int(bits & 31)
 }

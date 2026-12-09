@@ -46,6 +46,8 @@ protocol ClosetBackend: AnyObject {
     func logWear(itemIDs: [UUID], on day: CalendarDay, meta: OutfitMeta) async throws -> WearLogEntry
 
     func uploadPhotos(original: Data, cutout: Data, for item: Item) async throws
+    /// Overwrites one of the caller's photos (the same picture, stored smaller).
+    func replacePhoto(_ data: Data, at path: String) async throws
     func deletePhotos(at paths: [String]) async throws
     func downloadPhoto(at path: String) async throws -> Data
 

@@ -25,6 +25,7 @@ import {
     ORIGINAL,
     PhotoError,
     scaledBitmap,
+    storedCutout,
     turnedPng,
 } from "../../data/photos";
 import { Button } from "../../ui/Button";
@@ -310,8 +311,9 @@ function AddPieceSession({ open, onClose }: Props) {
         dispatch({ type: "saveStarted" });
         let stored: Blob;
         try {
-            const turns = savedTurns(state);
-            stored = turns === 0 ? image : (await turnedPng(image, turns)).png;
+            // A cutout is stored as a small palette PNG, turned upright; a
+            // piece that keeps its photo is stored as it is.
+            stored = showsCutout(state) ? await storedCutout(image, savedTurns(state)) : image;
         } catch (error) {
             dispatch({
                 type: "saveFailed",

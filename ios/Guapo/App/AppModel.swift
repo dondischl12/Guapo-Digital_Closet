@@ -30,6 +30,7 @@ final class AppModel {
     var isAddingItem = false
 
     @ObservationIgnored private let cache: ClosetCache?
+    @ObservationIgnored private let compactor: PhotoCompactor
     @ObservationIgnored private var sessionTask: Task<Void, Never>?
     @ObservationIgnored private var activationTask: Task<Void, Never>?
 
@@ -62,6 +63,7 @@ final class AppModel {
         closet = ClosetStore(backend: service, cache: cache)
         fitProfile = FitProfileStore(backend: service, cache: cache)
         images = ImageStore(backend: service, directory: imageDirectory)
+        compactor = PhotoCompactor(backend: service, defaults: defaults)
         let forecast = weather ?? WeatherService(demo: configuration.isDemo, defaults: defaults)
         self.weather = forecast
         today = TodayModel(
@@ -116,12 +118,16 @@ final class AppModel {
         if previousUserID != nil { wipeLocalData(keepSession: true) }
 
         activationTask?.cancel()
-        activationTask = Task { [closet, fitProfile, today] in
+        activationTask = Task { [closet, fitProfile, today, compactor, isDemo] in
             today.activate(for: userID)
             async let closetReady: Void = closet.activate(for: userID)
             async let profileReady: Void = fitProfile.activate(for: userID)
             _ = await (closetReady, profileReady)
             today.closetDidChange()
+            // Pieces saved before photos were stored small get shrunk, quietly.
+            // Only from the server's list: a cached one may hold pieces deleted elsewhere.
+            guard !isDemo, !Task.isCancelled, closet.isFresh else { return }
+            compactor.start(items: closet.items, owner: userID) { closet.item($0) != nil }
         }
     }
 
@@ -164,6 +170,7 @@ final class AppModel {
     private func wipeLocalData(keepSession: Bool = false) {
         activationTask?.cancel()
         activationTask = nil
+        compactor.stop()
         closet.reset()
         fitProfile.reset()
         today.reset()

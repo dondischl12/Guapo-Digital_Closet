@@ -29,6 +29,10 @@ export interface ClosetBackend {
   logWear(itemIds: readonly string[], day: CalendarDay, meta: OutfitMeta): Promise<void>;
   /** Both of an item's photos, before its row is inserted. */
   uploadPhotos(item: Item, original: Blob, cutout: Blob): Promise<void>;
+  /** One of the caller's photos, as stored. A missing one is BackendError notFound. */
+  downloadPhoto(path: string): Promise<Blob>;
+  /** Overwrites one of the caller's photos (the same picture, stored smaller). */
+  replacePhoto(path: string, photo: Blob): Promise<void>;
   deletePhotos(paths: readonly string[]): Promise<void>;
   tag(jpeg: Blob, signal?: AbortSignal): Promise<TagItemResponse>;
   fetchFitProfile(): Promise<FitProfile | null>;

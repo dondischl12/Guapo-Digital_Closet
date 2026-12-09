@@ -85,7 +85,7 @@ serial queue, so a sign-out's wipe can't be overtaken by a write queued before i
 ```
 PhotosPicker / camera
   → SubjectLifter (Vision foreground mask, on-device, @concurrent)
-      original ≤2048 px JPEG · cutout ≤1400 px PNG · tagging ≤768 px JPEG on white
+      read at ≤2048 px · cutout ≤1400 px PNG · tagging ≤768 px JPEG on white
   → TouchUp (GuapoCore): turned upright, white balance and exposure read off
       the photo's background, light and colour evened out, wrinkles softened,
       a catalog tone; the cutout as shot is kept for "Original look"
@@ -93,10 +93,28 @@ PhotosPicker / camera
       top_edge says which edge of the photo the piece's top faces, so a piece
       shot lying sideways is turned upright (Rotate in review overrides it)
   → TagEditor (every field editable; validation in ItemDraft)
+  → stored small: cutout ≤1024 px palette PNG (IndexedColors), original ≤1600 px JPEG
   → ClosetStore.add: upload photos, insert row
 ```
 
 Images are re-encoded from pixels at each step, which strips EXIF (including GPS).
+
+### Stored photos
+
+The free project has 1 GB of storage for everyone, so photos are stored
+small. A cutout is a palette PNG: GuapoCore's `IndexedColors` picks at most
+256 colours (median cut, then k-means) and dithers between them, and
+`IndexedPNG` writes them with entry 0 transparent. On real cutouts that's
+about a seventh of the full-colour PNG with no visible difference, and it's
+still a `.png` at the same path, so storage rules and every client are
+unchanged. The website's port makes the same palette and pixels
+(`swift-parity.test.ts`). Pieces saved before this are shrunk once, quietly,
+after the server's closet loads (`PhotoCompactor` in the app, its twin
+`web/src/data/photoCompactor.ts` on the website, where the colours are
+chosen in a worker). One piece at a time: the cutout is checked first and
+written last, so a small cutout means the piece is done. Each device
+remembers which pieces are done; a piece deleted meanwhile is never written
+back, and offline, signed out or storage full stops the run until next time.
 
 **The catalog touch-up** (`TouchUp`, and its port `web/src/core/images/touch-up.ts`)
 is plain arithmetic on pixels, so it's free and runs on the device: no model,
@@ -216,8 +234,9 @@ web and the other way round.
   that is unsure about too much of what it touches is set aside; the piece
   then keeps its photo, as it does where there's no WebGPU (or no 16-bit
   shader support) and when the person keeps the background. A cutout is
-  saved as the app saves its own: a transparent PNG cropped to the piece
-  (≤1400 px) at `cutout.png`, tagged from a copy flattened on white; a photo,
+  saved as the app saves its own: a palette PNG cropped to the piece
+  (≤1024 px, see "Stored photos") at `cutout.png`, tagged from a copy
+  flattened on white; a photo,
   as a ≤1024 px JPEG at `cutout.jpg`, drawn as a print on the linen. One
   solid shape is taken for one shoe, as the app counts Vision's instances.
   The worker then straightens and touches up the cutout with the same code

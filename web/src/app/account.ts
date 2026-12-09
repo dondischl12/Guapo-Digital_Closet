@@ -6,6 +6,7 @@ import { ClosetStore, clearLocalData } from "../data/closetStore";
 import type { BackendConfig } from "../data/config";
 import { DemoBackend } from "../data/demoBackend";
 import { FitProfileStore } from "../data/fitProfileStore";
+import { PhotoCompactor } from "../data/photoCompactor";
 import { PhotoUrls } from "../data/photoUrls";
 import { SupabaseBackend } from "../data/supabaseBackend";
 import { WeatherService } from "../data/weather";
@@ -21,6 +22,8 @@ export interface Account {
   readonly weather: WeatherService;
   readonly today: TodayStore;
   readonly photos: PhotoUrls;
+  /** Shrinks photos stored before they were stored small. */
+  readonly compactor: PhotoCompactor;
   readonly timeZone: string;
 }
 
@@ -37,6 +40,7 @@ export function openAccount(
   const profile = new FitProfileStore(backend);
   const weather = new WeatherService(backend.isDemo);
   const today = new TodayStore(closet, backend, profile, weather, timeZone);
+  const compactor = new PhotoCompactor(backend, photos, (id) => closet.item(id) !== undefined);
   return {
     session,
     isDemo: backend.isDemo,
@@ -46,6 +50,7 @@ export function openAccount(
     weather,
     today,
     photos,
+    compactor,
     timeZone,
   };
 }
@@ -53,7 +58,12 @@ export function openAccount(
 /** Starts loading: the cached closet shows at once, the server's follows. */
 export function startAccount(account: Account): void {
   const { userId } = account.session;
-  void account.closet.activate(userId);
+  void account.closet.activate(userId).then(() => {
+    // Pieces saved before photos were stored small get shrunk, quietly. Only
+    // from the server's list: a cached one may hold pieces deleted elsewhere.
+    const closet = account.closet.getSnapshot();
+    if (!account.isDemo && closet.isFresh) account.compactor.start(closet.items, userId);
+  });
   void account.profile.activate(userId);
   void account.weather.refresh();
   account.today.activate(userId);
@@ -61,6 +71,8 @@ export function startAccount(account: Account): void {
 
 /** Sign-out: nothing of this person stays in the browser. */
 export function closeAccount(account: Account): void {
+  // First: the compactor checks the closet before writing, and the closet is emptied next.
+  account.compactor.stop();
   account.today.reset();
   account.closet.reset();
   account.profile.reset();

@@ -42,6 +42,7 @@ import {
 } from "./support/stable-random";
 import type { RandomNumberGenerator } from "./support/stable-random";
 import { GARMENT_CATEGORIES, VIBES } from "./taxonomy/taxonomy";
+import { reduceToIndexedColors } from "./images/indexed-colors";
 import {
   cropped,
   levelAngle,
@@ -165,6 +166,13 @@ interface Recording {
     readonly bounds: readonly [number, number, number, number];
     readonly runsOff: { readonly whole: boolean; readonly cropped: boolean };
   };
+  readonly indexedColors: Readonly<Record<IndexedScene, IndexedJson>>;
+}
+
+/** A reduced scene, whole: the palette (RGBA) and every pixel's index, base64. */
+interface IndexedJson {
+  readonly palette: string;
+  readonly indices: string;
 }
 
 interface TouchUpJson {
@@ -820,4 +828,61 @@ describe("Swift parity: touch-up", () => {
       cropped: runsOffPhoto(crop, bounds.width, bounds.height),
     }).toEqual(swift.touchUp.runsOff);
   });
+});
+
+// MARK: Indexed colours
+
+type IndexedScene = "flat" | "gradient" | "wall";
+
+/** The recorder's flatScene: a few flat colours on a transparent margin, one see-through. */
+function flatScene(width: number, height: number): Uint8Array {
+  const colours = [
+    [200, 30, 40, 255],
+    [20, 120, 60, 255],
+    [240, 240, 235, 255],
+    [30, 30, 90, 128],
+  ];
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 4; x < width - 4; x += 1) {
+      const colour = colours[(Math.floor(x / 8) + Math.floor(y / 10)) % colours.length] ?? [];
+      rgba.set(colour, (y * width + x) * 4);
+    }
+  }
+  return rgba;
+}
+
+/** The recorder's gradientScene: smooth shading, fading in at the left and out at the bottom. */
+function gradientScene(width: number, height: number): Uint8Array {
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      rgba[offset] = 40 + Math.floor((x * 180) / width);
+      rgba[offset + 1] = 60 + Math.floor((y * 150) / height);
+      rgba[offset + 2] = 90 + Math.floor(((x + y) * 120) / (width + height));
+      rgba[offset + 3] = x < 6 ? x * 40 : y >= height - 5 ? (height - y) * 50 : 255;
+    }
+  }
+  return rgba;
+}
+
+describe("Swift parity: indexed colours", () => {
+  // Whole numbers and correctly rounded arithmetic only, so every byte matches.
+  const scenes: Readonly<Record<IndexedScene, Uint8Array>> = {
+    flat: flatScene(48, 40),
+    gradient: gradientScene(48, 40),
+    wall: touchUpScene("wall", 48, 40),
+  };
+
+  it.each(Object.keys(scenes) as IndexedScene[])(
+    "the %s scene reduces to the same bytes",
+    (kind) => {
+      const image = reduceToIndexedColors(scenes[kind], 48, 40);
+      expect({
+        palette: Buffer.from(image.palette).toString("base64"),
+        indices: Buffer.from(image.indices).toString("base64"),
+      }).toEqual(swift.indexedColors[kind]);
+    },
+  );
 });
