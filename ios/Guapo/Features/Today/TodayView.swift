@@ -285,6 +285,7 @@ struct TodayView: View {
 
     static func addLabel(for slot: OutfitSlot) -> String {
         switch slot {
+        case .shoes: "Add shoes"
         case .outerwear: "Add outerwear"
         case .layer: "Add a layer"
         default: "Add an accessory"
@@ -382,7 +383,7 @@ struct TodayView: View {
                             .multilineTextAlignment(.center)
                         Text(
                             closet.items.isEmpty
-                                ? "Photograph a top, some bottoms and a pair of shoes. Today does the rest."
+                                ? "Start with a top and bottoms or a dress. Pick several photos at once, one piece per photo."
                                 : "Today needs at least a top and bottoms (or a dress) that aren't in the wash."
                         )
                         .font(Typography.body)

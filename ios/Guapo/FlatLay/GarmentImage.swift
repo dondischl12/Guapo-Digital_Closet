@@ -14,10 +14,11 @@ struct GarmentImage: View {
 
     @Environment(ImageStore.self) private var images
     @State private var loaded: UIImage?
+    @State private var loadedPath: String?
     @State private var failed = false
 
     var body: some View {
-        let image = loaded ?? images.cachedImage(for: item.cutoutPath)
+        let image = images.cachedImage(for: item.cutoutPath) ?? (loadedPath == item.cutoutPath ? loaded : nil)
         ZStack {
             if let image {
                 if stickerOutline > 0 {
@@ -53,6 +54,7 @@ struct GarmentImage: View {
             failed = false
             let result = await images.image(for: item.cutoutPath)
             guard !Task.isCancelled else { return }
+            loadedPath = item.cutoutPath
             loaded = result
             failed = result == nil
         }

@@ -197,7 +197,7 @@ public enum TouchUp {
             let brightness = luminance(channels[0], channels[1], channels[2])
             let local = localAverage(brightness, weights: inside, sigma: side / 8, width: width, height: height)
             let median = medianAt(brightness, samples)
-            let strength = isOneTone ? 0.85 : 0.35
+            let strength = isOneTone ? 0.93 : 0.48
             for index in 0..<count {
                 let ratio = median / max(local[index], 1e-4)
                 let factor = clamp(pow(ratio, strength), 0.5, 2)
@@ -232,7 +232,7 @@ public enum TouchUp {
             for index in 0..<count {
                 let current = logBrightness[index]
                 let weave = current - fine[index]
-                let target = smooth[index] + 0.35 * weave
+                let target = smooth[index] + 0.48 * weave
                 let change = (target - current) * amount * alpha[index]
                 scalePixel(index, by: exp(change))
             }

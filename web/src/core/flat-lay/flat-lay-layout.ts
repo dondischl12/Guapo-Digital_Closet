@@ -63,17 +63,17 @@ export const STAGE_ASPECT_RATIO = 0.9;
 /** Space between pieces that don't touch, in centimetres. */
 const GAP = 4.0;
 /** How much of the piece behind each cascading piece covers, as a share of its width. */
-const OVERLAP = 0.28;
+const OVERLAP = 0.12;
 /** How much lower each cascading piece starts, as a share of the height of the one behind. */
-const CASCADE_STEP = 0.08;
+const CASCADE_STEP = 0.12;
 /** How far the bottoms' waistband tucks under the tops, as a share of the tallest top. */
-const HEM_TUCK = 0.1;
+const HEM_TUCK = 0.045;
 /** Shoes and accessories are drawn larger than life so they read at a glance. */
 const SHOE_BOOST = 1.3;
 const ACCESSORY_BOOST = 1.5;
 const BAG_BOOST = 1.2;
 /** Empty border, in stage heights: wider around a single piece. */
-export const FLAT_LAY_MARGIN = 0.06;
+export const FLAT_LAY_MARGIN = 0.075;
 export const FLAT_LAY_SOLO_MARGIN = 0.13;
 
 export interface FlatLayOptions {
@@ -188,7 +188,7 @@ function arrange(pieces: readonly FlatLayPiece[]): Drawn[] {
     ...ordered.filter((piece) => piece.slot === "layer"),
   ];
   const torso: Box[] = [];
-  let y = (outer[0]?.height ?? 0) * 0.05;
+  let y = (outer[0]?.height ?? 0) * 0.09;
   torsoPieces.forEach((piece, index) => {
     const size = realSize(piece);
     const behind = torso.at(-1);
@@ -243,7 +243,7 @@ function arrange(pieces: readonly FlatLayPiece[]): Drawn[] {
     if (piece.slot !== "shoes") continue;
     const shoes = shoeDraws(piece);
     const group = unionAll(shoes.map((shoe) => shoe.box)) ?? EMPTY_BOX;
-    const left = shoeX ?? (anchor === undefined ? 0 : maxX(anchor) - group.width * 0.3);
+    const left = shoeX ?? (anchor === undefined ? 0 : maxX(anchor) - group.width * 0.08);
     const dx = left - group.x;
     const dy = (anchor === undefined ? group.height : maxY(anchor)) - maxY(group);
     for (const shoe of shoes) {

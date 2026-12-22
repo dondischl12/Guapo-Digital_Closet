@@ -34,6 +34,8 @@ export interface ClosetBackend {
   /** Overwrites one of the caller's photos (the same picture, stored smaller). */
   replacePhoto(path: string, photo: Blob): Promise<void>;
   deletePhotos(paths: readonly string[]): Promise<void>;
+  setCutout?(item: Item, path: string): Promise<Item>;
+  reshoot?(jpeg: Blob, signal: AbortSignal): Promise<Blob>;
   tag(jpeg: Blob, signal?: AbortSignal): Promise<TagItemResponse>;
   fetchFitProfile(): Promise<FitProfile | null>;
   saveFitProfile(profile: FitProfile): Promise<void>;

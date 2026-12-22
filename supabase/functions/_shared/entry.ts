@@ -15,13 +15,14 @@ type Handler = (request: Request, user: AuthedUser) => Promise<Response>;
 export function serveModelFunction(
   create: (deps: ModelHandlerDeps) => Handler,
   purpose: ModelPurpose,
+  makeModel?: () => VisionModel,
 ): { fetch: (request: Request) => Promise<Response> } {
   let model: VisionModel | undefined;
   let rpc: RpcCall | undefined;
 
   const handle = create({
     // Resolved on first use, so a missing secret is a clean 500, not a boot crash.
-    model: () => (model ??= createVisionModelFromEnv(Deno.env, purpose)),
+    model: () => (model ??= makeModel ? makeModel() : createVisionModelFromEnv(Deno.env, purpose)),
     log: consoleLogger,
     quota: createPostgresQuota({
       // The service role is the only one allowed to count calls.

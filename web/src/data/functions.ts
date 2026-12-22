@@ -6,6 +6,7 @@ import { BackendError, fromNetworkError, isCancellation } from "./errors";
 export const FUNCTION_TIMEOUT_MS = 45_000;
 
 const TIMEOUT_SUBJECT = {
+  studio: "Studio",
   "tag-item": "Reading the photo",
   style: "The stylist",
   "fit-check": "The mirror check",
@@ -19,7 +20,7 @@ const TIMEOUT_SUBJECT = {
 export async function callFunction(
   client: SupabaseClient,
   config: BackendConfig,
-  name: "tag-item" | "style" | "fit-check",
+  name: "studio" | "tag-item" | "style" | "fit-check",
   body: unknown,
   signal?: AbortSignal,
 ): Promise<unknown> {

@@ -46,6 +46,10 @@ Today never comes up empty: when the stylist can't be reached (offline, quota
 spent), the phone builds the looks itself with the same scoring rubric, and
 says so.
 
+## Studio and batch import
+
+Choose several photos and review one piece at a time. For a fresh product shot of a new or existing piece, see [AI studio reshoots and setup](docs/STUDIO.md). The optional studio function uses Cloudflare Workers AI. Local touch-up works without it.
+
 ## Run it in two minutes (no accounts)
 
 Needs a Mac with Xcode 27 and [Homebrew](https://brew.sh).

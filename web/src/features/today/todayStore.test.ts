@@ -85,6 +85,27 @@ describe("TodayStore", () => {
     });
   });
 
+  it("offers shoes when they arrive after a first look without restyling", async () => {
+    const { closet, profile, today, backend } = setUp();
+    await profile.activate(USER);
+    await closet.activate(USER);
+    const items = closet.getSnapshot().items;
+    const picks = ["top", "bottom", "shoes"].map((c) => {
+      const piece = items.find((i) => i.category === c && isAvailable(i));
+      if (!piece) throw new Error("Missing demo piece");
+      return piece;
+    });
+    for (const item of items) await closet.delete(item);
+    today.activate(USER);
+    for (const piece of picks) {
+      await closet.add(piece, null, new Blob(), new Blob());
+      if (piece.category === "bottom")
+        await until(() => today.getSnapshot().phase === "ready", "first look");
+    }
+    expect(today.addableSlots()).toContain("shoes");
+    expect(backend.styleCalls).toBe(1);
+  });
+
   it("styles three looks from the closet, each with a base, and remembers them", async () => {
     const { today, backend } = await started();
     const state = today.getSnapshot();

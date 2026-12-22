@@ -7,6 +7,8 @@ import {
     type CSSProperties,
     type FocusEvent,
 } from "react";
+import { reshootPhoto } from "../../data/studio";
+import { storedCutout } from "../../data/photos";
 import { ChevronLeft, Sparkles } from "lucide-react";
 import {
     colorHexString,
@@ -167,6 +169,7 @@ function ItemPage({
                 tag={stale ? cardSubtitle(item, stats, today, timeZone) : null}
             />
 
+            {account.backend.reshoot ? <Studio key={item.cutoutPath} item={item} /> : null}
             <div className={styles.titleBlock} ref={heading} tabIndex={-1}>
                 <Kicker>{itemKicker(item)}</Kicker>
                 <NameTitle id={`item-${item.id}-name`} name={item.name} size={34} />
@@ -397,5 +400,95 @@ function FitNotes({ item }: { readonly item: Item }) {
                 <span className={styles.rule} aria-hidden />
             </div>
         </section>
+    );
+}
+
+function Studio({ item }: { readonly item: Item }) {
+    const { backend, closet, photos } = useAccount();
+    const toast = useToast();
+    const [preview, setPreview] = useState<{ url: string; png: Blob } | null>(null);
+    const [busy, setBusy] = useState(false);
+    const controller = useRef<AbortController | null>(null);
+    useEffect(
+        () => () => {
+            controller.current?.abort();
+        },
+        [],
+    );
+    useEffect(
+        () => () => {
+            if (preview) URL.revokeObjectURL(preview.url);
+        },
+        [preview],
+    );
+    const generate = async () => {
+        if (busy) return;
+        const work = new AbortController();
+        controller.current = work;
+        setBusy(true);
+        try {
+            const original = await backend.downloadPhoto(item.imagePath);
+            work.signal.throwIfAborted();
+            const { png } = await reshootPhoto(backend, original, work.signal);
+            work.signal.throwIfAborted();
+            setPreview({ url: URL.createObjectURL(png), png });
+        } catch {
+            if (!work.signal.aborted)
+                toast.show("Studio couldn't make a clean version. Your photo is unchanged.");
+        } finally {
+            if (!work.signal.aborted) setBusy(false);
+        }
+    };
+    const save = async () => {
+        if (!preview || busy) return;
+        setBusy(true);
+        try {
+            const png = await storedCutout(preview.png, 0);
+            const path = await closet.saveStudio(item, png);
+            photos.remember(path, png);
+            photos.forget(item.cutoutPath);
+            toast.show("Studio photo saved");
+        } catch {
+            toast.show("Couldn't save the photo. Refresh and try again.");
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <div className={styles.actions}>
+            {preview ? (
+                <>
+                    <img
+                        src={preview.url}
+                        alt="Studio preview"
+                        style={{ width: "100%", height: 240, objectFit: "contain" }}
+                    />
+                    <p className={styles.wear}>
+                        Compare the color, logo and shape with the photo above.
+                    </p>
+                    <Button block disabled={busy} onClick={() => void save()}>
+                        {busy ? "Saving…" : "Use studio photo"}
+                    </Button>
+                    <Button
+                        variant="quiet"
+                        disabled={busy}
+                        onClick={() => {
+                            setPreview(null);
+                        }}
+                    >
+                        Keep current photo
+                    </Button>
+                </>
+            ) : (
+                <>
+                    <Button block variant="outline" disabled={busy} onClick={() => void generate()}>
+                        {busy ? "Creating studio photo…" : "AI studio reshoot"}
+                    </Button>
+                    <p className={styles.wear}>
+                        Sends a small copy of the original to Cloudflare AI. Preview before saving.
+                    </p>
+                </>
+            )}
+        </div>
     );
 }

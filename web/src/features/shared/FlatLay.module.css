@@ -10,15 +10,10 @@
     height: 100%;
 }
 
-/*
- * A white sticker edge (four hard offsets, each also offsetting the last, so
- * the corners fill in), then the soft contact shadow under it all.
- */
 .piece {
     position: absolute;
-    filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff)
-        drop-shadow(0 -2px 0 #fff) drop-shadow(0 6px 8px rgb(var(--shadow-tint) / 0.16))
-        drop-shadow(0 1.5px 1.5px rgb(var(--shadow-tint) / 0.12));
+    filter: drop-shadow(0 2px 2px rgb(var(--shadow-tint) / 0.12))
+        drop-shadow(0 8px 12px rgb(var(--shadow-tint) / 0.1));
     transition:
         left 0.45s var(--ease),
         top 0.45s var(--ease),

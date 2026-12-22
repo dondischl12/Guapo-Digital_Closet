@@ -303,7 +303,7 @@ export class TodayStore extends Store<TodayState> {
     const look = this.current()?.look;
     if (!look) return [];
     const pool = this.pool();
-    return (["outerwear", "layer", "accessory"] as const).filter(
+    return (["shoes", "outerwear", "layer", "accessory"] as const).filter(
       (slot) => look[slot] === undefined && pool.candidates(slot).length > 0,
     );
   }

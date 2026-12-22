@@ -83,7 +83,7 @@ struct FlatLayView: View {
         // A single-shoe photo is drawn twice; only the first copy is announced.
         let isEcho = placement.id.hasSuffix("#1")
 
-        GarmentImage(item: item, stickerOutline: 2.5)
+        GarmentImage(item: item)
             .frame(width: placement.size.x * stage.width, height: placement.size.y * stage.height)
             .contentShape(Rectangle())
             .garmentShadow()

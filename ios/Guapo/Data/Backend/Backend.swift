@@ -30,7 +30,13 @@ nonisolated struct ClosetFetch: Sendable {
     let stats: [WearStats]
 }
 
-/// Everything the closet needs from a server.
+/// Optional photo editing for connected closets.
+@MainActor
+protocol StudioBackend: AnyObject {
+    func setCutout(_ path: String, for item: Item) async throws -> Item
+    func reshoot(jpeg: Data) async throws -> Data
+}
+
 @MainActor
 protocol ClosetBackend: AnyObject {
     /// Items (newest first) and wear stats, fetched concurrently.

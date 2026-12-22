@@ -513,6 +513,7 @@
     }
   },
   "functions": {
+    "studio": { "enabled": true, "verify_jwt": true, "import_map": "./functions/deno.json", "entrypoint": "./functions/studio/index.ts" },
     "tag-item": {
       "enabled": true,
       "verify_jwt": true,

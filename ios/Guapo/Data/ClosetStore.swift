@@ -153,6 +153,25 @@ final class ClosetStore {
         }
     }
 
+    /// A fresh path invalidates caches on other devices. Change only the
+    /// cutout column, preserving concurrent edits to tags and wear history.
+    func saveStudio(_ photo: Data, for item: Item) async throws -> String {
+        guard let studio = backend as? any StudioBackend, self.item(item.id)?.cutoutPath == item.cutoutPath,
+              let slash = item.cutoutPath.lastIndex(of: "/") else { throw BackendError.notFound }
+        let path = String(item.cutoutPath[...slash]) + "studio-" + UUID().uuidString.lowercased() + ".png"
+        return try await change { epoch in
+            try await backend.replacePhoto(photo, at: path)
+            guard self.epoch == epoch else { throw CancellationError() }
+            let saved = try await studio.setCutout(path, for: item)
+            guard self.epoch == epoch else { throw CancellationError() }
+            replace(saved)
+            persist()
+            if item.cutoutPath != item.imagePath { await removePhotos([item.cutoutPath], epoch: epoch) }
+            guard self.epoch == epoch else { throw CancellationError() }
+            return path
+        }
+    }
+
     func update(_ item: Item) async throws {
         guard let previous = self.item(item.id) else { throw BackendError.notFound }
         try await change { epoch in

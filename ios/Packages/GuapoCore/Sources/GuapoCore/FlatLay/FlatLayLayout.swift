@@ -111,17 +111,17 @@ public enum FlatLayLayout {
     /// Space between pieces that don't touch, in centimetres.
     static let gap = 4.0
     /// How much of the piece behind each cascading piece covers, as a share of its width.
-    static let overlap = 0.28
+    static let overlap = 0.12
     /// How much lower each cascading piece starts, as a share of the height of the one behind.
-    static let cascadeStep = 0.08
+    static let cascadeStep = 0.12
     /// How far the bottoms' waistband tucks under the tops, as a share of the tallest top.
-    static let hemTuck = 0.1
+    static let hemTuck = 0.045
     /// Shoes and accessories are drawn larger than life so they read at a glance.
     static let shoeBoost = 1.3
     static let accessoryBoost = 1.5
     static let bagBoost = 1.2
     /// Empty border, in stage heights: wider around a single piece.
-    static let margin = 0.06
+    static let margin = 0.075
     static let soloMargin = 0.13
 
     /// A rectangle on the board, in centimetres, y growing downward.
@@ -221,7 +221,7 @@ public enum FlatLayLayout {
             for (index, piece) in pieces.enumerated() {
                 let size = realSize(of: piece)
                 let x = (boxes.last ?? outer.last).map { $0.x + $0.width * (1 - overlap) } ?? 0
-                let y = boxes.last.map { $0.y + $0.height * cascadeStep } ?? (outer.first?.height ?? 0) * 0.05
+                let y = boxes.last.map { $0.y + $0.height * cascadeStep } ?? (outer.first?.height ?? 0) * 0.09
                 let box = Box(x: x, y: y, width: size.width, height: size.height)
                 draw(piece, box, z: 20 + Double(index))
                 boxes.append(box)
@@ -262,7 +262,7 @@ public enum FlatLayLayout {
             for piece in pieces {
                 let shoes = shoeDraws(for: piece)
                 let group = shoes.dropFirst().reduce(shoes[0].box) { $0.union($1.box) }
-                let left = nextLeft ?? (anchor.map { $0.maxX - group.width * 0.3 } ?? 0)
+                let left = nextLeft ?? (anchor.map { $0.maxX - group.width * 0.08 } ?? 0)
                 let shiftX = left - group.x
                 let shiftY = (anchor?.maxY ?? group.height) - group.maxY
                 for shoe in shoes {

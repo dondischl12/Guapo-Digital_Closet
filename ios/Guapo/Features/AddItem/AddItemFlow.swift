@@ -28,7 +28,9 @@ private struct AddItemContent: View {
     let close: () -> Void
 
     @Environment(ToastCenter.self) private var toasts
-    @State private var pickerItem: PhotosPickerItem?
+    @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var queue: [PhotosPickerItem] = []
+    @State private var cameraShot = false
     @State private var showsCamera = false
     @State private var isConfirmingDiscard = false
 
@@ -55,17 +57,27 @@ private struct AddItemContent: View {
             CameraPicker(
                 onCapture: { image in
                     showsCamera = false
+                    cameraShot = true
                     model.process(image)
                 },
                 onCancel: { showsCamera = false }
             )
             .ignoresSafeArea()
         }
-        .onChange(of: pickerItem) { _, item in
-            guard let item else { return }
-            pickerItem = nil
-            model.importPhoto { try await item.loadTransferable(type: Data.self) }
+        .onChange(of: pickerItems) { _, items in
+            guard !items.isEmpty else { return }
+            pickerItems = []
+            cameraShot = false
+            queue = items + queue
+            advance()
         }
+    }
+
+    private func advance() {
+        guard !queue.isEmpty else { return }
+        let next = queue.removeFirst()
+        model.startOver()
+        model.importPhoto { try await next.loadTransferable(type: Data.self) }
     }
 
     // MARK: Choosing
@@ -124,8 +136,11 @@ private struct AddItemContent: View {
                     }
                     .buttonStyle(.primaryCapsuleInverted)
                 }
-                PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) {
-                    Label("Choose from library", systemImage: "photo.on.rectangle")
+                if !queue.isEmpty {
+                    Button("Continue with next photo") { advance() }.buttonStyle(.outlineCapsuleOnDark)
+                }
+                PhotosPicker(selection: $pickerItems, selectionBehavior: .ordered, matching: .images, photoLibrary: .shared()) {
+                    Label("Choose one or more photos", systemImage: "photo.on.rectangle")
                 }
                 .buttonStyle(CameraPicker.isAvailable ? AnyButtonStyle(.outlineCapsuleOnDark) : AnyButtonStyle(.primaryCapsuleInverted))
             }
@@ -164,13 +179,14 @@ private struct AddItemContent: View {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 HStack {
                     Button {
-                        model.startOver()
+                        if queue.isEmpty { model.startOver() } else { advance() }
                     } label: {
-                        Label("Retake", systemImage: "arrow.uturn.backward")
+                        Label(queue.isEmpty ? "Retake" : "Skip", systemImage: "arrow.uturn.backward")
                     }
                     .buttonStyle(.quiet)
                     .disabled(model.stage == .saving)
                     Spacer()
+                    if !queue.isEmpty { Text("\(queue.count) more").font(Typography.small) }
                     closeButton(onDark: false)
                 }
 
@@ -186,14 +202,14 @@ private struct AddItemContent: View {
                                 .animation(.easeOut(duration: 0.2), value: model.quarterTurns)
                         }
                         .overlay(alignment: .bottomLeading) {
-                            if !subject.wasLifted {
+                            if !subject.wasLifted, !model.usesStudio {
                                 StageTag(text: "Background kept: couldn't separate it")
                                     .padding(Spacing.m)
                             }
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(
-                            !subject.wasLifted ? "Your photo"
+                            model.usesStudio ? "AI studio preview" : !subject.wasLifted ? "Your photo"
                                 : model.keepsOriginalLook ? "Your photo, with the background removed"
                                 : "Your photo, with the background removed, straightened and touched up"
                         )
@@ -219,10 +235,25 @@ private struct AddItemContent: View {
                         .accessibilityHint("Turns the piece a quarter turn clockwise")
                     }
                     .buttonStyle(.quiet)
-                    .disabled(model.stage == .saving)
+                    .disabled(model.stage == .saving || model.usesStudio || model.rendering)
                     .padding(.top, -Spacing.m)
 
-                    if subject.runsOffPhoto {
+                    if model.supportsStudio, model.tagging != .running {
+                        VStack(spacing: Spacing.xs) {
+                            if model.studio != nil {
+                                Toggle("Use AI studio photo", isOn: $model.usesStudio)
+                                Text("Compare the logo, color and cut before saving.").font(Typography.small)
+                            } else {
+                                Button { model.reshoot() } label: {
+                                    ProgressLabel(title: "AI studio reshoot", isWorking: model.rendering)
+                                }.buttonStyle(.quiet).disabled(model.rendering)
+                                Text("Sends a small copy of your photo to Cloudflare AI. Your original stays saved.")
+                                    .font(Typography.small)
+                            }
+                        }.disabled(model.stage == .saving)
+                    }
+
+                    if subject.runsOffPhoto, !model.usesStudio {
                         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                             AccentDot()
                             Text(
@@ -253,10 +284,14 @@ private struct AddItemContent: View {
                 Button {
                     Task { await save() }
                 } label: {
-                    ProgressLabel(title: "Save to wardrobe", isWorking: model.stage == .saving)
+                    ProgressLabel(title: queue.isEmpty ? "Save to wardrobe" : "Save and continue", isWorking: model.stage == .saving)
                 }
                 .buttonStyle(.primaryCapsule)
-                .disabled(model.tagging == .running || model.stage == .saving)
+                .disabled(model.tagging == .running || model.stage == .saving || model.rendering)
+                if cameraShot, queue.isEmpty {
+                    Button("Save and take another") { Task { await save(again: true) } }
+                        .buttonStyle(.quiet).disabled(model.tagging == .running || model.stage == .saving || model.rendering)
+                }
             }
             .padding(.horizontal, Spacing.gutter)
             .padding(.vertical, Spacing.m)
@@ -290,7 +325,7 @@ private struct AddItemContent: View {
                     Text("\(message) You can fill it in yourself.")
                         .font(Typography.small)
                 }
-                Button("Try tagging again") { model.retryTagging() }
+                Button("Try tagging again") { model.retryTagging() }.disabled(model.rendering)
                     .buttonStyle(.quiet)
             }
         }
@@ -314,10 +349,17 @@ private struct AddItemContent: View {
         }
     }
 
-    private func save() async {
+    private func save(again: Bool = false) async {
         if let saved = await model.save() {
             toasts.show("Added \(saved.name)")
-            close()
+            if !queue.isEmpty {
+                advance()
+            } else if again {
+                model.startOver()
+                showsCamera = true
+            } else {
+                close()
+            }
         }
     }
 }

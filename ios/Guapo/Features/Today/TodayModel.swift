@@ -163,7 +163,7 @@ final class TodayModel {
     var addableSlots: [OutfitSlot] {
         guard let look = current?.look else { return [] }
         let pool = pool
-        return [OutfitSlot.outerwear, .layer, .accessory].filter { look[$0] == nil && !pool.candidates(for: $0).isEmpty }
+        return [OutfitSlot.shoes, .outerwear, .layer, .accessory].filter { look[$0] == nil && !pool.candidates(for: $0).isEmpty }
     }
 
     // MARK: Lifecycle

@@ -607,7 +607,7 @@ function EmptyState({ hasItems }: { readonly hasItems: boolean }) {
                     <p>
                         {hasItems
                             ? "Today needs at least a top and bottoms (or a dress) that aren't in the wash."
-                            : "Photograph a top, some bottoms and a pair of shoes. Today does the rest."}
+                            : "Start with a top and bottoms or a dress. Pick several photos at once, one piece per photo."}
                     </p>
                 </div>
             </Linen>

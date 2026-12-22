@@ -35,7 +35,41 @@ final class AddItemModel {
     private(set) var triedToSave = false
 
     /// Chosen up front so the photos' storage paths exist before the row does.
-    let itemID = UUID()
+    private(set) var itemID = UUID()
+    private(set) var studio: CutoutPicture?
+    private(set) var rendering = false
+    var usesStudio = false
+    var supportsStudio: Bool { backend is any StudioBackend }
+
+    static func render(_ original: Data, via provider: any StudioBackend) async throws -> CutoutPicture {
+        guard let frame = ImageProcessing.downsample(original, maxPixelSize: 504),
+              let jpeg = ImageProcessing.jpegData(frame, quality: 0.92) else { throw SubjectLiftError.encodingFailed }
+        try Task.checkCancellation()
+        let data = try await provider.reshoot(jpeg: jpeg)
+        try Task.checkCancellation()
+        let result = try await SubjectLifter.lift(data)
+        guard let clean = result.plainCutout, !result.runsOffPhoto else { throw SubjectLiftError.encodingFailed }
+        return clean
+    }
+
+    func reshoot() {
+        guard let provider = backend as? any StudioBackend, let subject, stage == .review,
+              !rendering, tagging != .running else { return }
+        rendering = true
+        problem = nil
+        work = Task {
+            defer { if !Task.isCancelled { rendering = false } }
+            do {
+                let clean = try await Self.render(subject.originalJPEG, via: provider)
+                try Task.checkCancellation()
+                studio = clean
+                usesStudio = true
+            } catch {
+                guard !Task.isCancelled else { return }
+                problem = "Studio couldn't make a clean version. Your photo is still available."
+            }
+        }
+    }
 
     @ObservationIgnored private let backend: any ClosetBackend
     @ObservationIgnored private let closet: ClosetStore
@@ -103,12 +137,13 @@ final class AddItemModel {
     /// `quarterTurns` when it's saved.
     var shownCutout: CutoutPicture? {
         guard let subject else { return nil }
+        if usesStudio, let studio { return studio }
         return keepsOriginalLook ? subject.plainCutout ?? subject.cutout : subject.cutout
     }
 
     /// What review shows: the shown cutout, turned upright.
     var shownPreview: UIImage? {
-        shownCutout.map { CutoutRenderer.turnedPreview($0.preview, quarterTurns: quarterTurns) }
+        shownCutout.map { CutoutRenderer.turnedPreview($0.preview, quarterTurns: usesStudio ? 0 : quarterTurns) }
     }
 
     /// Rotate: a quarter turn clockwise, and the tagger's turn no longer applies.
@@ -119,6 +154,10 @@ final class AddItemModel {
 
     func startOver() {
         work?.cancel()
+        itemID = UUID()
+        rendering = false
+        studio = nil
+        usesStudio = false
         subject = nil
         keepsOriginalLook = false
         quarterTurns = 0
@@ -134,11 +173,11 @@ final class AddItemModel {
     /// - Returns: The saved item, or nil if validation or the upload failed.
     func save() async -> Item? {
         triedToSave = true
-        guard let subject, let cutout = shownCutout, draft.isValid, stage == .review else { return nil }
+        guard !rendering, let subject, let cutout = shownCutout, draft.isValid, stage == .review else { return nil }
         stage = .saving
         problem = nil
         let item = draft.makeItem(id: itemID, owner: ownerID)
-        let turns = quarterTurns
+        let turns = usesStudio ? 0 : quarterTurns
         guard let png = await Self.stored(cutout.png, quarterTurns: turns),
               let preview = turns == 0 ? cutout.preview : UIImage(data: png)
         else {
@@ -172,7 +211,7 @@ final class AddItemModel {
 
     /// Turning and shrinking redraw the whole PNG, so they stay off the main thread.
     @concurrent
-    private nonisolated static func stored(_ png: Data, quarterTurns: Int) async -> Data? {
+    nonisolated static func stored(_ png: Data, quarterTurns: Int) async -> Data? {
         CutoutRenderer.storedCutout(png, quarterTurns: quarterTurns)
     }
 

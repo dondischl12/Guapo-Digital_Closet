@@ -9,6 +9,7 @@ import {
     type DragEvent,
     type RefObject,
 } from "react";
+import { reshootPhoto } from "../../data/studio";
 import { Camera, Images, RotateCw, Undo2 } from "lucide-react";
 import { isDraftValid, STAGE_ASPECT_RATIO } from "../../core";
 import type { ItemDraft } from "../../core";
@@ -93,6 +94,39 @@ function AddPieceSession({ open, onClose }: Props) {
     /** The copy of the photo the cutout is cut from, while the download offer waits. */
     const cutSource = useRef<ImageBitmap | null>(null);
     const saving = useRef(false);
+    const [queue, setQueue] = useState<File[]>([]);
+    const [studio, setStudio] = useState<CutoutImage | null>(null);
+    const [usingStudio, setUsingStudio] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const active = usingStudio ? studio : null;
+    useEffect(
+        () => () => {
+            if (studio) URL.revokeObjectURL(studio.previewUrl);
+        },
+        [studio],
+    );
+    const resetStudio = () => {
+        setStudio(null);
+        setUsingStudio(false);
+        setBusy(false);
+    };
+    const reshoot = async () => {
+        if (!state.photo || !backend.reshoot || busy || saving.current) return;
+        const controller = startWork();
+        const { signal } = controller;
+        setBusy(true);
+        try {
+            const result = await reshootPhoto(backend, state.photo.original, signal);
+            signal.throwIfAborted();
+            setStudio({ ...result, previewUrl: URL.createObjectURL(result.png) });
+            setUsingStudio(true);
+        } catch {
+            if (!signal.aborted)
+                toast.show("Studio couldn't make a clean version. Your photo is still available.");
+        } finally {
+            if (!signal.aborted) setBusy(false);
+        }
+    };
     /** What focus moves to when the stage changes: the top of the new stage. */
     const heading = useRef<HTMLDivElement>(null);
     const shownStage = useRef<string>(state.stage);
@@ -163,7 +197,10 @@ function AddPieceSession({ open, onClose }: Props) {
         cutSource.current = null;
     };
 
-    const pick = (file: File | undefined) => {
+    const pick = (files: File[]) => {
+        const [file, ...remaining] = files;
+        setQueue(remaining);
+        resetStudio();
         if (!file) return;
         const controller = startWork();
         dispatch({ type: "pick" });
@@ -299,13 +336,19 @@ function AddPieceSession({ open, onClose }: Props) {
     const startOver = () => {
         work.current?.abort();
         dropCutSource();
+        resetStudio();
+        if (queue.length) {
+            pick(queue);
+            return;
+        }
         dispatch({ type: "startOver" });
     };
 
     const save = async () => {
         dispatch({ type: "saveAttempted" });
         const { photo, draft, aiTags } = state;
-        const image = savedImage(state);
+        const image = active?.png ?? savedImage(state);
+        if (busy) return;
         if (saving.current || !canSave(state) || !photo || !image || !isDraftValid(draft)) return;
         saving.current = true;
         dispatch({ type: "saveStarted" });
@@ -313,7 +356,11 @@ function AddPieceSession({ open, onClose }: Props) {
         try {
             // A cutout is stored as a small palette PNG, turned upright; a
             // piece that keeps its photo is stored as it is.
-            stored = showsCutout(state) ? await storedCutout(image, savedTurns(state)) : image;
+            stored = active
+                ? await storedCutout(active.png, 0)
+                : showsCutout(state)
+                  ? await storedCutout(image, savedTurns(state))
+                  : image;
         } catch (error) {
             dispatch({
                 type: "saveFailed",
@@ -325,7 +372,7 @@ function AddPieceSession({ open, onClose }: Props) {
         const item = newPieceItem(
             draft,
             { id: crypto.randomUUID(), owner: session.userId, createdAt: Date.now() },
-            showsCutout(state),
+            !!active || showsCutout(state),
         );
         // Shown from memory at once; the grid never waits on a download.
         photos.remember(item.imagePath, photo.original);
@@ -333,7 +380,8 @@ function AddPieceSession({ open, onClose }: Props) {
         try {
             const saved = await closet.add(item, aiTags, photo.original, stored);
             toast.show(`Added ${saved.name}`);
-            onClose();
+            if (queue.length) pick(queue);
+            else onClose();
         } catch (error) {
             photos.forget(item.imagePath);
             photos.forget(item.cutoutPath);
@@ -386,9 +434,12 @@ function AddPieceSession({ open, onClose }: Props) {
                     <Choosing
                         titleId={titleId}
                         heading={heading}
+                        next={queue.length ? startOver : null}
                         problem={state.problem}
                         hasCamera={hasCamera}
-                        onPick={pick}
+                        onPick={(files) => {
+                            pick([...files, ...queue]);
+                        }}
                     />
                 ) : null}
                 {state.stage === "preparing" ? (
@@ -411,6 +462,18 @@ function AddPieceSession({ open, onClose }: Props) {
                 ) : null}
                 {state.stage === "review" || state.stage === "saving" ? (
                     <Review
+                        remaining={queue.length}
+                        active={active}
+                        studioReady={!!studio}
+                        busy={busy}
+                        onStudio={
+                            backend.reshoot
+                                ? () => {
+                                      if (studio) setUsingStudio(!usingStudio);
+                                      else void reshoot();
+                                  }
+                                : null
+                        }
                         state={state}
                         titleId={titleId}
                         heading={heading}
@@ -428,7 +491,9 @@ function AddPieceSession({ open, onClose }: Props) {
                         }}
                         onRetake={startOver}
                         onFillIn={fillInMyself}
-                        onRetry={retryTagging}
+                        onRetry={() => {
+                            if (!busy) retryTagging();
+                        }}
                         onSave={() => {
                             void save();
                         }}
@@ -442,6 +507,7 @@ function AddPieceSession({ open, onClose }: Props) {
 // MARK: Choosing
 
 function Choosing({
+    next,
     titleId,
     heading,
     problem,
@@ -450,9 +516,10 @@ function Choosing({
 }: {
     readonly titleId: string;
     readonly heading: RefObject<HTMLDivElement | null>;
+    readonly next: (() => void) | null;
     readonly problem: string | null;
     readonly hasCamera: boolean;
-    readonly onPick: (file: File | undefined) => void;
+    readonly onPick: (files: File[]) => void;
 }) {
     const camera = useRef<HTMLInputElement>(null);
     const library = useRef<HTMLInputElement>(null);
@@ -477,7 +544,7 @@ function Choosing({
             onDrop={(event) => {
                 event.preventDefault();
                 setDragging(false);
-                onPick(event.dataTransfer.files[0]);
+                onPick(Array.from(event.dataTransfer.files));
             }}
         >
             <div className={styles.intro} ref={heading} tabIndex={-1}>
@@ -518,6 +585,11 @@ function Choosing({
             ) : null}
 
             <div className={styles.actions}>
+                {next ? (
+                    <Button variant="light" block onClick={next}>
+                        Continue with next photo
+                    </Button>
+                ) : null}
                 {hasCamera ? (
                     <Button
                         variant="light"
@@ -538,7 +610,7 @@ function Choosing({
                         library.current?.click();
                     }}
                 >
-                    {hasCamera ? "Choose from library" : "Choose a photo"}
+                    Choose one or more photos
                 </Button>
             </div>
 
@@ -555,21 +627,22 @@ function PhotoInput({
 }: {
     readonly ref: RefObject<HTMLInputElement | null>;
     readonly capture?: boolean;
-    readonly onPick: (file: File | undefined) => void;
+    readonly onPick: (files: File[]) => void;
 }) {
     return (
         <input
             ref={ref}
             type="file"
             accept="image/*"
+            multiple={!capture}
             capture={capture ? "environment" : undefined}
             hidden
             tabIndex={-1}
             onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
+                const files = Array.from(event.currentTarget.files ?? []);
                 // Picking the same photo again still counts as a pick.
                 event.currentTarget.value = "";
-                onPick(file);
+                if (files.length) onPick(files);
             }}
         />
     );
@@ -597,6 +670,11 @@ function HangerIcon({ className }: { readonly className?: string }) {
 // MARK: Review
 
 function Review({
+    remaining,
+    active,
+    studioReady,
+    busy,
+    onStudio,
     state,
     titleId,
     heading,
@@ -609,6 +687,11 @@ function Review({
     onRetry,
     onSave,
 }: {
+    readonly remaining: number;
+    readonly active: CutoutImage | null;
+    readonly studioReady: boolean;
+    readonly busy: boolean;
+    readonly onStudio: (() => void) | null;
     readonly state: AddPieceState;
     readonly titleId: string;
     readonly heading: RefObject<HTMLDivElement | null>;
@@ -624,16 +707,18 @@ function Review({
     const isSaving = state.stage === "saving";
     const tagging = state.tagging;
     const photo = state.photo;
-    const cutout = useTurnedCutout(shownCutout(state), state.quarterTurns);
+    const cutout = useTurnedCutout(active ?? shownCutout(state), active ? 0 : state.quarterTurns);
 
     return (
         <div className={styles.review}>
             <div className={styles.reviewHeader} ref={heading} tabIndex={-1}>
                 <Kicker as="h2">
-                    <span id={titleId}>New piece</span>
+                    <span id={titleId}>
+                        {remaining ? String(remaining) + " more after this" : "New piece"}
+                    </span>
                 </Kicker>
                 <Button variant="quiet" icon={Undo2} disabled={isSaving} onClick={onRetake}>
-                    Retake
+                    {remaining ? "Skip" : "Retake"}
                 </Button>
             </div>
 
@@ -662,7 +747,30 @@ function Review({
                             )}
                         </div>
                     </Linen>
-                    {photo.cutout ? (
+                    {onStudio && tagging.kind !== "running" ? (
+                        <div>
+                            <Button
+                                block
+                                variant="outline"
+                                disabled={busy || isSaving}
+                                onClick={onStudio}
+                            >
+                                {busy
+                                    ? "Creating studio photo…"
+                                    : studioReady
+                                      ? active
+                                          ? "Compare with original"
+                                          : "Use AI studio photo"
+                                      : "AI studio reshoot"}
+                            </Button>
+                            <p className={styles.hint} role="status">
+                                {studioReady
+                                    ? "Check the logo, color and shape before saving."
+                                    : "Sends a small copy of your photo to Cloudflare AI. Your original stays saved."}
+                            </p>
+                        </div>
+                    ) : null}
+                    {photo.cutout && !active ? (
                         <div className={styles.cutoutToggles}>
                             {state.keepsBackground ? null : (
                                 <Button
@@ -700,10 +808,10 @@ function Review({
                             </Button>
                         </div>
                     ) : null}
-                    {!photo.cutout && state.cutoutNote ? (
+                    {!active && !photo.cutout && state.cutoutNote ? (
                         <p className={styles.hint}>{state.cutoutNote}</p>
                     ) : null}
-                    {cutout && photo.cutout?.runsOffPhoto ? (
+                    {!active && cutout && photo.cutout?.runsOffPhoto ? (
                         <p className={styles.notice}>
                             <AccentDot />
                             <span>
@@ -770,7 +878,7 @@ function Review({
 
             <Button
                 block
-                disabled={tagging.kind === "running"}
+                disabled={busy || tagging.kind === "running"}
                 aria-disabled={isSaving || undefined}
                 className={isSaving ? styles.busy : undefined}
                 onClick={onSave}
@@ -780,6 +888,8 @@ function Review({
                         <Spinner />
                         Saving…
                     </>
+                ) : remaining ? (
+                    "Save and continue"
                 ) : (
                     "Save to wardrobe"
                 )}

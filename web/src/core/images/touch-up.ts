@@ -156,7 +156,7 @@ export function touchUp(
   const brightness = luminance(red, green, blue);
   const local = localAverage(brightness, inside, side / 8, width, height);
   const median = medianAt(brightness, samples);
-  const strength = oneTone ? 0.85 : 0.35;
+  const strength = oneTone ? 0.93 : 0.48;
   for (let index = 0; index < count; index += 1) {
     const ratio = median / Math.max(at(local, index), 1e-4);
     const factor = clamp(Math.pow(ratio, strength), 0.5, 2);
@@ -190,7 +190,7 @@ export function touchUp(
   for (let index = 0; index < count; index += 1) {
     const current = at(logBrightness, index);
     const weave = current - at(fine, index);
-    const target = at(smooth, index) + 0.35 * weave;
+    const target = at(smooth, index) + 0.48 * weave;
     const change = (target - current) * amount * at(alpha, index);
     scalePixel(channels, index, Math.exp(change));
   }

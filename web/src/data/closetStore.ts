@@ -143,6 +143,27 @@ export class ClosetStore extends Store<ClosetState> {
     });
   }
 
+  async saveStudio(item: Item, png: Blob): Promise<string> {
+    return this.change(async (epoch) => {
+      if (!this.backend.setCutout || this.item(item.id)?.cutoutPath !== item.cutoutPath)
+        throw new BackendError({ kind: "notFound" });
+      const path =
+        item.cutoutPath.slice(0, item.cutoutPath.lastIndexOf("/") + 1) +
+        "studio-" +
+        crypto.randomUUID() +
+        ".png";
+      await this.backend.replacePhoto(path, png);
+      if (epoch !== this.epoch) throw new BackendError({ kind: "notSignedIn" });
+      const saved = await this.backend.setCutout(item, path);
+      if (epoch !== this.epoch) throw new BackendError({ kind: "notSignedIn" });
+      this.replace(saved);
+      this.persist();
+      if (item.cutoutPath !== item.imagePath) await this.removePhotos([item.cutoutPath], epoch);
+      if (epoch !== this.epoch) throw new BackendError({ kind: "notSignedIn" });
+      return path;
+    });
+  }
+
   async update(item: Item): Promise<void> {
     const previous = this.item(item.id);
     if (!previous) throw new BackendError({ kind: "notFound" });

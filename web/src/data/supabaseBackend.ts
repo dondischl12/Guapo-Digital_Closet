@@ -176,6 +176,30 @@ export class SupabaseBackend implements ClosetBackend {
     }
   }
 
+  async setCutout(item: Item, path: string): Promise<Item> {
+    const row = await run(
+      this.client
+        .from("items")
+        .update({ cutout_path: path })
+        .eq("id", item.id)
+        .eq("cutout_path", item.cutoutPath)
+        .select(ITEM_COLUMNS)
+        .single(),
+    );
+    return decodeItemRow(row);
+  }
+
+  async reshoot(jpeg: Blob, signal: AbortSignal): Promise<Blob> {
+    const reply = (await callFunction(
+      this.client,
+      this.config,
+      "studio",
+      { image: { mime_type: "image/jpeg", data: await toBase64(jpeg) } },
+      signal,
+    )) as { image: string };
+    return new Blob([Uint8Array.from(atob(reply.image), (c) => c.charCodeAt(0))]);
+  }
+
   async tag(jpeg: Blob, signal?: AbortSignal): Promise<TagItemResponse> {
     const data = await toBase64(jpeg);
     const json = await callFunction(

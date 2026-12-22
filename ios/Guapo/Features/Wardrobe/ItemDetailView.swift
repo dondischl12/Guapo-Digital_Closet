@@ -12,6 +12,8 @@ struct ItemDetailView: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.dismiss) private var dismiss
 
+    @State private var candidate: CutoutPicture?
+    @State private var studioBusy = false
     @State private var isEditing = false
     @State private var isConfirmingDelete = false
     @State private var isDeleting = false
@@ -32,6 +34,52 @@ struct ItemDetailView: View {
         }
         .background(Palette.ground)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func studioControls(_ item: Item, provider: any StudioBackend) -> some View {
+        VStack(spacing: Spacing.s) {
+            if let candidate {
+                Image(uiImage: candidate.preview).resizable().scaledToFit().frame(height: 240)
+                    .accessibilityLabel("Studio preview")
+                Text("Compare the color, logo and shape with the photo above.").font(Typography.small)
+                Button("Use studio photo") {
+                    Task { await saveStudio(candidate, item: item) }
+                }.buttonStyle(.outlineCapsule)
+                Button("Keep current photo") { self.candidate = nil }.buttonStyle(.quiet)
+            } else {
+                Button("AI studio reshoot") {
+                    Task {
+                        guard !studioBusy else { return }
+                        studioBusy = true
+                        defer { studioBusy = false }
+                        do {
+                            let original = try await app.backend.downloadPhoto(at: item.imagePath)
+                            candidate = try await AddItemModel.render(original, via: provider)
+                        } catch {
+                            toasts.show("Studio couldn't make a clean version. Your photo is unchanged.")
+                        }
+                    }
+                }.buttonStyle(.outlineCapsule)
+                Text("Sends a small copy of the original to Cloudflare AI. Preview before saving.").font(Typography.small)
+            }
+            if studioBusy { ProgressView() }
+        }.disabled(studioBusy)
+    }
+
+    private func saveStudio(_ photo: CutoutPicture, item: Item) async {
+        guard !studioBusy else { return }
+        studioBusy = true
+        defer { studioBusy = false }
+        do {
+            guard let png = await AddItemModel.stored(photo.png, quarterTurns: 0) else { throw SubjectLiftError.encodingFailed }
+            let path = try await closet.saveStudio(png, for: item)
+            images.store(png, preview: photo.preview, for: path)
+            images.forget([item.cutoutPath])
+            candidate = nil
+            toasts.show("Studio photo saved")
+        } catch {
+            toasts.show("Couldn't save this photo. Refresh and try again.")
+        }
     }
 
     private func content(_ item: Item) -> some View {
@@ -68,6 +116,8 @@ struct ItemDetailView: View {
                     .font(Typography.body)
                     .foregroundStyle(Palette.taupe)
                 }
+
+                if let studio = app.backend as? any StudioBackend { studioControls(item, provider: studio) }
 
                 if item.isAvailable {
                     Button {

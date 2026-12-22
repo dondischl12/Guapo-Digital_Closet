@@ -120,6 +120,7 @@ export interface ModelCall<T> {
   /** Reads the model's text. Not ok means "ask once more, with this reason". */
   readonly parse: (text: string) => Outcome<T>;
   readonly retryPrompt: (reason: string) => string;
+  readonly singleAttempt?: boolean;
   /** How a provider refusal reads. Default: 422 image_rejected. */
   readonly refusal?: { readonly code: ErrorCode; readonly message: string };
 }
@@ -308,7 +309,7 @@ export function createModelHandler<Body, T>(
           attempt,
           reason: outcome.reason.slice(0, 300),
         });
-        if (correctiveRetryUsed) break;
+        if (call.singleAttempt || correctiveRetryUsed) break;
         correctiveRetryUsed = true;
         prompt = call.retryPrompt(outcome.reason);
       } catch (error) {
@@ -329,7 +330,7 @@ export function createModelHandler<Body, T>(
         });
 
         failure = error;
-        if (!error.retryable || transientRetryUsed) break;
+        if (call.singleAttempt || !error.retryable || transientRetryUsed) break;
         transientRetryUsed = true;
         if (deps.retryDelayMs !== 0) {
           await new Promise((resolve) => setTimeout(resolve, deps.retryDelayMs ?? 600));

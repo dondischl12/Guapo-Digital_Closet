@@ -4,7 +4,7 @@ import Supabase
 
 /// The live backend: Supabase Auth, Postgres (via PostgREST), Storage and
 /// Edge Functions, all through the official supabase-swift SDK.
-final class SupabaseService: AuthService, ClosetBackend {
+final class SupabaseService: AuthService, ClosetBackend, StudioBackend {
     let client: SupabaseClient
 
     /// Columns the app reads. Skips `embedding` (512 floats) and `ai_tags`.
@@ -198,6 +198,32 @@ final class SupabaseService: AuthService, ClosetBackend {
                 options: FunctionInvokeOptions(body: TagItemRequest(jpeg: jpeg), timeoutInterval: 45)
             )
         }
+    }
+
+    private nonisolated struct StudioResponse: Decodable, Sendable {
+        let image: Data
+    }
+
+    func setCutout(_ path: String, for item: Item) async throws -> Item {
+        try await translating {
+            try await client.from("items")
+                .update(["cutout_path": path], returning: .representation)
+                .eq("id", value: item.id)
+                .eq("cutout_path", value: item.cutoutPath)
+                .select(Self.itemColumns)
+                .single()
+                .execute()
+                .value
+        }
+    }
+
+    func reshoot(jpeg: Data) async throws -> Data {
+        let response: StudioResponse = try await translating {
+            try await client.functions.invoke(
+                "studio", options: FunctionInvokeOptions(body: TagItemRequest(jpeg: jpeg), timeoutInterval: 45)
+            )
+        }
+        return response.image
     }
 
     // MARK: Stylist
