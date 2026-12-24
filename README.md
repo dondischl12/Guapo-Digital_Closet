@@ -1,5 +1,7 @@
 # Guapo
 
+[Explore the fashion coach library](docs/fashion/README.md) for design references, outfit examples, swap guidance and the recommendation review plan.
+
 A closet and stylist for you and your friends, on iPhone and on the web.
 Photograph a piece of clothing, and Guapo lifts it off the background,
 straightens it and touches it up like a catalog shot (all on your device),
