@@ -145,6 +145,51 @@ export class LocalStylist {
     return this.#pick(count, scored, variety, generator);
   }
 
+  #combinations(): ScoredLook[] | null {
+    const pool = this.pool;
+    const pinned = pool.item(pool.context.pinned);
+    const pin = pinned ? pool.slotOf(pinned) : null;
+    const forecast = pool.context.weather;
+    const season = currentSeason(pool.today);
+    const cool = forecast ? forecast.lowC < 17 : season === "winter" || season === "fall";
+    const coat = forecast ? needsLayer(forecast) : cool;
+    const results: ScoredLook[] = [];
+    for (const base of [["top", "bottom"], ["full_body"]] as OutfitSlot[][]) {
+      const slots: OutfitSlot[] = [...base, "shoes", "outerwear", "layer", "accessory"];
+      if (base.includes("full_body") && pin !== "layer") slots.splice(slots.indexOf("layer"), 1);
+      const choices = slots.map((slot) => {
+        if (slot === pin) return [pool.context.pinned];
+        const ids = pool.candidates(slot).map((i) => i.id);
+        switch (slot) {
+          case "shoes":
+            return ids.length ? ids : [null];
+          case "outerwear":
+            return coat && ids.length ? ids : [null];
+          case "layer":
+            return cool ? [null, ...ids] : [null];
+          case "accessory":
+            return pool.context.rediscover ? [null, ...ids] : [null];
+          default:
+            return ids;
+        }
+      });
+      if (choices.some((ids) => !ids.length)) continue;
+      const size = choices.reduce((n, ids) => Math.min(513, n * ids.length), 1);
+      if (size + results.length > 512) return null;
+      for (let index = 0; index < size; index++) {
+        let offset = index,
+          look = EMPTY_LOOK;
+        for (const [i, slot] of slots.entries()) {
+          const ids = choices[i] ?? [null];
+          look = lookSetting(look, ids[offset % ids.length] ?? null, slot);
+          offset = Math.floor(offset / ids.length);
+        }
+        if (!this.problems(look).length) results.push({ look, score: this.score(look).total });
+      }
+    }
+    return results;
+  }
+
   /** The slots a look should fill today. */
   #slots(generator: RandomNumberGenerator): OutfitSlot[] {
     const pool = this.pool;
@@ -334,6 +379,52 @@ export class LocalStylist {
       options.find((option) => rangeContains(wanted, option.item.warmth ?? 3))?.item ??
       options[0]?.item
     );
+  }
+
+  recommendations(
+    proposals: readonly StyledLook[],
+    previous: readonly Look[],
+    generator: RandomNumberGenerator,
+  ): StyledLook[] {
+    let candidates = proposals.map((p) => ({ look: p.look, score: p.score + 0.035 }));
+    const known = new Map(proposals.map((p) => [lookKey(p.look), p]));
+    if (!proposals.length || this.pool.context.request === null) {
+      const local = this.#combinations() ?? this.looks(12, generator, 0.008);
+      for (const option of local) if (!known.has(lookKey(option.look))) candidates.push(option);
+    }
+    const recent = new Set(previous.map(lookKey));
+    const selected: StyledLook[] = [];
+    const names = new Set(proposals.map((p) => p.name));
+    const best = Math.max(...candidates.map((c) => c.score));
+    candidates = candidates.filter((c) => c.score >= best - 0.115);
+    const similarity = (a: Look, b: Look) => {
+      const same = (a.layer ?? a.top ?? a.full_body) === (b.layer ?? b.top ?? b.full_body);
+      if (same && a.bottom === b.bottom) return 0.085;
+      if (same) return 0.026;
+      return lookDifference(a, b) < 2 ? 0.014 : 0;
+    };
+    const utility = (c: ScoredLook) =>
+      c.score -
+      Math.max(0, ...selected.map((p) => similarity(c.look, p.look))) -
+      (recent.has(lookKey(c.look)) ? 0.12 : 0);
+    while (selected.length < 3 && candidates.length) {
+      const winner = candidates.reduce((a, b) => (utility(b) > utility(a) ? b : a));
+      candidates = candidates.filter((c) => c !== winner);
+      const proposal = known.get(lookKey(winner.look));
+      if (proposal) {
+        selected.push(proposal);
+        names.add(proposal.name);
+      } else {
+        const pieces = this.pieces(winner.look);
+        const name = lookName(
+          OUTFIT_SLOTS.flatMap((slot) => pieces[slot] ?? []),
+          names,
+        );
+        names.add(name);
+        selected.push({ ...winner, name, reason: lookReason(pieces, this.pool), source: "local" });
+      }
+    }
+    return selected;
   }
 
   // MARK: Styled looks

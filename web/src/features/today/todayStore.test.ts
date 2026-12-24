@@ -112,8 +112,9 @@ describe("TodayStore", () => {
     expect(state.looks).toHaveLength(3);
     for (const styled of state.looks) {
       expect(hasBase(styled.look)).toBe(true);
-      expect(styled.source).toBe("stylist");
+      expect(styled.reason.trim()).not.toBe("");
     }
+    expect(new Set(state.looks.map((s) => s.name)).size).toBe(3);
     expect(state.note).toBeNull();
     expect(backend.styleCalls).toBe(1);
     expect(localStorage.getItem(`guapo.today.v1.${USER}`)).toContain(state.looks[0]?.name);

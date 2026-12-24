@@ -4,9 +4,26 @@
     gap: var(--l);
 }
 
-.header {
+.actions {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--xs);
+    align-items: center;
+}
+.bestRow[aria-pressed="true"],
+.tile[aria-pressed="true"] {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--ground);
+    padding-bottom: var(--s);
+    border-bottom: 1px solid var(--outline);
+    display: flex;
+    align-items: center;
     gap: var(--m);
 }
 
@@ -28,7 +45,7 @@
 }
 
 .preview {
-    width: 112px;
+    width: min(49%, 30dvh, 240px);
     flex: none;
     --radius-stage: 18px;
 }

@@ -464,7 +464,7 @@ export function looksFromStyleResponse(
     const key = lookKey(look);
     if (seen.has(key)) return;
     seen.add(key);
-    const rankBonus = 0.02 * (response.outfits.length - rank);
+    const rankBonus = 0.005 * (response.outfits.length - rank);
     looks.push({
       look,
       name: clip(name, 40),

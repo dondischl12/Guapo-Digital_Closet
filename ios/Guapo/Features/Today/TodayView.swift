@@ -40,7 +40,7 @@ struct TodayView: View {
             .onChange(of: page) { if let page, page != today.selection { today.selection = page } }
             .sheet(item: $swapSlot) { slot in
                 SwapSheet(slot: slot)
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents([.large])
                     .presentationCornerRadius(Radius.sheet)
                     .presentationBackground(Palette.ground)
             }

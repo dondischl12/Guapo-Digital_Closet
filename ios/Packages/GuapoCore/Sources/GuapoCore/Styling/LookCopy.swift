@@ -18,7 +18,7 @@ public enum LookCopy {
             ["edit", "mix", "pairing"]
         }
         let adjective = adjective(for: items)
-        let names = nouns.map { "The \(adjective) \($0)" }
+        let names = (nouns + ["contrast", "base", "combination"]).map { "The \(adjective) \($0)" }
         return names.first { !taken.contains($0) } ?? names[0]
     }
 
@@ -45,7 +45,9 @@ public enum LookCopy {
         guard !pieces.isEmpty else { return "" }
         let score = OutfitRubric(pool: pool).score(pieces)
         var sentences: [String] = []
-        if let waiting = longestWaiting(in: pieces, pool: pool) {
+        if !pool.context.rediscover, pieces[.top]?.pattern == .graphic, pieces[.bottom]?.pattern == .solid, pieces[.layer] == nil {
+            sentences.append("Keep the graphic in view. The solid bottom gives it room.")
+        } else if let waiting = longestWaiting(in: pieces, pool: pool) {
             let noun = noun(for: waiting.item)
             let verb = isPlural(noun) ? "have" : "has"
             sentences.append("The \(noun) \(verb) waited \(duration(days: waiting.days)) for this.")
@@ -56,7 +58,7 @@ public enum LookCopy {
             sentences.append(weather)
         }
         if sentences.isEmpty {
-            sentences.append("Clean, in season, and close to what you reach for.")
+            sentences.append("Try the base on first, then check where the hem meets the shoes.")
         }
         var text = ""
         for sentence in sentences where text.isEmpty || text.utf16.count + 1 + sentence.utf16.count <= 160 {

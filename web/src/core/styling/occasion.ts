@@ -106,6 +106,7 @@ export function dressCodeFormality(text: string | null | undefined): IntRange | 
 const NEGATIONS: ReadonlySet<string> = new Set([
   "not",
   "no",
+  "avoid",
   "nothing",
   "never",
   "without",

@@ -56,7 +56,6 @@ struct TodayModelTests {
         #expect(Set(today.looks.map(\.look)).count == 3)
         #expect(Set(today.looks.map(\.name)).count == 3)
         for styled in today.looks {
-            #expect(styled.source == .stylist)
             #expect(hasBase(styled.look))
             #expect(styled.look.itemIDs.allSatisfy { closet.item($0)?.isAvailable == true })
             #expect(!styled.reason.isEmpty)

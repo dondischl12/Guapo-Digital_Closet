@@ -458,7 +458,7 @@ export class TodayStore extends Store<TodayState> {
 
   /** Three more looks for the same day. */
   shuffle(): void {
-    this.restyle();
+    this.restyle(this.state.looks.map((p) => p.look));
   }
 
   /** Swap sheet result. Null removes an optional piece (layer, accessory). */
@@ -528,14 +528,14 @@ export class TodayStore extends Store<TodayState> {
   // MARK: Styling
 
   /** Asks again with the current choices, cancelling a request in flight. */
-  restyle(): void {
+  restyle(previous: readonly Look[] = []): void {
     this.styling?.abort();
     const controller = new AbortController();
     this.styling = controller;
-    void this.style(controller);
+    void this.style(controller, previous);
   }
 
-  private async style(controller: AbortController): Promise<void> {
+  private async style(controller: AbortController, previous: readonly Look[]): Promise<void> {
     const userId = this.userId;
     if (!userId) return;
     const { signal } = controller;
@@ -571,7 +571,7 @@ export class TodayStore extends Store<TodayState> {
       note = fallbackNote(error);
     }
     if (cancelled() || this.userId !== userId) return;
-    if (styled.length === 0) styled = stylist.styledLooks(3, this.generator);
+    styled = stylist.recommendations(styled, previous, this.generator);
     this.finish(controller, styled, pool, readAs, note);
   }
 

@@ -12,7 +12,7 @@ function colorList(filter: (color: (typeof COLORS)[number]) => boolean): string 
 }
 
 const FRESHNESS =
-  "\n- Freshness. Prefer pieces with high idle_days: they have waited. Spread them across outfits instead of leaning on one favorite.";
+  "\n- Freshness. Use idle_days only to break ties between equally suitable looks unless rediscover is requested.";
 
 /**
  * What makes an outfit good, highest weight first. Building outfits also
@@ -22,13 +22,9 @@ export function rubric(options: { readonly freshness: boolean }): string {
   return `How an outfit is judged, highest weight first
 
 High
-- Silhouette and proportion. Balance volume: a wide or relaxed leg wants a boxy, cropped or tucked top; slim goes with slim; oversized works only when every piece commits to it. Watch where the hem meets the rise: a top that ends at the hip over a low or mid rise cuts the body in half, so it wants a high rise or a tuck; a cropped top wants a high rise; a long top wants a slimmer leg. A coat or jacket is clearly longer or clearly shorter than what's under it.
-- Personal fit. A piece's fit_notes and the profile notes describe this body. They are hard constraints whenever they bear on a pairing: "crops short on me" with a long torso means that piece only with a high rise or a layer over it. Use height for proportion: long, unbroken lines suit a tall frame; cropped and high-waisted lengths help a shorter one.${
-    options.freshness ? FRESHNESS : ""
-  }
-
-Medium
-- Color. A tonal or neutral base with at most one accent color. Light against dark between top and bottom, unless the whole look is deliberately tonal. Keep undertones consistent: warm with warm, cool with cool; black and white go with either.
+- Silhouette and proportion. Trace shoulder, top hem, trouser rise and shoe. With a wide leg try a short or tucked top, or commit to relaxed volume with a clear hem. Make layered lengths look intentional. These are starting points.
+- Personal fit. Honor fit_notes, comfort and profile constraints. Never prescribe a shape based on height or judge a body.
+- Color. Start with a tonal or neutral base and one accent unless the request calls for more. Light against dark between top and bottom, unless the whole look is deliberately tonal. Use a repeated color to connect a warm and cool mix.
   Neutrals (a base): ${colorList((color) => color.neutral)}.
   Accents: ${colorList((color) => !color.neutral)}.
   Warm: ${colorList((color) => color.temperature === "warm")}. Cool: ${
@@ -38,7 +34,9 @@ Medium
 - Cohesion. The pieces share a vibe. Shoes anchor the vibe, so they must agree with the rest.
 
 Low to medium
-- Texture and fabric. Mix surfaces (knit with denim, suede with wool) rather than one flat finish. Fabric weight matches the weather.`;
+- Texture and fabric. Mix surfaces (knit with denim, suede with wool) rather than one flat finish. Fabric weight matches the weather.${
+    options.freshness ? FRESHNESS : ""
+  }`;
 }
 
 const OCCASION_NOTES: Record<string, string> = {

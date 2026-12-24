@@ -113,6 +113,50 @@ public struct LocalStylist: Sendable {
         return pick(count: count, from: scored, variety: variety, using: &generator)
     }
 
+    private func options(_ slot: OutfitSlot, pin: OutfitSlot?, coat: Bool, cool: Bool) -> [UUID?] {
+        if slot == pin { return [pool.context.pinned] }
+        let ids = pool.candidates(for: slot).map { Optional($0.id) }
+        switch slot {
+        case .shoes: return ids.isEmpty ? [nil] : ids
+        case .outerwear: return coat && !ids.isEmpty ? ids : [nil]
+        case .layer: return cool ? [nil] + ids : [nil]
+        case .accessory: return pool.context.rediscover ? [nil] + ids : [nil]
+        default: return ids
+        }
+    }
+
+    /// Enumerate small closets exactly. Bound work before constructing the product.
+    private func combinations() -> [ScoredLook]? {
+        let pin = pool.item(pool.context.pinned).map(pool.slot(of:))
+        let forecast = pool.context.weather
+        let season = Season.current(for: pool.today)
+        let cool = forecast.map { $0.lowC < 17 } ?? (season == .winter || season == .fall)
+        let coat = forecast?.needsLayer ?? cool
+        var results: [ScoredLook] = []
+        for base in [[OutfitSlot.top, .bottom], [.fullBody]] {
+            var slots = base + [.shoes, .outerwear, .layer, .accessory]
+            if base.contains(.fullBody), pin != .layer { slots.removeAll { $0 == .layer } }
+            let choices: [[UUID?]] = slots.map { slot in
+                options(slot, pin: pin, coat: coat, cool: cool)
+            }
+            if choices.contains(where: \.isEmpty) { continue }
+            let size = choices.reduce(1) { min(513, $0 * $1.count) }
+            guard size + results.count <= 512 else { return nil }
+            for index in 0..<size {
+                var offset = index
+                var look = Look()
+                for (slot, ids) in zip(slots, choices) {
+                    look.set(ids[offset % ids.count], for: slot)
+                    offset /= ids.count
+                }
+                if problems(with: look.pieces).isEmpty {
+                    results.append(ScoredLook(look: look, score: score(look).total))
+                }
+            }
+        }
+        return results
+    }
+
     /// The slots a look should fill today.
     private func slots(using generator: inout some RandomNumberGenerator) -> [OutfitSlot] {
         var slots: [OutfitSlot] = []
@@ -326,6 +370,56 @@ extension LocalStylist {
                 score: scored.score
             )
         }
+    }
+
+    /// Select a whole set, favoring different foundations over cosmetic changes.
+    /// The model keeps its own name and explanation only for an exact match.
+    public func recommendations(
+        from proposals: [StyledLook], avoiding previous: [Look], using generator: inout some RandomNumberGenerator
+    ) -> [StyledLook] {
+        var candidates = proposals.map { ScoredLook(look: $0.look, score: $0.score + 0.035) }
+        var seen = Set(proposals.map(\.look))
+        // Do not second-guess free text the local rules cannot interpret.
+        if proposals.isEmpty || pool.context.request == nil {
+            let local = combinations() ?? looks(count: 12, variety: 0.008, using: &generator)
+            for option in local where seen.insert(option.look).inserted { candidates.append(option) }
+        }
+        let recent = Set(previous)
+        var selected: [StyledLook] = []
+        var names = Set(proposals.map(\.name))
+        let best = candidates.map(\.score).max() ?? 0
+        candidates.removeAll { $0.score < best - 0.115 }
+        while selected.count < 3, !candidates.isEmpty {
+            func utility(_ option: ScoredLook) -> Double {
+                let penalty = selected.map { Self.similarity(option.look, $0.look) }.max() ?? 0
+                return option.score - penalty - (recent.contains(option.look) ? 0.12 : 0)
+            }
+            guard let winner = candidates.max(by: { utility($0) < utility($1) }) else { break }
+            candidates.removeAll { $0.look == winner.look }
+            if let proposal = proposals.first(where: { $0.look == winner.look }) {
+                selected.append(proposal)
+                names.insert(proposal.name)
+            } else {
+                let items = pieces(of: winner.look)
+                let name = LookCopy.name(for: OutfitSlot.allCases.compactMap { items[$0] }, avoiding: names)
+                names.insert(name)
+                selected.append(StyledLook(
+                    look: winner.look,
+                    name: name,
+                    reason: LookCopy.reason(for: items, pool: pool),
+                    source: .local,
+                    score: winner.score
+                ))
+            }
+        }
+        return selected
+    }
+
+    private static func similarity(_ a: Look, _ b: Look) -> Double {
+        let sameTop = (a[.layer] ?? a[.top] ?? a[.fullBody]) == (b[.layer] ?? b[.top] ?? b[.fullBody])
+        if sameTop, a[.bottom] == b[.bottom] { return 0.085 }
+        if sameTop { return 0.026 }
+        return difference(a, b) < 2 ? 0.014 : 0
     }
 
     /// A look after you changed it by hand: same name, a reason that matches

@@ -304,7 +304,7 @@ final class TodayModel {
 
     /// Three more looks for the same day.
     func shuffle() {
-        restyle()
+        restyle(avoiding: looks.map(\.look))
     }
 
     /// Swap sheet result. Nil removes an optional piece (outerwear, layer, accessory).
@@ -359,9 +359,9 @@ final class TodayModel {
     // MARK: Styling
 
     /// Asks again with the current choices, cancelling a request in flight.
-    func restyle() {
+    func restyle(avoiding previous: [Look] = []) {
         styleTask?.cancel()
-        styleTask = Task { await style() }
+        styleTask = Task { await style(avoiding: previous) }
     }
 
     /// Waits for styling in progress (tests, and pull to refresh).
@@ -369,7 +369,7 @@ final class TodayModel {
         await styleTask?.value
     }
 
-    private func style() async {
+    private func style(avoiding previous: [Look]) async {
         guard let userID else { return }
         phase = .styling
         await weather.prepare()
@@ -396,9 +396,7 @@ final class TodayModel {
             note = Copy.fallbackNote(for: error)
         }
         guard !Task.isCancelled, self.userID == userID else { return }
-        if styled.isEmpty {
-            styled = stylist.styledLooks(count: 3, using: &generator)
-        }
+        styled = stylist.recommendations(from: styled, avoiding: previous, using: &generator)
         finish(with: styled, pool: pool, readAs: readAs, note: note)
     }
 

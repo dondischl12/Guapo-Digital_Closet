@@ -381,7 +381,7 @@ extension StyleRequest {
             // Only a look that's kept counts as seen, so a later good copy isn't lost.
             let look = Look(pieces)
             guard seen.insert(look).inserted else { continue }
-            let rankBonus = 0.02 * Double(response.outfits.count - rank)
+            let rankBonus = 0.005 * Double(response.outfits.count - rank)
             looks.append(StyledLook(
                 look: look,
                 name: name.clipped(to: 40),

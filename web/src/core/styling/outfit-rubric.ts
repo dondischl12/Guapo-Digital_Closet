@@ -1,3 +1,6 @@
+import { GARMENT_COLORS, colorLabel, type GarmentColor } from "../taxonomy/garment-color";
+import { VIBES, vibeLabel } from "../taxonomy/taxonomy";
+import { mentionsPhrase } from "./occasion";
 import { OUTFIT_SLOTS } from "../flat-lay/outfit-slot";
 import type { OutfitSlot } from "../flat-lay/outfit-slot";
 import type { Item } from "../models/item";
@@ -29,12 +32,13 @@ export function dimensionWeight(dimension: RubricDimension): number {
     case "personalFit":
       return 3;
     case "freshness":
-      return 2.5;
+      return 0.8;
     case "color":
     case "formality":
     case "cohesion":
+      return 3;
     case "context":
-      return 2;
+      return 5;
     case "texture":
       return 1;
   }
@@ -98,9 +102,8 @@ const THIRSTY_SHOES = ["suede", "canvas", "mesh"];
 const WEATHERPROOF = ["nylon", "gabardine", "waxed", "gore", "shell", "rain", "parka", "puffer"];
 
 /**
- * Scores an outfit on the brief's rubric. Silhouette, personal fit and
- * freshness weigh most, because they decide whether you actually wear it;
- * color, formality and cohesion next; texture least. Weather, occasion and
+ * Scores an outfit on the brief's rubric. Prioritize the brief, weather, fit and cohesion.
+ * Wear history breaks close ties. Weather, occasion and
  * comfort are mostly hard filters (`CandidatePool`), with a soft score here
  * for the in-between cases.
  *
@@ -108,11 +111,31 @@ const WEATHERPROOF = ["nylon", "gabardine", "waxed", "gore", "shell", "rain", "p
  * compare across looks of any size.
  */
 export class OutfitRubric {
+  private readonly requested: ReadonlySet<Vibe>;
+  private readonly colors: readonly GarmentColor[];
+  private readonly avoided: ReadonlySet<GarmentColor>;
+  private readonly favored: ReadonlySet<Vibe>;
+  private readonly bounds: ReturnType<typeof contextFormality>;
   constructor(
     readonly context: StyleContext,
     readonly preferences: FitPreferences,
     readonly idleDays: ReadonlyMap<Uuid, number>,
-  ) {}
+  ) {
+    const text = context.request?.toLowerCase() ?? "";
+    this.requested = new Set(text ? VIBES.filter((v) => mentionsPhrase(vibeLabel(v), text)) : []);
+    this.colors = text ? GARMENT_COLORS.filter((c) => mentionsPhrase(colorLabel(c), text)) : [];
+    this.avoided = new Set(
+      text
+        ? GARMENT_COLORS.filter((c) =>
+            ["no ", "avoid ", "without ", "not "].some((p) =>
+              mentionsPhrase(p + colorLabel(c), text),
+            ),
+          )
+        : [],
+    );
+    this.favored = favoredVibes(context);
+    this.bounds = contextFormality(context);
+  }
 
   static fromPool(pool: CandidatePool): OutfitRubric {
     return new OutfitRubric(pool.context, pool.preferences, pool.idleDaysById);
@@ -227,7 +250,7 @@ export class OutfitRubric {
     const bottomColor = pieces.bottom === undefined ? null : dominantColor(pieces.bottom);
     if (topColor !== null && bottomColor !== null) {
       const delta = Math.abs(colorLuminance(topColor) - colorLuminance(bottomColor));
-      contrastScore = 0.7 + 0.3 * Math.min(1, delta / 0.25);
+      contrastScore = topColor === bottomColor ? 1 : 0.7 + 0.3 * Math.min(1, delta / 0.25);
     }
 
     const temperatures = new Set(
@@ -235,7 +258,12 @@ export class OutfitRubric {
     );
     const temperatureScore = temperatures.size > 1 ? 0.7 : 1;
 
-    return 0.5 * accentScore + 0.3 * contrastScore + 0.2 * temperatureScore;
+    const palette = 0.5 * accentScore + 0.3 * contrastScore + 0.2 * temperatureScore;
+    const prints = [pieces.outerwear, visibleTop, pieces.bottom, pieces.full_body]
+      .map((i) => i?.pattern)
+      .filter((p) => p && p !== "solid" && p !== "textured");
+    const competing = prints.length > 1 && prints.some((p) => p !== "stripe" && p !== "plaid");
+    return palette * (competing ? 0.35 : 1);
   }
 
   // MARK: Formality coherence
@@ -265,7 +293,7 @@ export class OutfitRubric {
       default:
         score = 0.2;
     }
-    const bounds = contextFormality(this.context);
+    const bounds = this.bounds;
     const mean = levels.reduce((sum, level) => sum + level, 0) / levels.length;
     const outside = Math.max(0, bounds.min - mean, mean - bounds.max);
     return score * Math.max(0.4, 1 - 0.25 * outside);
@@ -297,7 +325,7 @@ export class OutfitRubric {
       }
     });
     let score = total / weights;
-    const favored = favoredVibes(this.context);
+    const favored = this.favored;
     if (
       favored.size > 0 &&
       orderedPieces(pieces).some(({ item }) => item.vibes.some((vibe) => favored.has(vibe)))
@@ -347,7 +375,47 @@ export class OutfitRubric {
   contextFit(pieces: OutfitPieces): number {
     const weather = this.context.weather;
     const weatherScore = weather === null ? 1 : this.#weatherFit(pieces, weather);
-    return weatherScore * (wantsComfort(this.context) ? this.#comfortFit(pieces) : 1);
+    return (
+      weatherScore *
+      this.#briefFit(pieces) *
+      (wantsComfort(this.context) ? this.#comfortFit(pieces) : 1)
+    );
+  }
+
+  #briefFit(pieces: OutfitPieces): number {
+    const clothes = orderedPieces(pieces)
+      .filter((p) => p.slot !== "accessory")
+      .map((p) => p.item);
+    let fit = 1;
+    if (this.requested.size) {
+      const hits = clothes.filter((i) => i.vibes.some((v) => this.requested.has(v))).length;
+      fit *= hits === 0 ? 0.4 : Math.min(1, 0.8 + 0.1 * hits);
+    } else if (this.favored.size) {
+      const tagged = clothes.filter((i) => i.vibes.length);
+      const misses = tagged.filter((i) => !i.vibes.some((v) => this.favored.has(v))).length;
+      fit *= 1 - (0.28 * misses) / Math.max(1, tagged.length);
+    }
+    if (this.colors.length) {
+      const hits = this.colors.filter((c) => clothes.some((i) => dominantColor(i) === c)).length;
+      fit *= 0.5 + (0.5 * hits) / this.colors.length;
+    }
+    if (this.avoided.size && clothes.some((i) => i.colors.some((c) => this.avoided.has(c))))
+      fit *= 0.05;
+    if (this.context.occasion === "gym") {
+      if (
+        pieces.bottom &&
+        OutfitRubric.mentions(pieces.bottom, ["jeans", "denim", "chino", "corduroy"])
+      )
+        fit *= 0.15;
+      if (pieces.shoes && OutfitRubric.mentions(pieces.shoes, [...DRESS_SHOES, "boot", "sandal"]))
+        fit *= 0.15;
+    }
+    if (
+      this.bounds.min >= 3 &&
+      clothes.some((i) => i.pattern === "graphic" || i.pattern === "camo")
+    )
+      fit *= 0.45;
+    return fit;
   }
 
   /**
@@ -391,7 +459,7 @@ export class OutfitRubric {
     if (baseWarmth > maxTopWarmth(weather)) score *= 0.6;
     const shoes = pieces.shoes;
     if (weather.wet && shoes !== undefined && OutfitRubric.mentions(shoes, THIRSTY_SHOES)) {
-      score *= 0.7;
+      score *= 0.45;
     }
     return score;
   }

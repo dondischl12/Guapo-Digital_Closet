@@ -1,8 +1,7 @@
 import Foundation
 
-/// Scores an outfit on the brief's rubric. Silhouette, personal fit and
-/// freshness weigh most, because they decide whether you actually wear it;
-/// color, formality and cohesion next; texture least. Weather, occasion and
+/// Scores an outfit on the brief's rubric. Prioritize the brief, weather, fit and cohesion.
+/// Wear history breaks close ties. Weather, occasion and
 /// comfort are mostly hard filters (`CandidatePool`), with a soft score here
 /// for the in-between cases.
 ///
@@ -15,8 +14,9 @@ public struct OutfitRubric: Sendable {
         public var weight: Double {
             switch self {
             case .silhouette, .personalFit: 3
-            case .freshness: 2.5
-            case .color, .formality, .cohesion, .context: 2
+            case .freshness: 0.8
+            case .color, .formality, .cohesion: 3
+            case .context: 5
             case .texture: 1
             }
         }
@@ -39,7 +39,21 @@ public struct OutfitRubric: Sendable {
     public let preferences: FitPreferences
     public let idleDays: [UUID: Int]
 
+    private let requested: Set<Vibe>
+    private let colors: Set<GarmentColor>
+    private let avoided: Set<GarmentColor>
+    private let favored: Set<Vibe>
+    private let bounds: ClosedRange<Int>
+
     public init(context: StyleContext, preferences: FitPreferences, idleDays: [UUID: Int]) {
+        let text = context.request?.lowercased() ?? ""
+        requested = text.isEmpty ? [] : Set(Vibe.allCases.filter { Phrase.mentions($0.label, in: text) })
+        colors = text.isEmpty ? [] : Set(GarmentColor.allCases.filter { Phrase.mentions($0.label, in: text) })
+        avoided = text.isEmpty ? [] : Set(GarmentColor.allCases.filter { color in
+            ["no ", "avoid ", "without ", "not "].contains { Phrase.mentions($0 + color.label, in: text) }
+        })
+        favored = context.favoredVibes
+        bounds = context.formality
         self.context = context
         self.preferences = preferences
         self.idleDays = idleDays
@@ -138,13 +152,18 @@ public struct OutfitRubric: Sendable {
         var contrastScore = 1.0
         if let top = Self.visibleTop(pieces)?.dominantColor, let bottom = pieces[.bottom]?.dominantColor {
             let delta = abs(top.luminance - bottom.luminance)
-            contrastScore = 0.7 + 0.3 * min(1, delta / 0.25)
+            contrastScore = top == bottom ? 1 : 0.7 + 0.3 * min(1, delta / 0.25)
         }
 
         let temperatures = Set(accents.map(\.temperature)).subtracting([.neutral])
         let temperatureScore = temperatures.count > 1 ? 0.7 : 1
 
-        return 0.5 * accentScore + 0.3 * contrastScore + 0.2 * temperatureScore
+        let palette = 0.5 * accentScore + 0.3 * contrastScore + 0.2 * temperatureScore
+        // One graphic or strong print gets space. A quiet base lets a jersey lead.
+        let visible = [pieces[.outerwear], Self.visibleTop(pieces), pieces[.bottom], pieces[.fullBody]]
+        let prints = visible.compactMap { $0?.pattern }.filter { $0 != .solid && $0 != .textured }
+        let competing = prints.count > 1 && prints.contains { $0 != .stripe && $0 != .plaid }
+        return palette * (competing ? 0.35 : 1)
     }
 
     // MARK: Formality coherence
@@ -164,7 +183,6 @@ public struct OutfitRubric: Sendable {
             score = outliers ? 0.75 : 0.5
         default: score = 0.2
         }
-        let bounds = context.formality
         let mean = Double(levels.reduce(0, +)) / Double(levels.count)
         let outside = max(0, Double(bounds.lowerBound) - mean, mean - Double(bounds.upperBound))
         score *= max(0.4, 1 - 0.25 * outside)
@@ -203,7 +221,6 @@ public struct OutfitRubric: Sendable {
             }
         }
         var score = total / weights
-        let favored = context.favoredVibes
         if !favored.isEmpty, pieces.values.contains(where: { !favored.isDisjoint(with: $0.vibes) }) {
             score = min(1, score + 0.08)
         }
@@ -257,7 +274,33 @@ public struct OutfitRubric: Sendable {
 
     func contextFit(_ pieces: [OutfitSlot: Item]) -> Double {
         let weatherScore = context.weather.map { weatherFit(pieces, $0) } ?? 1
-        return weatherScore * (context.wantsComfort ? comfortFit(pieces) : 1)
+        return weatherScore * briefFit(pieces) * (context.wantsComfort ? comfortFit(pieces) : 1)
+    }
+
+    private func briefFit(_ pieces: [OutfitSlot: Item]) -> Double {
+        let clothes = pieces.filter { $0.key != .accessory }.values
+        var fit = 1.0
+        if !requested.isEmpty {
+            let matches = clothes.count { !requested.isDisjoint(with: $0.vibes) }
+            fit *= matches == 0 ? 0.4 : min(1, 0.8 + 0.1 * Double(matches))
+        } else if !favored.isEmpty {
+            let tagged = clothes.filter { !$0.vibes.isEmpty }
+            let misses = tagged.count { favored.isDisjoint(with: $0.vibes) }
+            fit *= 1 - 0.28 * Double(misses) / Double(max(1, tagged.count))
+        }
+        if !colors.isEmpty {
+            let hits = colors.intersection(clothes.compactMap(\.dominantColor)).count
+            fit *= 0.5 + 0.5 * Double(hits) / Double(colors.count)
+        }
+        if !avoided.isEmpty, clothes.contains(where: { !avoided.isDisjoint(with: $0.colors) }) { fit *= 0.05 }
+        if context.occasion == .gym {
+            if let bottom = pieces[.bottom], Self.mentions(bottom, any: ["jeans", "denim", "chino", "corduroy"]) { fit *= 0.15 }
+            if let shoes = pieces[.shoes], Self.mentions(shoes, any: Self.dressShoes + ["boot", "sandal"]) { fit *= 0.15 }
+        }
+        if bounds.lowerBound >= 3 {
+            if clothes.contains(where: { $0.pattern == .graphic || $0.pattern == .camo }) { fit *= 0.45 }
+        }
+        return fit
     }
 
     /// Warm enough without overheating, a layer when the day needs one, and
@@ -284,7 +327,7 @@ public struct OutfitRubric: Sendable {
         }
         if baseWarmth > weather.maxTopWarmth { score *= 0.6 }
         if weather.wet, let shoes = pieces[.shoes], Self.mentions(shoes, any: Self.thirstyShoes) {
-            score *= 0.7
+            score *= 0.45
         }
         return score
     }

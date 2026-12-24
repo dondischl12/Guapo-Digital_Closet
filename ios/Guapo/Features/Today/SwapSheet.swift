@@ -11,6 +11,10 @@ struct SwapSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var lean: Lean = .any
 
+    @State private var preview: Item?
+    @State private var removing = false
+    @State private var comparing = false
+
     enum Lean: String, CaseIterable, Identifiable {
         case any, dressier, comfier, bolder
         var id: Self { self }
@@ -30,8 +34,6 @@ struct SwapSheet: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
-                header(current: current)
-
                 if ranked.isEmpty, others.isEmpty {
                     Text("Nothing else in your closet fits this spot right now.")
                         .font(Typography.body)
@@ -72,40 +74,65 @@ struct SwapSheet: View {
 
                 if current != nil, slot != .top, slot != .bottom, slot != .fullBody {
                     Button("Leave out the \(slot.noun)") {
-                        today.swap(slot, to: nil)
-                        dismiss()
+                        preview = nil
+                        comparing = false
+                        removing = true
                     }
                     .buttonStyle(.quiet)
                 }
             }
             .padding(Spacing.gutter)
         }
+        .safeAreaInset(edge: .top) {
+            header(current: current)
+                .padding(.horizontal, Spacing.gutter)
+                .padding(.vertical, Spacing.s)
+                .background(Palette.ground)
+        }
         .animation(.snappy(duration: 0.25), value: lean)
     }
 
     private func header(current: Item?) -> some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Kicker(current == nil ? "Add" : "Swap")
-                EditorialTitle(lead: current == nil ? "Add " : "Swap the ", emphasis: slot.noun, size: 32)
-                if let current {
-                    Text("Now: \(current.name)")
-                        .font(Typography.small)
-                        .foregroundStyle(Palette.taupe)
-                        .lineLimit(2)
+        let pending = preview != nil || removing
+        var pieces = today.pieces
+        if pending, !comparing { pieces[slot] = preview }
+        return HStack(spacing: Spacing.m) {
+            FlatLayView(pieces: pieces)
+                .frame(maxWidth: 202)
+                .accessibilityLabel("Outfit preview")
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Kicker(pending ? (comparing ? "Original" : "Preview") : (current == nil ? "Add" : "Swap"))
+                Text(pending && !comparing ? preview?.name ?? "Without " + slot.noun : current?.name ?? slot.noun.capitalized)
+                    .font(Typography.bodyEmphasis)
+                    .lineLimit(2)
+                if pending {
+                    Button(comparing ? "Show swap" : "Compare") { comparing.toggle() }
+                        .buttonStyle(.quiet)
+                    Button("Apply") {
+                        today.swap(slot, to: preview)
+                        dismiss()
+                    }
+                    .buttonStyle(.primaryCapsule)
+                    .disabled(comparing || (preview != nil && !today.allOptions(for: slot).contains { $0.id == preview?.id }))
+                } else {
+                    Text("Tap a piece to preview the whole look.").font(Typography.small).foregroundStyle(Palette.taupe)
                 }
+                Button("Cancel") { dismiss() }.buttonStyle(.quiet)
             }
-            Spacer(minLength: 0)
-            FlatLayView(pieces: today.pieces, highlightedSlot: slot)
-                .frame(width: 112)
-                .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func select(_ item: Item) {
+        preview = item
+        removing = false
+        comparing = false
     }
 
     private func bestRow(_ option: SwapOption, rank: Int) -> some View {
         Button {
-            today.swap(slot, to: option.item)
-            dismiss()
+            select(option.item)
         } label: {
             HStack(spacing: Spacing.m) {
                 GarmentImage(item: option.item)
@@ -127,7 +154,7 @@ struct SwapSheet: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text("\(rank)")
+                Text(preview?.id == option.id ? "✓" : "\(rank)")
                     .font(Typography.numeral)
                     .foregroundStyle(Palette.outline)
                     .accessibilityHidden(true)
@@ -136,6 +163,7 @@ struct SwapSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(preview?.id == option.item.id ? .isSelected : [])
         .accessibilityLabel(option.item.name)
         .accessibilityValue(option.highlights.joined(separator: ", "))
         .accessibilityHint("Number \(rank) of the best swaps")
@@ -144,8 +172,7 @@ struct SwapSheet: View {
     private func tile(_ item: Item) -> some View {
         let idle = today.pool.idleDays(item)
         return Button {
-            today.swap(slot, to: item)
-            dismiss()
+            select(item)
         } label: {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 GarmentImage(item: item)
@@ -166,6 +193,7 @@ struct SwapSheet: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(preview?.id == item.id ? .isSelected : [])
         .accessibilityLabel(item.name)
         .accessibilityValue(idle >= Freshness.staleAfterDays ? "Not worn in \(idle) days" : "")
     }

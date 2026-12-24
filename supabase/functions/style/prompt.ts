@@ -32,7 +32,7 @@ function outfitRulesText(inspo: boolean): string {
     "The pinned ref, when there is one.",
     ...(inspo ? [] : [
       `With rediscover on, at least one piece idle ${IDLE_DAYS} or more days, when any candidate is.`,
-      "Never the same set of pieces as another outfit. Make each outfit its own idea: change at least two pieces between them.",
+      "Never the same set of pieces as another outfit. Make each outfit its own idea: change at least two pieces when possible. With few options reuse anchors, never pad with needless layers.",
     ]),
   ];
   return `Rules for every outfit (an outfit that breaks one is thrown away)
@@ -46,9 +46,18 @@ The photo shows a look the owner wants to recreate. Read it first: each visible 
 - missing: each piece in the photo with no fair stand-in among the candidates, as its slot and a short description of the piece in the photo ("Cream cable-knit sweater", under 60 characters). At most 4. Empty when everything has a stand-in.
 - In the reason, say what makes it close to the photo.`;
 
+// Distilled from docs/fashion. Examples are relationships, never extra inventory.
+const COACH = `Style like an editor
+- Respect the request and exclusions first. Choose one focal piece and build a relationship around it. Wear history is no proof of taste.
+- For a graphic jersey try plain straight denim and simple sneakers. If only loafers work, use a clean dark hem as the bridge. Keep the graphic visible when practical.
+- For tonal dressing separate surfaces, such as a rib knit with smooth trousers. For tailoring with denim echo the polish in the shoe. Give competing large prints space unless asked for a mix.
+- Start a walking day with footwear, a humid day with airy pieces, a changing day with removable layers. Check the base still works indoors. Never claim waterproofing or comfort from appearance.
+- Vary the idea across results when possible: quiet tonal, a point of color, a different silhouette. Never force variety against context. Treat missing details as unknown.
+- Explain one specific relationship or give a styling move and its effect. Example: "Try a front tuck so the waistband breaks up the two loose shapes." Skip generic praise and body judgments.`;
+
 const WRITING = `Writing
 - name: two to four words, sentence case, no emoji, not cute, no puns. Like "The quiet layer", "Navy and rust", "Soft tailoring".
-- reason: one plain sentence under 140 characters, a little warm. Say why it works today: the weather, the occasion, a piece that has waited, the proportion. Name pieces as a person would ("the camel trench"), never by ref.
+- reason: one plain sentence under 140 characters, a little warm. Say why it works today: the weather, the occasion, a color echo, the proportion. Name pieces as a person would ("the camel trench"), never by ref.
 - Best outfit first.`;
 
 export function buildSystemPrompt(mode: StyleRequest["mode"]): string {
@@ -59,7 +68,7 @@ export function buildSystemPrompt(mode: StyleRequest["mode"]): string {
     CONTEXT_RULES,
     REQUEST_RULES,
     outfitRulesText(inspo),
-    ...(inspo ? [INSPO] : []),
+    inspo ? INSPO : COACH,
     WRITING,
     DATA_NOT_INSTRUCTIONS,
   ].join("\n\n");

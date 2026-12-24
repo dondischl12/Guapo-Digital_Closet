@@ -38,7 +38,9 @@ export function lookName(items: readonly Item[], taken: ReadonlySet<string> = ne
     nouns = ["edit", "mix", "pairing"];
   }
   const adjective = nameAdjective(items);
-  const names = nouns.map((noun) => `The ${adjective} ${noun}`);
+  const names = [...nouns, "contrast", "base", "combination"].map(
+    (noun) => `The ${adjective} ${noun}`,
+  );
   return names.find((name) => !taken.has(name)) ?? `The ${adjective} ${nouns[0]}`;
 }
 
@@ -73,7 +75,14 @@ export function lookReason(pieces: OutfitPieces, pool: CandidatePool): string {
   const score = OutfitRubric.fromPool(pool).score(pieces);
   const sentences: string[] = [];
   const waiting = longestWaiting(pieces, pool);
-  if (waiting !== null) {
+  if (
+    !pool.context.rediscover &&
+    pieces.top?.pattern === "graphic" &&
+    pieces.bottom?.pattern === "solid" &&
+    !pieces.layer
+  ) {
+    sentences.push("Keep the graphic in view. The solid bottom gives it room.");
+  } else if (waiting !== null) {
     const noun = garmentNoun(waiting.item);
     const verb = isPlural(noun) ? "have" : "has";
     sentences.push(`The ${noun} ${verb} waited ${duration(waiting.days)} for this.`);
@@ -84,7 +93,7 @@ export function lookReason(pieces: OutfitPieces, pool: CandidatePool): string {
   const weather = weatherLine(pieces, pool.context);
   if (weather !== null) sentences.push(weather);
   if (sentences.length === 0) {
-    sentences.push("Clean, in season, and close to what you reach for.");
+    sentences.push("Try the base on first, then check where the hem meets the shoes.");
   }
   let text = "";
   for (const sentence of sentences) {

@@ -57,7 +57,9 @@ export function SwapSheet({
     const titleId = useId();
     return (
         <Sheet open={slot !== null} onClose={onClose} labelledBy={titleId}>
-            {slot !== null ? <SwapContent slot={slot} titleId={titleId} onClose={onClose} /> : null}
+            {slot !== null ? (
+                <SwapContent key={slot} slot={slot} titleId={titleId} onClose={onClose} />
+            ) : null}
         </Sheet>
     );
 }
@@ -76,6 +78,9 @@ function SwapContent({
     useStore(closet);
     const [lean, setLean] = useState<Lean>("any");
 
+    const [preview, setPreview] = useState<Item | null | undefined>(undefined);
+    const [comparing, setComparing] = useState(false);
+    const pending = preview !== undefined;
     const look = today.current()?.look;
     const pieces = look ? today.pieces(look) : {};
     const current = pieces[slot];
@@ -91,9 +96,14 @@ function SwapContent({
     const removable =
         current !== undefined && slot !== "top" && slot !== "bottom" && slot !== "full_body";
 
+    const shown = { ...pieces };
+    if (!comparing && pending) {
+        if (preview) shown[slot] = preview;
+        else Reflect.deleteProperty(shown, slot);
+    }
     const choose = (item: Item | null) => {
-        today.swap(slot, item);
-        onClose();
+        setPreview(item);
+        setComparing(false);
     };
 
     return (
@@ -108,10 +118,43 @@ function SwapContent({
                         emphasis={slotNoun(slot)}
                         size={32}
                     />
-                    {current ? <p className={styles.now}>Now: {current.name}</p> : null}
+                    <p className={styles.now} aria-live="polite">
+                        {pending && !comparing
+                            ? (preview?.name ?? "Without " + slotNoun(slot))
+                            : (current?.name ?? "Original look")}
+                    </p>
+                    {pending ? (
+                        <div className={styles.actions}>
+                            <Button
+                                variant="quiet"
+                                onClick={() => {
+                                    setComparing(!comparing);
+                                }}
+                            >
+                                {comparing ? "Show swap" : "Compare"}
+                            </Button>
+                            <Button
+                                disabled={
+                                    comparing ||
+                                    (!!preview &&
+                                        ![...ranked.map((r) => r.item), ...others].some(
+                                            (i) => i.id === preview.id,
+                                        ))
+                                }
+                                onClick={() => {
+                                    today.swap(slot, preview);
+                                    onClose();
+                                }}
+                            >
+                                Apply
+                            </Button>
+                        </div>
+                    ) : (
+                        <p className={styles.now}>Tap a piece to preview the whole look.</p>
+                    )}
                 </div>
                 <div className={styles.preview} aria-hidden>
-                    <FlatLay pieces={pieces} highlightedSlot={slot} label="" />
+                    <FlatLay pieces={shown} label="" />
                 </div>
             </header>
 
@@ -131,6 +174,7 @@ function SwapContent({
                             <li key={option.item.id}>
                                 <button
                                     type="button"
+                                    aria-pressed={preview?.id === option.item.id}
                                     className={styles.bestRow}
                                     onClick={() => {
                                         choose(option.item);
@@ -188,6 +232,7 @@ function SwapContent({
                                     <li key={item.id}>
                                         <button
                                             type="button"
+                                            aria-pressed={preview?.id === item.id}
                                             className={styles.tile}
                                             aria-label={
                                                 stale

@@ -87,7 +87,7 @@ public enum DressCode {
 
 /// Finding a phrase in what you typed.
 enum Phrase {
-    private static let negations: Set<String> = ["not", "no", "nothing", "never", "without", "isn't", "isnt", "non"]
+    private static let negations: Set<String> = ["not", "no", "avoid", "nothing", "never", "without", "isn't", "isnt", "non"]
 
     /// Whole words only ("informal" isn't "formal", "prepared" isn't "prep"),
     /// and not right after a negation ("nothing too dressy", "non-formal").
