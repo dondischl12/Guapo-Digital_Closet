@@ -1,7 +1,8 @@
 import { idleDays as idleDaysOf, STALE_AFTER_DAYS } from "../closet/freshness";
 import { OUTFIT_SLOTS } from "../flat-lay/outfit-slot";
 import type { OutfitSlot } from "../flat-lay/outfit-slot";
-import { isMidLayer, layeringSlots } from "../looks/layering";
+import { slotCategory } from "../flat-lay/outfit-slot";
+import { itemKind, garmentRole, isMidLayer, layeringSlots } from "../looks/layering";
 import type { Item } from "../models/item";
 import { isAvailable } from "../models/item";
 import { EMPTY_FIT_PROFILE } from "../models/records";
@@ -13,7 +14,7 @@ import { categorySlot, currentSeason, rangeContains } from "../taxonomy/taxonomy
 import type { StyleContext, FitPreferences } from "./style-context";
 import { contextFormality, fitPreferences, isRuledOut } from "./style-context";
 import type { WeatherBrief } from "./weather";
-import { maxTopWarmth } from "./weather";
+import { allowsJacket, maxTopWarmth } from "./weather";
 
 export type Relaxation = "weather" | "formality";
 
@@ -91,13 +92,21 @@ export class CandidatePool {
   }
 
   /** Every allowed piece, in slot order. */
+  choices(slot: OutfitSlot): readonly Item[] {
+    const items = this.candidates(slot);
+    if (slot === "top") return [...items, ...this.candidates("layer")];
+    if (slot === "layer" && this.candidates("top").some((i) => itemKind(i) === "base"))
+      return [...items, ...this.candidates("top").filter((i) => itemKind(i) === "shirt")];
+    return items;
+  }
+
   get allCandidates(): Item[] {
     return OUTFIT_SLOTS.flatMap((slot) => this.candidates(slot));
   }
 
   /** The slot this piece takes today (its category's slot when it isn't allowed). */
   slotOf(item: Item): OutfitSlot {
-    return this.slots.get(item.id) ?? categorySlot(item.category);
+    return this.slots.get(item.id) ?? garmentRole(item);
   }
 
   idleDays(item: Item): number {
@@ -162,7 +171,7 @@ export class CandidatePool {
   #withinFormality(item: Item): boolean {
     if (item.formality === null) return true;
     const bounds = contextFormality(this.context);
-    switch (item.category) {
+    switch (slotCategory(garmentRole(item))) {
       case "top":
       case "bottom":
       case "full_body":
@@ -190,10 +199,10 @@ export class CandidatePool {
     const subcategory = item.subcategory?.toLowerCase() ?? "";
     const named = (...words: string[]) => words.some((word) => subcategory.includes(word));
     const warmth = item.warmth ?? 3;
-    switch (item.category) {
+    switch (slotCategory(garmentRole(item))) {
       case "outerwear":
         // No layer on a warm dry day, and no heavy coat on a mild one.
-        return !(weather.lowC >= 22 && !weather.wet) && !(warmth >= 5 && weather.lowC >= 14);
+        return allowsJacket(weather, item);
       case "top":
         if (isMidLayer(item)) {
           // Worn over a top, so it needs a day cool enough for two.

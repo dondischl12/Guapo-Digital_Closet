@@ -70,8 +70,11 @@ public struct LocalStylist: Sendable {
                 problems.append(.unknownPiece)
                 continue
             }
-            if pool.slot(of: item) != slot { problems.append(.wrongSlot(slot)) }
+            if pool.slot(of: item) != slot, !pool.choices(for: slot).contains(where: { $0.id == id }) {
+                problems.append(.wrongSlot(slot))
+            }
         }
+        if !Layering.compatible(top: pool.item(pieces[.top]), layer: pool.item(pieces[.layer])) { problems.append(.noBase) }
         let separates = pieces[.top] != nil && pieces[.bottom] != nil
         let fullBody = pieces[.fullBody] != nil
         if separates == fullBody || (fullBody && (pieces[.top] != nil || pieces[.bottom] != nil)) {
@@ -115,10 +118,10 @@ public struct LocalStylist: Sendable {
 
     private func options(_ slot: OutfitSlot, pin: OutfitSlot?, coat: Bool, cool: Bool) -> [UUID?] {
         if slot == pin { return [pool.context.pinned] }
-        let ids = pool.candidates(for: slot).map { Optional($0.id) }
+        let ids = pool.choices(for: slot).map { Optional($0.id) }
         switch slot {
         case .shoes: return ids.isEmpty ? [nil] : ids
-        case .outerwear: return coat && !ids.isEmpty ? ids : [nil]
+        case .outerwear: return coat ? [nil] + ids : [nil]
         case .layer: return cool ? [nil] + ids : [nil]
         case .accessory: return pool.context.rediscover ? [nil] + ids : [nil]
         default: return ids
@@ -174,7 +177,9 @@ public struct LocalStylist: Sendable {
         if !pool.candidates(for: .shoes).isEmpty { slots.append(.shoes) }
         let season = Season.current(for: pool.today)
         let wantsLayer = pool.context.weather?.needsLayer ?? (season == .fall || season == .winter)
-        if wantsLayer || pinnedSlot == .outerwear, !pool.candidates(for: .outerwear).isEmpty {
+        let optional = pool.context.weather.map { $0.lowC >= 5 && !$0.wet && !$0.windy } ?? true
+        let addJacket = wantsLayer && (!optional || Double.random(in: 0..<1, using: &generator) < 0.55)
+        if addJacket || pinnedSlot == .outerwear, !pool.candidates(for: .outerwear).isEmpty {
             slots.append(.outerwear)
         }
         // A layer over the top on a cool day, and sometimes on a mild one.
@@ -203,7 +208,7 @@ public struct LocalStylist: Sendable {
             }
         }
         for slot in slots where look[slot] == nil {
-            look.set(weightedPick(pool.candidates(for: slot), using: &generator)?.id, for: slot)
+            look.set(weightedPick(pool.choices(for: slot), using: &generator)?.id, for: slot)
         }
         return look
     }
@@ -212,7 +217,7 @@ public struct LocalStylist: Sendable {
         var best = start
         for slot in best.look.filledSlots {
             if best.look[slot] == pool.context.pinned { continue }
-            for candidate in pool.candidates(for: slot) where candidate.id != best.look[slot] {
+            for candidate in pool.choices(for: slot) where !best.look.itemIDs.contains(candidate.id) {
                 let next = best.look.setting(candidate.id, for: slot)
                 guard problems(with: next.pieces).isEmpty else { continue }
                 let total = score(next).total
@@ -286,7 +291,11 @@ public struct LocalStylist: Sendable {
     public func swapOptions(for slot: OutfitSlot, in look: Look) -> [SwapOption] {
         let current = pieces(of: look)
         let currentScore = rubric.score(current)
-        return pool.candidates(for: slot)
+        return pool.choices(for: slot)
+            .filter { candidate in
+                let next = look.setting(candidate.id, for: slot)
+                return Layering.compatible(top: pool.item(next[.top]), layer: pool.item(next[.layer]))
+            }
             .filter { $0.id != look[slot] && !look.itemIDs.contains($0.id) }
             .map { candidate in
                 let next = pieces(of: look.setting(candidate.id, for: slot))
@@ -345,12 +354,13 @@ public struct LocalStylist: Sendable {
     /// changes, keeping the rest of the look. Nil when the look already suits it.
     public func layer(for look: Look) -> Item? {
         guard let weather = pool.context.weather, weather.needsLayer else { return nil }
+        if rubric.weatherFit(pieces(of: look), weather) >= 0.95 { return nil }
         if let current = pool.item(look[.outerwear]), weather.layerWarmth.contains(current.warmth ?? 3) {
             return nil
         }
         return swapOptions(for: .outerwear, in: look).first { option in
             weather.layerWarmth.contains(option.item.warmth ?? 3)
-        }?.item ?? swapOptions(for: .outerwear, in: look).first?.item
+        }?.item
     }
 }
 

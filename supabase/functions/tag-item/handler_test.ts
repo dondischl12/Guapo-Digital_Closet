@@ -38,6 +38,8 @@ Deno.test("200 with normalized tags on a clean first answer", async () => {
   assertEquals(response.headers.get("cache-control"), "no-store");
   const body = await response.json();
   assertEquals(body.tags, VALID_TAGS);
+  assertStringIncludes(model.requests[0]!.system, "suede jacket");
+  assertStringIncludes(model.requests[0]!.system, "long-sleeve undershirt");
   assertEquals(body.attempts, 1);
   assertEquals(body.model, "scripted-1");
   assertEquals(model.requests[0]?.image, { mimeType: "image/jpeg", base64: IMAGE_B64 });

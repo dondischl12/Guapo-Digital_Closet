@@ -142,10 +142,21 @@ public struct WeatherBrief: Codable, Hashable, Sendable {
     /// Warmth (1–5) the layer should have, when one is needed.
     public var layerWarmth: ClosedRange<Int> {
         switch lowC {
-        case ..<7: 4...5
-        case ..<12: 3...4
-        default: 2...3
+        case ..<1: 4...5
+        case ..<7: 3...4
+        case ..<12: 2...3
+        default: 1...2
         }
+    }
+
+    /// Outerwear is optional in cool weather. Heavy winter pieces stay available for manual swaps.
+    func allowsJacket(_ item: Item) -> Bool {
+        let warmth = item.warmth ?? 3
+        if lowC >= 22, !wet { return false }
+        if warmth >= 5 { return lowC < 3 }
+        if warmth >= 4 { return lowC < 11 }
+        if lowC >= 7, item.warmth == nil, OutfitRubric.mentions(item, any: ["overcoat", "parka", "down puffer"]) { return false }
+        return lowC < 16 || warmth <= 2
     }
 
     /// Too warm for anything heavier than this on top.

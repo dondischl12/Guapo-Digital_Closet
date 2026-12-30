@@ -629,6 +629,7 @@ Deno.test("prompt: owner text is quoted data, and the checklist names this reque
   assertStringIncludes(system, "Freshness");
   assertStringIncludes(system, "Wear history is no proof of taste");
   assertStringIncludes(system, "graphic jersey");
+  assertStringIncludes(system, "a tee and hoodie for class");
   assertStringIncludes(system, "family_dinner");
   assertStringIncludes(
     prompt,

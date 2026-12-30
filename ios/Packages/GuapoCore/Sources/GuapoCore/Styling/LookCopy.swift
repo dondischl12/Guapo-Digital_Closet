@@ -95,11 +95,14 @@ public enum LookCopy {
         guard let weather = context.weather else { return nil }
         let range = weather.rangeLabel
         if let layer = pieces[.outerwear], weather.needsLayer {
+            if weather.wet, !OutfitRubric.mentions(layer, any: ["rain", "waterproof"]) {
+                return "Check the forecast before relying on the \(noun(for: layer)) in rain."
+            }
             let rain = weather.wet ? " and the rain" : ""
             return "The \(noun(for: layer)) handles \(range)\(rain)."
         }
         if let layer = pieces[.layer], let top = pieces[.top], pieces[.outerwear] == nil, weather.lowC < 17 {
-            return "The \(noun(for: layer)) over the \(noun(for: top)) is enough for \(range)."
+            return "Try the \(noun(for: layer)) over the \(noun(for: top)) for \(range)."
         }
         if pieces[.outerwear] == nil, !weather.needsLayer, weather.highC >= 22 {
             return "Light enough for \(range)."

@@ -1,3 +1,7 @@
+import { KindFilter } from "../shared/KindFilter";
+import { itemKind, kindKeys, type UpperKind } from "../../core/looks/layering";
+import { slotCategory } from "../../core/flat-lay/outfit-slot";
+import { upperKinds } from "../../core/looks/layering";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CircleX, ListFilter, Plus, Search } from "lucide-react";
 import { applyClosetQuery, closetSummary, isFiltering, makeClosetQuery, todayIn } from "../../core";
@@ -44,7 +48,15 @@ export function WardrobeScreen() {
 
     const today = todayIn(timeZone);
     const summary = closetSummary(items, stats, today, timeZone);
-    const visible = applyClosetQuery(query, items, stats, today, timeZone);
+    const [kind, setKind] = useState<UpperKind>();
+    const present = new Set(items.map(itemKind));
+    const kinds = kindKeys.filter(
+        (k) => slotCategory(upperKinds[k].slot) === query.category && present.has(k),
+    );
+    const active = kind && kinds.length > 1 && kinds.includes(kind) ? kind : undefined;
+    const visible = applyClosetQuery(query, items, stats, today, timeZone).filter(
+        (i) => !active || itemKind(i) === active,
+    );
 
     // Opening a piece starts at its top; closing it returns to the card
     // that opened it, scrolled where the grid was.
@@ -94,13 +106,17 @@ export function WardrobeScreen() {
                     <Controls
                         query={query}
                         options={categoryOptions(items)}
-                        onChange={setQuery}
+                        onChange={(next) => {
+                            if (next.category !== query.category) setKind(undefined);
+                            setQuery(next);
+                        }}
                         onChooseView={() => {
                             setChoosingView(true);
                         }}
                     />
                 ) : null}
 
+                <KindFilter kinds={kinds} value={active} select={setKind} />
                 {items.length === 0 ? (
                     <EmptyCloset phase={phase} onAdd={openAdd} onRetry={refresh} />
                 ) : visible.length === 0 ? (

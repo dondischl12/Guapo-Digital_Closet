@@ -52,7 +52,7 @@ public struct ClosetQuery: Hashable, Sendable {
     ) -> [Item] {
         let tokens = Self.tokens(in: searchText)
         let filtered = items.filter { item in
-            (category == nil || item.category == category)
+            (category == nil || Layering.role(of: item).category == category)
                 && (status == nil || item.status == status)
                 && (tokens.isEmpty || Self.matches(item, tokens: tokens))
         }

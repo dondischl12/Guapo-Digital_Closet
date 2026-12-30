@@ -151,13 +151,15 @@ function weatherLine(pieces: OutfitPieces, context: StyleContext): string | null
   const range = weatherRangeLabel(weather);
   const layer = pieces.outerwear;
   if (layer !== undefined && needsLayer(weather)) {
+    if (weather.wet && !OutfitRubric.mentions(layer, ["rain", "waterproof"]))
+      return `Check the forecast before relying on the ${garmentNoun(layer)} in rain.`;
     const rain = weather.wet ? " and the rain" : "";
     return `The ${garmentNoun(layer)} handles ${range}${rain}.`;
   }
   const midLayer = pieces.layer;
   const top = pieces.top;
   if (midLayer !== undefined && top !== undefined && layer === undefined && weather.lowC < 17) {
-    return `The ${garmentNoun(midLayer)} over the ${garmentNoun(top)} is enough for ${range}.`;
+    return `Try the ${garmentNoun(midLayer)} over the ${garmentNoun(top)} for ${range}.`;
   }
   if (layer === undefined && !needsLayer(weather) && weather.highC >= 22) {
     return `Light enough for ${range}.`;

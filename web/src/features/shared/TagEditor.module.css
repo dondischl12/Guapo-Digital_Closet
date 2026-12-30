@@ -242,3 +242,28 @@
 .fieldset:disabled .input {
     color: var(--taupe);
 }
+
+.more {
+    border-block: 1px solid var(--outline);
+    padding-block: var(--m);
+}
+.more summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+.more summary strong,
+.more summary span {
+    display: block;
+    margin-top: var(--xs);
+}
+.more summary strong {
+    text-transform: capitalize;
+}
+.more summary span {
+    color: var(--taupe);
+    font-size: var(--small);
+    font-weight: 400;
+}
+.more[open] > * + * {
+    margin-top: var(--l);
+}

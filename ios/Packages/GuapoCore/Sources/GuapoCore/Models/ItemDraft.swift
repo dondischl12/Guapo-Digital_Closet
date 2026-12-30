@@ -180,7 +180,7 @@ public struct ItemDraft: Hashable, Sendable {
     public func applied(to item: Item) -> Item {
         var result = item
         result.name = name.trimmed
-        result.category = category
+        result.category = UpperKind.infer(category, type: subcategory, name: name)?.slot.category ?? category
         result.subcategory = subcategory.trimmed.lowercased().nilIfEmpty
         result.colors = Array(colors.prefix(Self.maxColors))
         result.pattern = pattern

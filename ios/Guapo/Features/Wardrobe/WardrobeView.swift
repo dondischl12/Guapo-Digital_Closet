@@ -7,6 +7,7 @@ struct WardrobeView: View {
     @Environment(ClosetStore.self) private var closet
 
     @State private var query = ClosetQuery()
+    @State private var garment: UpperKind?
     @State private var path: [UUID] = []
     @FocusState private var isSearching: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -19,7 +20,10 @@ struct WardrobeView: View {
 
     var body: some View {
         let day = CalendarDay.today()
-        let visible = query.apply(to: closet.items, stats: closet.stats, today: day)
+        let selected = activeKind
+        let visible = query.apply(to: closet.items, stats: closet.stats, today: day).filter {
+            selected == nil || Layering.kind($0) == selected
+        }
 
         NavigationStack(path: $path) {
             ScrollView {
@@ -154,11 +158,25 @@ struct WardrobeView: View {
             .padding(.horizontal, Spacing.gutter)
 
             UnderlineTabs(options: categoryOptions, selection: $query.category)
+                .onChange(of: query.category) { garment = nil }
+            GarmentFilters(groups: groups, selection: $garment)
+                .padding(.horizontal, Spacing.gutter)
         }
     }
 
+    private var groups: [UpperKind] {
+        guard let category = query.category else { return [] }
+        let kinds = Set(closet.items.compactMap(Layering.kind))
+        return UpperKind.allCases.filter { $0.slot.category == category && kinds.contains($0) }
+    }
+
+    private var activeKind: UpperKind? {
+        guard let garment, groups.count > 1, groups.contains(garment) else { return nil }
+        return garment
+    }
+
     private var categoryOptions: [(value: GarmentCategory?, title: String)] {
-        let present = Set(closet.items.map(\.category))
+        let present = Set(closet.items.map { Layering.role(of: $0).category })
         return [(nil, "All")] + GarmentCategory.allCases
             .filter(present.contains)
             .map { (Optional($0), $0.pluralLabel) }

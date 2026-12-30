@@ -1,4 +1,6 @@
+import { kindKeys, upperKinds, upperKind, type UpperKind } from "../../core/looks/layering";
 import {
+    useState,
     useId,
     useLayoutEffect,
     useRef,
@@ -31,7 +33,6 @@ import {
     toggleDraftVibe,
     vibeLabel,
     VIBES,
-    WARMTH_RANGE,
     warmthLabel,
 } from "../../core";
 import type { GarmentCategory, GarmentColor, IntRange, ItemDraft } from "../../core";
@@ -53,6 +54,16 @@ export function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: s
 }
 
 /** The database's limits on the free-text fields (`items` CHECKs, in characters). */
+const usage: Record<UpperKind, string> = {
+    base: "Under a shirt, knit or hoodie",
+    tee: "On its own or under a layer",
+    shirt: "On its own, over an undershirt or under a knit",
+    hood: "On its own or over a lighter top",
+    over: "On its own or over a lighter top",
+    knit: "On its own or over a lighter top",
+    jacket: "Outside a shirt or mid-layer",
+    coat: "Outside a shirt or mid-layer",
+};
 const MAX_SHORT_TEXT = 40;
 const MAX_FIT_NOTES = 1000;
 
@@ -79,6 +90,8 @@ export function TagEditor({
     const id = useId();
     const notes = useRef<HTMLTextAreaElement>(null);
     useAutoGrow(notes, draft.fitNotes);
+    const [changingType, setChangingType] = useState(!draft.subcategory);
+    const kind = upperKind(draft.category, draft.subcategory, draft.name);
     const issues = showsIssues ? draftIssues(draft) : [];
     const set = (patch: Partial<ItemDraft>) => {
         onChange({ ...draft, ...patch });
@@ -101,25 +114,110 @@ export function TagEditor({
                     />
                 </Section>
 
-                <Section title="Category" groupId={`${id}-category`}>
-                    <ChoiceGroup labelledBy={`${id}-category`}>
-                        {GARMENT_CATEGORIES.map((category) => (
-                            <Chip
-                                key={category}
-                                selected={draft.category === category}
-                                onClick={() => {
-                                    set({
-                                        category,
-                                        singleShoe: category === "shoes" ? draft.singleShoe : false,
-                                    });
-                                }}
-                            >
-                                {categoryLabel(category)}
-                            </Chip>
-                        ))}
-                    </ChoiceGroup>
-                </Section>
-
+                <details
+                    className={styles.more}
+                    open={changingType}
+                    onToggle={(event) => {
+                        setChangingType(event.currentTarget.open);
+                    }}
+                >
+                    <summary>
+                        <Kicker>Garment · Change</Kicker>
+                        <strong>{draft.subcategory || categoryLabel(draft.category)}</strong>
+                        {kind && <span>{usage[kind]}</span>}
+                    </summary>
+                    <Section title="Garment group" groupId={id + "-category"}>
+                        <ChoiceGroup labelledBy={id + "-category"}>
+                            {kindKeys.map((k) => (
+                                <Chip
+                                    key={k}
+                                    selected={kind === k}
+                                    onClick={() => {
+                                        if (kind === k && draft.subcategory) return;
+                                        const group = upperKinds[k];
+                                        set({
+                                            category:
+                                                group.slot === "outerwear" ? "outerwear" : "top",
+                                            subcategory: group.types[0],
+                                            warmth: group.warmth,
+                                            fabric:
+                                                draft.subcategory === draft.fabric + " jacket" &&
+                                                ["denim", "leather", "suede"].includes(draft.fabric)
+                                                    ? ""
+                                                    : draft.fabric,
+                                            singleShoe: false,
+                                        });
+                                    }}
+                                >
+                                    {upperKinds[k].title}
+                                </Chip>
+                            ))}
+                            {GARMENT_CATEGORIES.filter((c) => c !== "top" && c !== "outerwear").map(
+                                (category) => (
+                                    <Chip
+                                        key={category}
+                                        selected={draft.category === category}
+                                        onClick={() => {
+                                            if (draft.category !== category)
+                                                set({
+                                                    category,
+                                                    subcategory: "",
+                                                    singleShoe: false,
+                                                    warmth: null,
+                                                });
+                                        }}
+                                    >
+                                        {categoryLabel(category)}
+                                    </Chip>
+                                ),
+                            )}
+                        </ChoiceGroup>
+                    </Section>
+                    <Section title="Type" htmlFor={`${id}-type`}>
+                        <TextField
+                            id={`${id}-type`}
+                            value={draft.subcategory}
+                            placeholder={suggestedSubcategories(draft.category)[0] ?? "type"}
+                            autoCapitalize="none"
+                            maxLength={MAX_SHORT_TEXT}
+                            onChange={(subcategory) => {
+                                set({ subcategory });
+                            }}
+                        />
+                        <Suggestions
+                            kind={kind}
+                            category={draft.category}
+                            value={draft.subcategory}
+                            onPick={(subcategory) => {
+                                if (subcategory === draft.subcategory) return;
+                                const warmth = ["rain shell", "windbreaker"].includes(subcategory)
+                                    ? 2
+                                    : ["parka", "puffer"].includes(subcategory)
+                                      ? 5
+                                      : kind
+                                        ? upperKinds[kind].warmth
+                                        : draft.warmth;
+                                const material = [
+                                    "suede jacket",
+                                    "denim jacket",
+                                    "leather jacket",
+                                ].includes(subcategory)
+                                    ? subcategory.split(" ")[0]
+                                    : undefined;
+                                set({
+                                    subcategory,
+                                    warmth,
+                                    fabric:
+                                        material ??
+                                        (draft.subcategory === draft.fabric + " jacket" &&
+                                        ["denim", "leather", "suede"].includes(draft.fabric)
+                                            ? ""
+                                            : draft.fabric),
+                                });
+                            }}
+                        />
+                    </Section>
+                </details>
                 {draft.category === "shoes" ? (
                     <Section
                         title="The photo shows"
@@ -147,26 +245,21 @@ export function TagEditor({
                     </Section>
                 ) : null}
 
-                <Section title="Type" htmlFor={`${id}-type`}>
-                    <TextField
-                        id={`${id}-type`}
-                        value={draft.subcategory}
-                        placeholder={suggestedSubcategories(draft.category)[0] ?? "type"}
-                        autoCapitalize="none"
-                        maxLength={MAX_SHORT_TEXT}
-                        onChange={(subcategory) => {
-                            set({ subcategory });
-                        }}
-                    />
-                    <Suggestions
-                        category={draft.category}
-                        value={draft.subcategory}
-                        onPick={(subcategory) => {
-                            set({ subcategory });
-                        }}
-                    />
+                <Section title="Warmth" groupId={id + "-warmth"}>
+                    <ChoiceGroup labelledBy={id + "-warmth"}>
+                        {[1, 2, 3, 4, 5].map((level) => (
+                            <Chip
+                                key={level}
+                                selected={draft.warmth === level}
+                                onClick={() => {
+                                    set({ warmth: draft.warmth === level ? null : level });
+                                }}
+                            >
+                                {warmthLabel(level)}
+                            </Chip>
+                        ))}
+                    </ChoiceGroup>
                 </Section>
-
                 <Section
                     title="Colors"
                     groupId={`${id}-colors`}
@@ -190,159 +283,158 @@ export function TagEditor({
                     ) : null}
                 </Section>
 
-                <Section title="Pattern" groupId={`${id}-pattern`}>
-                    <ChoiceGroup labelledBy={`${id}-pattern`}>
-                        {GARMENT_PATTERNS.map((pattern) => (
-                            <Chip
-                                key={pattern}
-                                selected={draft.pattern === pattern}
-                                onClick={() => {
-                                    set({ pattern: draft.pattern === pattern ? null : pattern });
-                                }}
-                            >
-                                {patternLabel(pattern)}
-                            </Chip>
-                        ))}
-                    </ChoiceGroup>
-                </Section>
+                <details className={styles.more}>
+                    <summary>Fit, fabric &amp; other details</summary>
+                    <div className={styles.editor}>
+                        <Section title="Pattern" groupId={`${id}-pattern`}>
+                            <ChoiceGroup labelledBy={`${id}-pattern`}>
+                                {GARMENT_PATTERNS.map((pattern) => (
+                                    <Chip
+                                        key={pattern}
+                                        selected={draft.pattern === pattern}
+                                        onClick={() => {
+                                            set({
+                                                pattern: draft.pattern === pattern ? null : pattern,
+                                            });
+                                        }}
+                                    >
+                                        {patternLabel(pattern)}
+                                    </Chip>
+                                ))}
+                            </ChoiceGroup>
+                        </Section>
 
-                <Section title="Fit" groupId={`${id}-fit`}>
-                    <ChoiceGroup labelledBy={`${id}-fit`}>
-                        {GARMENT_FITS.map((fit) => (
-                            <Chip
-                                key={fit}
-                                selected={draft.fit === fit}
-                                onClick={() => {
-                                    set({ fit: draft.fit === fit ? null : fit });
-                                }}
-                            >
-                                {fitLabel(fit)}
-                            </Chip>
-                        ))}
-                    </ChoiceGroup>
-                </Section>
+                        <Section title="Fit" groupId={`${id}-fit`}>
+                            <ChoiceGroup labelledBy={`${id}-fit`}>
+                                {GARMENT_FITS.map((fit) => (
+                                    <Chip
+                                        key={fit}
+                                        selected={draft.fit === fit}
+                                        onClick={() => {
+                                            set({ fit: draft.fit === fit ? null : fit });
+                                        }}
+                                    >
+                                        {fitLabel(fit)}
+                                    </Chip>
+                                ))}
+                            </ChoiceGroup>
+                        </Section>
 
-                <Section
-                    title="Formality"
-                    groupId={`${id}-formality`}
-                    note={draft.formality === null ? undefined : formalityLabel(draft.formality)}
-                >
-                    <Scale
-                        labelledBy={`${id}-formality`}
-                        name="Formality"
-                        range={FORMALITY_RANGE}
-                        value={draft.formality}
-                        describe={formalityLabel}
-                        onChange={(formality) => {
-                            set({ formality });
-                        }}
-                    />
-                </Section>
-
-                <Section
-                    title="Warmth"
-                    groupId={`${id}-warmth`}
-                    note={draft.warmth === null ? undefined : warmthLabel(draft.warmth)}
-                >
-                    <Scale
-                        labelledBy={`${id}-warmth`}
-                        name="Warmth"
-                        range={WARMTH_RANGE}
-                        value={draft.warmth}
-                        describe={warmthLabel}
-                        onChange={(warmth) => {
-                            set({ warmth });
-                        }}
-                    />
-                </Section>
-
-                <Section title="Seasons" groupId={`${id}-seasons`}>
-                    <ChoiceGroup labelledBy={`${id}-seasons`}>
-                        {SEASONS.map((season) => (
-                            <Chip
-                                key={season}
-                                selected={draft.seasons.includes(season)}
-                                onClick={() => {
-                                    onChange(toggleDraftSeason(draft, season));
-                                }}
-                            >
-                                {seasonLabel(season)}
-                            </Chip>
-                        ))}
-                    </ChoiceGroup>
-                </Section>
-
-                <Section title="Vibe" groupId={`${id}-vibe`} note={`Up to ${DRAFT_MAX_VIBES}.`}>
-                    <ChoiceGroup labelledBy={`${id}-vibe`}>
-                        {VIBES.map((vibe) => {
-                            const selected = draft.vibes.includes(vibe);
-                            return (
-                                <Chip
-                                    key={vibe}
-                                    selected={selected}
-                                    disabled={!selected && draft.vibes.length >= DRAFT_MAX_VIBES}
-                                    onClick={() => {
-                                        onChange(toggleDraftVibe(draft, vibe));
-                                    }}
-                                >
-                                    {vibeLabel(vibe)}
-                                </Chip>
-                            );
-                        })}
-                    </ChoiceGroup>
-                </Section>
-
-                <div className={styles.pair}>
-                    <Section title="Fabric" htmlFor={`${id}-fabric`}>
-                        <TextField
-                            id={`${id}-fabric`}
-                            value={draft.fabric}
-                            placeholder="cotton"
-                            autoCapitalize="none"
-                            maxLength={MAX_SHORT_TEXT}
-                            onChange={(fabric) => {
-                                set({ fabric });
-                            }}
-                        />
-                    </Section>
-                    <Section title="Brand" htmlFor={`${id}-brand`}>
-                        <TextField
-                            id={`${id}-brand`}
-                            value={draft.brand}
-                            placeholder="Optional"
-                            autoCapitalize="words"
-                            maxLength={MAX_SHORT_TEXT}
-                            onChange={(brand) => {
-                                set({ brand });
-                            }}
-                        />
-                    </Section>
-                </div>
-
-                {showsFitNotes ? (
-                    <Section
-                        title="Fit notes"
-                        htmlFor={`${id}-notes`}
-                        note="How it fits you, in your words."
-                    >
-                        <div className={styles.field}>
-                            <textarea
-                                ref={notes}
-                                id={`${id}-notes`}
-                                className={`${styles.input} ${styles.notes}`}
-                                value={draft.fitNotes}
-                                placeholder="Hem sits high on me; best with high-rise bottoms."
-                                rows={2}
-                                maxLength={MAX_FIT_NOTES}
-                                onChange={(event) => {
-                                    set({ fitNotes: event.target.value });
+                        <Section
+                            title="Formality"
+                            groupId={`${id}-formality`}
+                            note={
+                                draft.formality === null
+                                    ? undefined
+                                    : formalityLabel(draft.formality)
+                            }
+                        >
+                            <Scale
+                                labelledBy={`${id}-formality`}
+                                name="Formality"
+                                range={FORMALITY_RANGE}
+                                value={draft.formality}
+                                describe={formalityLabel}
+                                onChange={(formality) => {
+                                    set({ formality });
                                 }}
                             />
-                            <span className={styles.rule} aria-hidden />
-                        </div>
-                    </Section>
-                ) : null}
+                        </Section>
 
+                        <Section title="Seasons" groupId={`${id}-seasons`}>
+                            <ChoiceGroup labelledBy={`${id}-seasons`}>
+                                {SEASONS.map((season) => (
+                                    <Chip
+                                        key={season}
+                                        selected={draft.seasons.includes(season)}
+                                        onClick={() => {
+                                            onChange(toggleDraftSeason(draft, season));
+                                        }}
+                                    >
+                                        {seasonLabel(season)}
+                                    </Chip>
+                                ))}
+                            </ChoiceGroup>
+                        </Section>
+
+                        <Section
+                            title="Vibe"
+                            groupId={`${id}-vibe`}
+                            note={`Up to ${DRAFT_MAX_VIBES}.`}
+                        >
+                            <ChoiceGroup labelledBy={`${id}-vibe`}>
+                                {VIBES.map((vibe) => {
+                                    const selected = draft.vibes.includes(vibe);
+                                    return (
+                                        <Chip
+                                            key={vibe}
+                                            selected={selected}
+                                            disabled={
+                                                !selected && draft.vibes.length >= DRAFT_MAX_VIBES
+                                            }
+                                            onClick={() => {
+                                                onChange(toggleDraftVibe(draft, vibe));
+                                            }}
+                                        >
+                                            {vibeLabel(vibe)}
+                                        </Chip>
+                                    );
+                                })}
+                            </ChoiceGroup>
+                        </Section>
+
+                        <div className={styles.pair}>
+                            <Section title="Fabric" htmlFor={`${id}-fabric`}>
+                                <TextField
+                                    id={`${id}-fabric`}
+                                    value={draft.fabric}
+                                    placeholder="cotton"
+                                    autoCapitalize="none"
+                                    maxLength={MAX_SHORT_TEXT}
+                                    onChange={(fabric) => {
+                                        set({ fabric });
+                                    }}
+                                />
+                            </Section>
+                            <Section title="Brand" htmlFor={`${id}-brand`}>
+                                <TextField
+                                    id={`${id}-brand`}
+                                    value={draft.brand}
+                                    placeholder="Optional"
+                                    autoCapitalize="words"
+                                    maxLength={MAX_SHORT_TEXT}
+                                    onChange={(brand) => {
+                                        set({ brand });
+                                    }}
+                                />
+                            </Section>
+                        </div>
+
+                        {showsFitNotes ? (
+                            <Section
+                                title="Fit notes"
+                                htmlFor={`${id}-notes`}
+                                note="How it fits you, in your words."
+                            >
+                                <div className={styles.field}>
+                                    <textarea
+                                        ref={notes}
+                                        id={`${id}-notes`}
+                                        className={`${styles.input} ${styles.notes}`}
+                                        value={draft.fitNotes}
+                                        placeholder="Hem sits high on me; best with high-rise bottoms."
+                                        rows={2}
+                                        maxLength={MAX_FIT_NOTES}
+                                        onChange={(event) => {
+                                            set({ fitNotes: event.target.value });
+                                        }}
+                                    />
+                                    <span className={styles.rule} aria-hidden />
+                                </div>
+                            </Section>
+                        ) : null}
+                    </div>
+                </details>
                 {/* Always rendered, so the first messages are announced as they appear. */}
                 <ul className={styles.issues} aria-live="polite">
                     {issues.map((issue) => (
@@ -464,10 +556,12 @@ function TextField({
  * Opens centered on the current type; a new category starts from its first.
  */
 function Suggestions({
+    kind,
     category,
     value,
     onPick,
 }: {
+    readonly kind: UpperKind | undefined;
     readonly category: GarmentCategory;
     readonly value: string;
     readonly onPick: (suggestion: string) => void;
@@ -490,22 +584,24 @@ function Suggestions({
         if (selected) {
             row.scrollLeft = selected.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2;
         }
-    }, [category]);
+    }, [category, kind]);
 
     return (
         <div ref={wrapper} className={styles.suggestions}>
             <ChipRow label={`Common ${categoryLabel(category).toLowerCase()} types`}>
-                {suggestedSubcategories(category).map((suggestion) => (
-                    <Chip
-                        key={suggestion}
-                        selected={current === suggestion}
-                        onClick={() => {
-                            onPick(suggestion);
-                        }}
-                    >
-                        {suggestion}
-                    </Chip>
-                ))}
+                {(kind ? upperKinds[kind].types : suggestedSubcategories(category)).map(
+                    (suggestion) => (
+                        <Chip
+                            key={suggestion}
+                            selected={current === suggestion}
+                            onClick={() => {
+                                onPick(suggestion);
+                            }}
+                        >
+                            {suggestion}
+                        </Chip>
+                    ),
+                )}
             </ChipRow>
         </div>
     );

@@ -11,7 +11,7 @@ import type { RandomNumberGenerator } from "../support/stable-random";
 import { localizedStandardCompare } from "../support/text";
 import type { Uuid } from "../support/wire";
 import { categorySlot, currentSeason } from "../taxonomy/taxonomy";
-import { layeringSlots } from "./layering";
+import { compatible, itemKind, layeringSlots } from "./layering";
 import type { Look } from "./look";
 import { EMPTY_LOOK, lookFilledSlots, lookItemIds, lookSetting } from "./look";
 
@@ -94,8 +94,18 @@ export class LookBuilder {
 
   /** Alternatives for one slot, with the rest of the look locked. */
   swapOptions(slot: OutfitSlot, look: Look): Item[] {
-    const current = look[slot];
-    return this.candidates(slot).filter((item) => item.id !== current);
+    const options = [...this.candidates(slot)];
+    if (slot === "top") options.push(...this.candidates("layer"));
+    const top = this.item(look.top);
+    if (slot === "layer" && top && itemKind(top) === "base")
+      options.push(...this.candidates("top").filter((i) => itemKind(i) === "shirt"));
+    return options.filter((option) => {
+      const next = lookSetting(look, option.id, slot);
+      return (
+        !lookItemIds(look).includes(option.id) &&
+        compatible(this.item(next.top), this.item(next.layer))
+      );
+    });
   }
 
   /** Which slots this closet can fill at all. */

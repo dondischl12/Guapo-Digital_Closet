@@ -51,9 +51,10 @@ describe("Layering", () => {
     for (const sub of ["t-shirt", "crewneck tee", "oxford shirt", "polo", "turtleneck", "tank"]) {
       expect(isMidLayer(piece(sub, "top", { sub })), sub).toBe(false);
     }
-    expect(isMidLayer(piece("Hoodie-ish coat", "outerwear", { sub: "hoodie" })), "only tops").toBe(
-      false,
-    );
+    expect(
+      isMidLayer(piece("Black hoodie", "outerwear", { sub: "hoodie" })),
+      "specific type wins",
+    ).toBe(true);
     expect(isMidLayer(piece("Mystery", "top")), "no subcategory, no guess").toBe(false);
   });
 
@@ -103,11 +104,11 @@ describe("Layering", () => {
     });
     expect(problems).toContainEqual({ kind: "noBase" });
     const wrongSlot = stylist.problems({
-      top: quarterZip.id,
+      top: loafers.id,
       bottom: jeans.id,
       shoes: loafers.id,
     });
-    expect(wrongSlot, "the quarter-zip goes over the shirt, not instead of it").toContainEqual({
+    expect(wrongSlot, "shoes cannot become tops").toContainEqual({
       kind: "wrongSlot",
       slot: "top",
     });
@@ -141,5 +142,31 @@ describe("Layering", () => {
     const slots = new Map(request.candidates.map((candidate) => [candidate.name, candidate.slot]));
     expect(slots.get("Grey quarter-zip")).toBe("layer");
     expect(slots.get("Blue oxford")).toBe("top");
+  });
+});
+
+describe("Complete outfits around 8°C", () => {
+  const tee = piece("White tee", "top", { warmth: 2 });
+  const hoodie = piece("Grey hoodie", "top", { warmth: 3 });
+  const base = piece("Long-sleeve undershirt", "top", { warmth: 2 });
+  const jacket = piece("Suede jacket", "top", { warmth: 2, fabric: "suede" });
+  const jeans = piece("Jeans", "bottom");
+  const coat = piece("Winter coat", "outerwear", { warmth: 5 });
+  const dry = weather(8, 12);
+  const stylist = new LocalStylist(
+    pool([tee, hoodie, base, jacket, jeans, coat], {
+      context: makeStyleContext({ occasion: "class", weather: dry }),
+    }),
+  );
+  it("keeps a jacket out of the shirt swaps and leaves the parka out of a mild forecast", () => {
+    expect(stylist.pool.candidates("outerwear").map((i) => i.id)).toEqual([jacket.id]);
+    const look = { top: tee.id, layer: hoodie.id, bottom: jeans.id };
+    expect(stylist.layer(look)).toBeUndefined();
+    expect(stylist.swapOptions("top", look).map((i) => i.item.id)).toEqual([base.id]);
+  });
+  it("can wear a hoodie either way but keeps a dedicated undershirt covered", () => {
+    expect(stylist.problems({ top: base.id, bottom: jeans.id })).toContainEqual({ kind: "noBase" });
+    expect(stylist.problems({ top: hoodie.id, bottom: jeans.id })).toEqual([]);
+    expect(stylist.problems({ top: base.id, layer: hoodie.id, bottom: jeans.id })).toEqual([]);
   });
 });

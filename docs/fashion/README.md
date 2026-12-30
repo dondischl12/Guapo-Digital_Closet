@@ -14,6 +14,8 @@ That is the standard for this guide. Give the wearer a plausible look, explain t
 | How does the app choose? | [04 · Engine and review deck](04-engine.md) | Live code paths, weights, limits, twenty evaluation cases |
 | How might it learn my taste later? | [05 · Future personal review](05-personal-review.md) | A paired review session, weak signals, privacy and evaluation before training |
 
+For the updated garment picker and weather behavior, read [06 · One forecast, different plans](06-layers.md).
+
 For a quick styling session, open the outfit lab and try one swap. For a release review, follow one difficult choice from the design chapter into the manual test deck. For a future taste session, keep a copy of the general coach as a baseline.
 
 ## What the sources can tell us

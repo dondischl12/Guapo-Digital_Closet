@@ -1,3 +1,5 @@
+import { garmentRole } from "../looks/layering";
+import { slotCategory } from "../flat-lay/outfit-slot";
 import type { Item } from "../models/item";
 import type { WearStatsById } from "../models/records";
 import type { CalendarDay } from "../support/calendar-day";
@@ -67,7 +69,7 @@ export function applyClosetQuery(
   const tokens = searchTokens(query.searchText);
   const filtered = items.filter(
     (item) =>
-      (query.category === null || item.category === query.category) &&
+      (query.category === null || slotCategory(garmentRole(item)) === query.category) &&
       (query.status === null || item.status === query.status) &&
       (tokens.length === 0 || matchesSearch(item, tokens)),
   );

@@ -106,7 +106,7 @@ struct ItemDetailView: View {
                     .accessibilityLabel("Photo of \(item.name)")
 
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Kicker([item.category.label, item.subcategory].compactMap(\.self).joined(separator: " · "))
+                    Kicker([Layering.role(of: item).category.label, item.subcategory].compactMap(\.self).joined(separator: " · "))
                     EditorialTitle(name: item.name, size: 34)
                     Text(
                         [Copy.wearCount(stats?.wearCount ?? 0), Copy.lastWorn(stats, today: today)]

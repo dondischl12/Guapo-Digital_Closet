@@ -270,11 +270,33 @@ public struct OutfitRubric: Sendable {
     private static let dressShoes = ["oxford", "derby", "derbies", "loafer", "brogue", "monk", "heel", "pump"]
     private static let stiffFabrics = ["raw denim", "rigid", "selvedge", "leather trouser", "leather pant", "tweed"]
     private static let thirstyShoes = ["suede", "canvas", "mesh"]
-    private static let weatherproof = ["nylon", "gabardine", "waxed", "gore", "shell", "rain", "parka", "puffer"]
+    private static let weatherproof = ["waxed", "gore", "shell", "rain", "waterproof"]
 
     func contextFit(_ pieces: [OutfitSlot: Item]) -> Double {
         let weatherScore = context.weather.map { weatherFit(pieces, $0) } ?? 1
-        return weatherScore * briefFit(pieces) * (context.wantsComfort ? comfortFit(pieces) : 1)
+        return weatherScore * occasionFit(pieces) * briefFit(pieces) * (context.wantsComfort ? comfortFit(pieces) : 1)
+    }
+
+    private func occasionFit(_ pieces: [OutfitSlot: Item]) -> Double {
+        guard let top = Self.visibleTop(pieces), let kind = Layering.kind(top) else { return 1 }
+        let text = context.request?.lowercased() ?? ""
+        let outer = pieces[.outerwear].flatMap(Layering.kind)
+        if ["errands", "groceries", "grocery"].contains(where: { Phrase.mentions($0, in: text) }) {
+            return pieces[.layer] != nil && outer != nil ? 0.35 : 1
+        }
+        if context.occasion == .school, text.isEmpty {
+            if outer == .coat, (context.weather?.lowC ?? 0) >= 7 { return 0.55 }
+            if kind == .hood, pieces[.layer] != nil, outer == nil { return 1 }
+            return kind == .shirt ? 0.8 : 0.94
+        }
+        let polished = [Occasion.work, .interview, .date, .familyDinner].contains(context.occasion)
+        if polished || bounds.lowerBound >= 3 {
+            if kind == .hood, !Phrase.mentions("hoodie", in: text) { return 0.35 }
+            if kind == .tee { return 0.78 }
+            if kind == .knit, outer == .jacket { return 1 }
+            return 0.95
+        }
+        return 1
     }
 
     private func briefFit(_ pieces: [OutfitSlot: Item]) -> Double {
@@ -303,32 +325,35 @@ public struct OutfitRubric: Sendable {
         return fit
     }
 
-    /// Warm enough without overheating, a layer when the day needs one, and
-    /// shoes that survive the rain. A layer over the top adds a step of warmth.
-    private func weatherFit(_ pieces: [OutfitSlot: Item], _ weather: WeatherBrief) -> Double {
-        var score = 1.0
-        let topWarmth = (pieces[.fullBody] ?? pieces[.top])?.warmth ?? 3
-        let baseWarmth = pieces[.layer].map { min(5, max(topWarmth, $0.warmth ?? 3) + 1) } ?? topWarmth
-        if pieces[.layer] != nil, weather.lowC >= 20 { score *= 0.5 }
-        // A cold day wants something warm under the coat as well.
-        if weather.lowC < 8, pieces[.fullBody] == nil, pieces[.layer] == nil, topWarmth < 4 { score *= 0.85 }
-        if let layer = pieces[.outerwear] {
-            let warmth = layer.warmth ?? 3
-            if !weather.needsLayer {
-                score *= warmth >= 3 ? 0.5 : 0.85
-            } else if warmth < weather.layerWarmth.lowerBound {
-                score *= 0.6
-            } else if warmth > weather.layerWarmth.upperBound {
-                score *= 0.7
-            }
-            if weather.wet, Self.mentions(layer, any: Self.weatherproof) { score = min(1, score * 1.1) }
-        } else if weather.needsLayer {
-            score *= baseWarmth >= weather.minTopWarmthWithoutLayer ? 0.75 : 0.35
-        }
-        if baseWarmth > weather.maxTopWarmth { score *= 0.6 }
-        if weather.wet, let shoes = pieces[.shoes], Self.mentions(shoes, any: Self.thirstyShoes) {
-            score *= 0.45
-        }
+    /// A relative comfort heuristic, not an insulation measurement. Apparent temperature
+    /// already includes wind chill. A shell can block wind without adding much warmth.
+    func weatherFit(_ pieces: [OutfitSlot: Item], _ weather: WeatherBrief) -> Double {
+        let outer = pieces[.outerwear]
+        let base = pieces[.fullBody] ?? pieces[.top]
+        let mid = pieces[.layer]
+        let low = weather.lowC
+        let target: Double = low < 3 ? 8.5 : low < 7 ? 6.5 : low < 12 ? 4.8 : low < 17 ? 3.6 : low < 23 ? 2.5 : 1.5
+        let sleeves = base.map { Self.mentions($0, any: ["long sleeve", "long-sleeve", "thermal"]) } ?? false
+        let baseHeat = Double(base?.warmth ?? 3) + (sleeves ? 0.5 : 0)
+        let inside = baseHeat + (mid.map { Double($0.warmth ?? 3) - 0.5 } ?? 0)
+        let heat = inside + (outer.map { Double($0.warmth ?? 3) - 0.5 } ?? 0)
+        let tolerance = low < 7 ? 1.5 : 0.9
+        let miss = max(0, abs(heat - target) - tolerance)
+        var score = max(0.08, 1 - miss * 0.32)
+        if low >= 7, mid != nil, outer != nil, base.flatMap(Layering.kind) != .base { score *= 0.45 }
+        if low < 7, outer == nil { score *= 0.65 }
+        if low < 8, mid == nil, baseHeat < 4 { score *= 0.85 }
+        if weather.highC >= 18, baseHeat > 3 { score *= 0.65 }
+        if weather.highC >= 24, baseHeat > 2.5 { score *= 0.6 }
+        if weather.windy, outer == nil { score *= 0.75 }
+        return weather.wet ? score * Self.rainFit(outer, shoes: pieces[.shoes]) : score
+    }
+
+    private static func rainFit(_ outer: Item?, shoes: Item?) -> Double {
+        var score = outer == nil ? 0.6 : 1.0
+        if let outer, !mentions(outer, any: weatherproof), (outer.warmth ?? 3) <= 3 { score *= 0.8 }
+        if let outer, mentions(outer, any: ["suede", "nubuck"]) { score *= 0.2 }
+        if let shoes, mentions(shoes, any: thirstyShoes) { score *= 0.45 }
         return score
     }
 

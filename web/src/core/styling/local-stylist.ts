@@ -1,3 +1,4 @@
+import { compatible } from "../looks/layering";
 import { STALE_AFTER_DAYS } from "../closet/freshness";
 import { OUTFIT_SLOTS } from "../flat-lay/outfit-slot";
 import type { OutfitSlot } from "../flat-lay/outfit-slot";
@@ -90,8 +91,11 @@ export class LocalStylist {
         problems.push({ kind: "unknownPiece" });
         continue;
       }
-      if (this.pool.slotOf(item) !== slot) problems.push({ kind: "wrongSlot", slot });
+      if (this.pool.slotOf(item) !== slot && !this.pool.choices(slot).some((i) => i.id === item.id))
+        problems.push({ kind: "wrongSlot", slot });
     }
+    if (!compatible(this.pool.item(pieces.top), this.pool.item(pieces.layer)))
+      problems.push({ kind: "noBase" });
     const separates = pieces.top !== undefined && pieces.bottom !== undefined;
     const fullBody = pieces.full_body !== undefined;
     if (
@@ -159,12 +163,12 @@ export class LocalStylist {
       if (base.includes("full_body") && pin !== "layer") slots.splice(slots.indexOf("layer"), 1);
       const choices = slots.map((slot) => {
         if (slot === pin) return [pool.context.pinned];
-        const ids = pool.candidates(slot).map((i) => i.id);
+        const ids = pool.choices(slot).map((i) => i.id);
         switch (slot) {
           case "shoes":
             return ids.length ? ids : [null];
           case "outerwear":
-            return coat && ids.length ? ids : [null];
+            return coat ? [null, ...ids] : [null];
           case "layer":
             return cool ? [null, ...ids] : [null];
           case "accessory":
@@ -213,7 +217,9 @@ export class LocalStylist {
     const weather = pool.context.weather;
     const wantsLayer =
       weather === null ? season === "fall" || season === "winter" : needsLayer(weather);
-    if ((wantsLayer || pinnedSlot === "outerwear") && pool.candidates("outerwear").length > 0) {
+    const optional = !weather || (weather.lowC >= 5 && !weather.wet && !weather.windy);
+    const addJacket = wantsLayer && (!optional || randomDouble(generator, 0, 1) < 0.55);
+    if ((addJacket || pinnedSlot === "outerwear") && pool.candidates("outerwear").length > 0) {
       slots.push("outerwear");
     }
     // A layer over the top on a cool day, and sometimes on a mild one.
@@ -250,11 +256,7 @@ export class LocalStylist {
     }
     for (const slot of slots) {
       if (look[slot] !== undefined) continue;
-      look = lookSetting(
-        look,
-        this.#weightedPick(pool.candidates(slot), generator)?.id ?? null,
-        slot,
-      );
+      look = lookSetting(look, this.#weightedPick(pool.choices(slot), generator)?.id ?? null, slot);
     }
     return look;
   }
@@ -263,8 +265,8 @@ export class LocalStylist {
     let best = start;
     for (const slot of lookFilledSlots(best.look)) {
       if ((best.look[slot] ?? null) === this.pool.context.pinned) continue;
-      for (const candidate of this.pool.candidates(slot)) {
-        if (candidate.id === best.look[slot]) continue;
+      for (const candidate of this.pool.choices(slot)) {
+        if (lookItemIds(best.look).includes(candidate.id)) continue;
         const next = lookSetting(best.look, candidate.id, slot);
         if (this.problems(next).length > 0) continue;
         const total = this.score(next).total;
@@ -326,7 +328,11 @@ export class LocalStylist {
     const ids = lookItemIds(look);
     const hadPiece = look[slot] !== undefined;
     return this.pool
-      .candidates(slot)
+      .choices(slot)
+      .filter((candidate) => {
+        const next = lookSetting(look, candidate.id, slot);
+        return compatible(this.pool.item(next.top), this.pool.item(next.layer));
+      })
       .filter((candidate) => candidate.id !== look[slot] && !ids.includes(candidate.id))
       .map((candidate) => {
         const nextScore = this.rubric.score(this.pieces(lookSetting(look, candidate.id, slot)));
@@ -371,14 +377,12 @@ export class LocalStylist {
   layer(look: Look): Item | undefined {
     const weather = this.pool.context.weather;
     if (weather === null || !needsLayer(weather)) return undefined;
+    if (this.rubric.weatherFit(this.pieces(look), weather) >= 0.95) return undefined;
     const wanted = layerWarmth(weather);
     const current = this.pool.item(look.outerwear);
     if (current !== undefined && rangeContains(wanted, current.warmth ?? 3)) return undefined;
     const options = this.swapOptions("outerwear", look);
-    return (
-      options.find((option) => rangeContains(wanted, option.item.warmth ?? 3))?.item ??
-      options[0]?.item
-    );
+    return options.find((option) => rangeContains(wanted, option.item.warmth ?? 3))?.item;
   }
 
   recommendations(

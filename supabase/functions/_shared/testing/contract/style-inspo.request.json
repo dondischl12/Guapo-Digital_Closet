@@ -233,8 +233,8 @@
     "request" : null,
     "weather" : {
       "high_c" : 11,
-      "low_c" : 6,
-      "summary" : "6–11°",
+      "low_c" : 2,
+      "summary" : "2–11°",
       "wet" : true,
       "windy" : false
     }

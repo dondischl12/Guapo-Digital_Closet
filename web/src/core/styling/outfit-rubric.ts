@@ -1,3 +1,4 @@
+import { itemKind } from "../looks/layering";
 import { GARMENT_COLORS, colorLabel, type GarmentColor } from "../taxonomy/garment-color";
 import { VIBES, vibeLabel } from "../taxonomy/taxonomy";
 import { mentionsPhrase } from "./occasion";
@@ -12,7 +13,6 @@ import type { CandidatePool } from "./candidate-pool";
 import type { FitPreferences, StyleContext } from "./style-context";
 import { contextFormality, favoredVibes, fitOf, wantsComfort } from "./style-context";
 import type { WeatherBrief } from "./weather";
-import { layerWarmth, maxTopWarmth, minTopWarmthWithoutLayer, needsLayer } from "./weather";
 
 export const RUBRIC_DIMENSIONS = [
   "silhouette",
@@ -99,7 +99,7 @@ const STIFF_FABRICS = [
   "tweed",
 ];
 const THIRSTY_SHOES = ["suede", "canvas", "mesh"];
-const WEATHERPROOF = ["nylon", "gabardine", "waxed", "gore", "shell", "rain", "parka", "puffer"];
+const WEATHERPROOF = ["waxed", "gore", "shell", "rain", "waterproof"];
 
 /**
  * Scores an outfit on the brief's rubric. Prioritize the brief, weather, fit and cohesion.
@@ -374,12 +374,38 @@ export class OutfitRubric {
 
   contextFit(pieces: OutfitPieces): number {
     const weather = this.context.weather;
-    const weatherScore = weather === null ? 1 : this.#weatherFit(pieces, weather);
+    const weatherScore = weather === null ? 1 : this.weatherFit(pieces, weather);
     return (
       weatherScore *
+      this.#occasionFit(pieces) *
       this.#briefFit(pieces) *
       (wantsComfort(this.context) ? this.#comfortFit(pieces) : 1)
     );
+  }
+
+  #occasionFit(pieces: OutfitPieces): number {
+    const top = pieces.layer ?? pieces.top;
+    const kind = top && itemKind(top);
+    if (!kind) return 1;
+    const text = this.context.request?.toLowerCase() ?? "";
+    const outer = pieces.outerwear && itemKind(pieces.outerwear);
+    if (["errands", "groceries", "grocery"].some((word) => mentionsPhrase(word, text)))
+      return pieces.layer && outer ? 0.35 : 1;
+    if (this.context.occasion === "class" && !text) {
+      if (outer === "coat" && (this.context.weather?.lowC ?? 0) >= 7) return 0.55;
+      if (kind === "hood" && pieces.layer && !outer) return 1;
+      return kind === "shirt" ? 0.8 : 0.94;
+    }
+    if (
+      ["work", "interview", "date", "family_dinner"].includes(this.context.occasion) ||
+      this.bounds.min >= 3
+    ) {
+      if (kind === "hood" && !mentionsPhrase("hoodie", text)) return 0.35;
+      if (kind === "tee") return 0.78;
+      if (kind === "knit" && outer === "jacket") return 1;
+      return 0.95;
+    }
+    return 1;
   }
 
   #briefFit(pieces: OutfitPieces): number {
@@ -422,44 +448,32 @@ export class OutfitRubric {
    * Warm enough without overheating, a layer when the day needs one, and
    * shoes that survive the rain. A layer over the top adds a step of warmth.
    */
-  #weatherFit(pieces: OutfitPieces, weather: WeatherBrief): number {
-    let score = 1.0;
-    const topWarmth = (pieces.full_body ?? pieces.top)?.warmth ?? 3;
-    const midLayer = pieces.layer;
-    const baseWarmth =
-      midLayer === undefined
-        ? topWarmth
-        : Math.min(5, Math.max(topWarmth, midLayer.warmth ?? 3) + 1);
-    if (midLayer !== undefined && weather.lowC >= 20) score *= 0.5;
-    // A cold day wants something warm under the coat as well.
-    if (
-      weather.lowC < 8 &&
-      pieces.full_body === undefined &&
-      midLayer === undefined &&
-      topWarmth < 4
-    ) {
-      score *= 0.85;
-    }
-    const layer = pieces.outerwear;
-    if (layer !== undefined) {
-      const warmth = layer.warmth ?? 3;
-      const wanted = layerWarmth(weather);
-      if (!needsLayer(weather)) {
-        score *= warmth >= 3 ? 0.5 : 0.85;
-      } else if (warmth < wanted.min) {
-        score *= 0.6;
-      } else if (warmth > wanted.max) {
-        score *= 0.7;
-      }
-      if (weather.wet && OutfitRubric.mentions(layer, WEATHERPROOF))
-        score = Math.min(1, score * 1.1);
-    } else if (needsLayer(weather)) {
-      score *= baseWarmth >= minTopWarmthWithoutLayer(weather) ? 0.75 : 0.35;
-    }
-    if (baseWarmth > maxTopWarmth(weather)) score *= 0.6;
-    const shoes = pieces.shoes;
-    if (weather.wet && shoes !== undefined && OutfitRubric.mentions(shoes, THIRSTY_SHOES)) {
-      score *= 0.45;
+  weatherFit(pieces: OutfitPieces, weather: WeatherBrief): number {
+    const outer = pieces.outerwear;
+    const base = pieces.full_body ?? pieces.top;
+    const mid = pieces.layer;
+    const low = weather.lowC;
+    const target =
+      low < 3 ? 8.5 : low < 7 ? 6.5 : low < 12 ? 4.8 : low < 17 ? 3.6 : low < 23 ? 2.5 : 1.5;
+    const sleeves = base && OutfitRubric.mentions(base, ["long sleeve", "long-sleeve", "thermal"]);
+    const baseHeat = (base?.warmth ?? 3) + (sleeves ? 0.5 : 0);
+    const inside = baseHeat + (mid ? (mid.warmth ?? 3) - 0.5 : 0);
+    const heat = inside + (outer ? (outer.warmth ?? 3) - 0.5 : 0);
+    const tolerance = low < 7 ? 1.5 : 0.9;
+    const miss = Math.max(0, Math.abs(heat - target) - tolerance);
+    let score = Math.max(0.08, 1 - miss * 0.32);
+    if (low >= 7 && mid && outer && (!base || itemKind(base) !== "base")) score *= 0.45;
+    if (low < 7 && !outer) score *= 0.65;
+    if (low < 8 && !mid && baseHeat < 4) score *= 0.85;
+    if (weather.highC >= 18 && baseHeat > 3) score *= 0.65;
+    if (weather.highC >= 24 && baseHeat > 2.5) score *= 0.6;
+    if (weather.windy && !outer) score *= 0.75;
+    if (weather.wet) {
+      if (!outer) score *= 0.6;
+      if (outer && !OutfitRubric.mentions(outer, WEATHERPROOF) && (outer.warmth ?? 3) <= 3)
+        score *= 0.8;
+      if (outer && OutfitRubric.mentions(outer, ["suede", "nubuck"])) score *= 0.2;
+      if (pieces.shoes && OutfitRubric.mentions(pieces.shoes, THIRSTY_SHOES)) score *= 0.45;
     }
     return score;
   }

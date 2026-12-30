@@ -58,7 +58,7 @@ struct WireContractTests {
     }
 
     var inspoRequest: StyleRequest {
-        let context = StyleContext(occasion: .everyday, weather: rainyDay)
+        let context = StyleContext(occasion: .everyday, weather: weather(low: 2, high: 11, wet: true))
         return StyleRequest(mode: .inspo, count: 1, pool: pool(context), profile: snapshot.fitProfile, image: Self.photo)
     }
 

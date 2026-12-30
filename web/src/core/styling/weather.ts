@@ -1,3 +1,4 @@
+import type { Item } from "../models/item";
 import { z } from "zod";
 import { calendarDayAt, hourIn, startOfDay } from "../support/calendar-day";
 import type { CalendarDay, EpochMs } from "../support/calendar-day";
@@ -157,9 +158,10 @@ export function needsLayer(brief: WeatherBrief): boolean {
 
 /** Warmth (1–5) the layer should have, when one is needed. */
 export function layerWarmth(brief: WeatherBrief): IntRange {
-  if (brief.lowC < 7) return { min: 4, max: 5 };
-  if (brief.lowC < 12) return { min: 3, max: 4 };
-  return { min: 2, max: 3 };
+  if (brief.lowC < 1) return { min: 4, max: 5 };
+  if (brief.lowC < 7) return { min: 3, max: 4 };
+  if (brief.lowC < 12) return { min: 2, max: 3 };
+  return { min: 1, max: 2 };
 }
 
 /** Too warm for anything heavier than this on top. */
@@ -248,4 +250,19 @@ const weatherWireSchema = z
 /** Reads the weather saved on an `outfits` row. */
 export function decodeWeatherWire(json: unknown): WeatherWire {
   return decodeWith(weatherWireSchema, json, "the weather");
+}
+
+export function allowsJacket(weather: WeatherBrief, item: Item): boolean {
+  const warmth = item.warmth ?? 3;
+  const low = weather.lowC;
+  if (low >= 22 && !weather.wet) return false;
+  if (warmth >= 5) return low < 3;
+  if (warmth >= 4) return low < 11;
+  if (
+    low >= 7 &&
+    item.warmth === null &&
+    /overcoat|parka|down puffer/i.test([item.name, item.subcategory, item.fabric].join(" "))
+  )
+    return false;
+  return low < 16 || warmth <= 2;
 }

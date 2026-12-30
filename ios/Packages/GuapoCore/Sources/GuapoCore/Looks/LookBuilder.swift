@@ -55,8 +55,15 @@ public struct LookBuilder: Sendable {
 
     /// Alternatives for one slot, with the rest of the look locked.
     public func swapOptions(for slot: OutfitSlot, in look: Look) -> [Item] {
-        let current = look[slot]
-        return candidates(for: slot).filter { $0.id != current }
+        var options = candidates(for: slot)
+        if slot == .top { options += candidates(for: .layer) }
+        if slot == .layer, let top = item(look[.top]), Layering.kind(top) == .base {
+            options += candidates(for: .top).filter { Layering.kind($0) == .shirt }
+        }
+        return options.filter { option in
+            let next = look.setting(option.id, for: slot)
+            return !look.itemIDs.contains(option.id) && Layering.compatible(top: item(next[.top]), layer: item(next[.layer]))
+        }
     }
 
     /// Which slots this closet can fill at all.

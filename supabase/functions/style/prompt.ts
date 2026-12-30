@@ -38,7 +38,8 @@ function outfitRulesText(inspo: boolean): string {
   return `Rules for every outfit (an outfit that breaks one is thrown away)
 ${rules.map((rule, index) => `${index + 1}. ${rule}`).join("\n")}
 Outerwear, a layer and an accessory are optional: add them when the weather or the look calls for them.
-Layering: a layer (sweater, quarter-zip, cardigan, hoodie, overshirt) is worn over the top, so the top is what shows at the collar, cuffs and hem. Pick a top that works under it: a collared shirt or a tee under a quarter-zip or crewneck, a tee under a hoodie. Dress in layers from the inside out for the weather: a top alone when it's warm; a layer or outerwear when it's cool; the top, a layer and outerwear when it's cold.`;
+Layering: a layer (sweater, quarter-zip, cardigan, hoodie, overshirt) is worn over the top. Follow the supplied slots. A top can be worn alone or under a layer. Put an explicitly labeled undershirt underneath a visible mid-layer, never on its own. Avoid stacking bulky knits and hoodies. Use the minimum pieces that suit the activity.
+Around a dry 8°C, compare alternatives: a tee and hoodie for class, a fine knit and light suede jacket for dinner, or a shirt and moderately warm coat for errands. These are separate options. Avoid heavy winter insulation and avoid a hoodie plus coat by default. A thin base can go under a knit if actually listed. Adapt to wind, rain, activity, time outside and the requested look. Prefer a shell over suede in rain. When the day warms up, choose one removable piece and check the indoor outfit.`;
 }
 
 const INSPO = `The inspiration photo

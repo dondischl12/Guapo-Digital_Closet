@@ -302,9 +302,8 @@ export class TodayStore extends Store<TodayState> {
   addableSlots(): OutfitSlot[] {
     const look = this.current()?.look;
     if (!look) return [];
-    const pool = this.pool();
     return (["shoes", "outerwear", "layer", "accessory"] as const).filter(
-      (slot) => look[slot] === undefined && pool.candidates(slot).length > 0,
+      (slot) => look[slot] === undefined && this.swapOptions(slot).length > 0,
     );
   }
 

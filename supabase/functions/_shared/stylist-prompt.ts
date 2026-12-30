@@ -57,7 +57,7 @@ export const OCCASION_LINES = OCCASIONS.map((occasion) =>
 
 /** Context the outfit must answer to. A hard filter, not a preference. */
 export const CONTEXT_RULES = `Context is a hard filter
-- Weather: temperatures are "feels like". Dress for the low, and layer when the low and high are 8°C or more apart. A wet day wants an outer layer that can take rain, and no suede or canvas shoes. A windy day wants a closed outer layer. When the weather is unknown, dress for a mild day and don't mention weather.
+- Weather: temperatures are "feels like". Balance the low and high with the activity. Count the warmth of the whole outfit. Prefer a removable layer for a large temperature swing. A wet day wants an outer layer that can take rain, and no suede or canvas shoes. A windy day wants a closed outer layer. When the weather is unknown, dress for a mild day and don't mention weather.
 - Occasion:
 ${OCCASION_LINES}
 - Comfort (a long day on their feet): no stiff fabrics (rigid denim, structured tailoring, starched shirts) and no dress shoes (oxfords, derbies, heels). Soft knits, sneakers and broken-in boots.

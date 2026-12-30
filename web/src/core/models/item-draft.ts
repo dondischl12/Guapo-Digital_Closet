@@ -1,6 +1,8 @@
 import type { EpochMs } from "../support/calendar-day";
 import { codePointCount, nullIfEmpty, trimmed } from "../support/text";
 import type { Uuid } from "../support/wire";
+import { upperKind, upperKinds } from "../looks/layering";
+import { slotCategory } from "../flat-lay/outfit-slot";
 import type { GarmentColor } from "../taxonomy/garment-color";
 import { FORMALITY_RANGE, SEASONS, WARMTH_RANGE } from "../taxonomy/taxonomy";
 import type {
@@ -199,10 +201,11 @@ export function makeItemFromDraft(
 
 /** `item` with this draft's descriptive fields; identity and photos are kept. */
 export function applyDraft(draft: ItemDraft, item: Item): Item {
+  const kind = upperKind(draft.category, draft.subcategory, draft.name);
   return {
     ...item,
     name: trimmed(draft.name),
-    category: draft.category,
+    category: kind ? slotCategory(upperKinds[kind].slot) : draft.category,
     subcategory: nullIfEmpty(trimmed(draft.subcategory).toLowerCase()),
     colors: draft.colors.slice(0, DRAFT_MAX_COLORS),
     pattern: draft.pattern,

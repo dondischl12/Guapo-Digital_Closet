@@ -139,7 +139,7 @@ describe("Weather", () => {
     expect(result.summary).toBe("6–11° · rain likely from 3 pm");
     expect(result.wet && !result.windy).toBe(true);
     expect(needsLayer(result)).toBe(true);
-    expect(layerWarmth(result)).toEqual(range(4, 5));
+    expect(layerWarmth(result)).toEqual(range(3, 4));
   });
 
   it("a steady day shows one temperature", () => {
@@ -511,7 +511,7 @@ describe("Local stylist", () => {
     expect(new Set(looks.map((look) => JSON.stringify(look.look))).size).toBe(3);
     for (const look of looks) {
       expect(stylist.problems(look.look)).toEqual([]);
-      expect(look.look.outerwear, "8° calls for a layer").toBeDefined();
+      expect(look.look.outerwear).not.toBe(closet.coat.id);
     }
     const scores = looks.map((look) => look.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));

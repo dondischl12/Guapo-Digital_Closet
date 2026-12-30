@@ -54,13 +54,24 @@ public struct CandidatePool: Sendable {
         bySlot[slot] ?? []
     }
 
+    /// The wire uses one primary slot per ref. Local combinations can also use a knit
+    /// as the main top, or a shirt above an actual undershirt.
+    func choices(for slot: OutfitSlot) -> [Item] {
+        var items = candidates(for: slot)
+        if slot == .top { items += candidates(for: .layer) }
+        if slot == .layer, candidates(for: .top).contains(where: { Layering.kind($0) == .base }) {
+            items += candidates(for: .top).filter { Layering.kind($0) == .shirt }
+        }
+        return items
+    }
+
     public var allCandidates: [Item] {
         OutfitSlot.allCases.flatMap { candidates(for: $0) }
     }
 
     /// The slot this piece takes today (its category's slot when it isn't allowed).
     public func slot(of item: Item) -> OutfitSlot {
-        slots[item.id] ?? item.category.slot
+        slots[item.id] ?? Layering.role(of: item)
     }
 
     public func idleDays(_ item: Item) -> Int {
@@ -115,7 +126,7 @@ public struct CandidatePool: Sendable {
     private func withinFormality(_ item: Item) -> Bool {
         guard let formality = item.formality else { return true }
         let bounds = context.formality
-        switch item.category {
+        switch Layering.role(of: item).category {
         case .top, .bottom, .fullBody:
             return bounds.contains(formality)
         case .shoes, .outerwear, .accessory:
@@ -137,10 +148,10 @@ public struct CandidatePool: Sendable {
         let subcategory = item.subcategory?.lowercased() ?? ""
         func named(_ words: String...) -> Bool { words.contains { subcategory.contains($0) } }
         let warmth = item.warmth ?? 3
-        switch item.category {
+        switch Layering.role(of: item).category {
         case .outerwear:
             // No layer on a warm dry day, and no heavy coat on a mild one.
-            return !(weather.lowC >= 22 && !weather.wet) && !(warmth >= 5 && weather.lowC >= 14)
+            return weather.allowsJacket(item)
         case .top where Layering.isMidLayer(item):
             // Worn over a top, so it needs a day cool enough for two.
             return warmth <= weather.maxTopWarmth + 1 && weather.lowC < 20

@@ -211,7 +211,7 @@ struct WeatherTests {
         #expect(brief.summary == "6–11° · rain likely from 3 pm")
         #expect(brief.wet && !brief.windy)
         #expect(brief.needsLayer)
-        #expect(brief.layerWarmth == 4...5)
+        #expect(brief.layerWarmth == 3...4)
     }
 
     @Test func aSteadyDayShowsOneTemperature() throws {
@@ -515,7 +515,7 @@ struct LocalStylistTests {
         #expect(Set(looks.map(\.look)).count == 3)
         for look in looks {
             #expect(stylist.problems(with: look.look.pieces).isEmpty)
-            #expect(look.look[.outerwear] != nil, "8° calls for a layer")
+            #expect(look.look[.outerwear] != closet.coat.id, "8° should not force a heavy overcoat")
         }
         #expect(looks.map(\.score) == looks.map(\.score).sorted(by: >))
         #expect(stylist.looks(count: 3, using: &second).map(\.look) == looks.map(\.look))

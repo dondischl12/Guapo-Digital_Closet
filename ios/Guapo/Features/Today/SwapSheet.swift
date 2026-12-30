@@ -9,6 +9,7 @@ struct SwapSheet: View {
 
     @Environment(TodayModel.self) private var today
     @Environment(\.dismiss) private var dismiss
+    @State private var garment: UpperKind?
     @State private var lean: Lean = .any
 
     @State private var preview: Item?
@@ -25,15 +26,20 @@ struct SwapSheet: View {
 
     var body: some View {
         let current = today.pieces[slot]
-        let ranked = today.swapOptions(for: slot)
+        let available = today.allOptions(for: slot)
+        let kinds = Set(available.compactMap(Layering.kind))
+        let groups = UpperKind.allCases.filter(kinds.contains)
+        let active = garment.flatMap { groups.count > 1 && kinds.contains($0) ? $0 : nil }
+        let ranked = today.swapOptions(for: slot).filter { active == nil || Layering.kind($0.item) == active }
         let best = Array(ranked.prefix(3))
         let rankedIDs = Set(ranked.map(\.item.id))
         let others = ranked.dropFirst(best.count).map(\.item)
-            + today.allOptions(for: slot).filter { !rankedIDs.contains($0.id) }
+            + available.filter { !rankedIDs.contains($0.id) && (active == nil || Layering.kind($0) == active) }
         let rest = Self.filter(others, lean: lean, relativeTo: current)
 
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
+                GarmentFilters(groups: groups, selection: $garment)
                 if ranked.isEmpty, others.isEmpty {
                     Text("Nothing else in your closet fits this spot right now.")
                         .font(Typography.body)
@@ -72,7 +78,7 @@ struct SwapSheet: View {
                     }
                 }
 
-                if current != nil, slot != .top, slot != .bottom, slot != .fullBody {
+                if canRemove(current) {
                     Button("Leave out the \(slot.noun)") {
                         preview = nil
                         comparing = false
@@ -90,6 +96,11 @@ struct SwapSheet: View {
                 .background(Palette.ground)
         }
         .animation(.snappy(duration: 0.25), value: lean)
+    }
+
+    private func canRemove(_ item: Item?) -> Bool {
+        if slot == .layer, let top = today.pieces[.top], Layering.kind(top) == .base { return false }
+        return item != nil && slot != .top && slot != .bottom && slot != .fullBody
     }
 
     private func header(current: Item?) -> some View {

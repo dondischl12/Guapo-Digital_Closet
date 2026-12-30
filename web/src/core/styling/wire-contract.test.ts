@@ -114,7 +114,7 @@ describe("Wire contract", () => {
   }
 
   function inspoRequest(): StyleRequest {
-    const context = makeStyleContext({ occasion: "everyday", weather: rainyDay });
+    const context = makeStyleContext({ occasion: "everyday", weather: weather(2, 11, true) });
     return makeStyleRequest({
       mode: "inspo",
       count: 1,

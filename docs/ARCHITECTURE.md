@@ -153,12 +153,11 @@ the screen: the function drops refs it didn't send, and the phone maps refs to
 its own items. The rubric runs on both kinds of looks, so Today ranks the
 model's looks and its own the same way.
 
-Looks dress in layers. A sweater, quarter-zip, cardigan, hoodie, sweatshirt
-or overshirt goes in the `layer` slot over a base top (a tee, shirt, polo), as
-people wear them; `Layering` decides from the subcategory, and a closet with
-no base top lets its mid layers stand in as the top. The pool keeps mid layers
-off warm days, the on-device stylist adds one on cool and cold days, and the
-rubric reads the layer as the top you see and as a step of warmth.
+The garment picker, wardrobe filters and swap sheets share eight upper-body groups.
+The stored type and a fallback name inform the primary slot. Local candidates can
+also wear a flexible layer on its own or place a shirt over an undershirt.
+The weather score considers the whole combination, and the search can omit
+outerwear even on a cool day. See [the examples and limits](fashion/06-layers.md).
 
 **The flat lay** (`FlatLayLayout`) is an outfit collage in the style of a
 Pinterest board: every piece upright and in real proportion (`GarmentScale`'s

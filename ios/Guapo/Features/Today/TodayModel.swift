@@ -162,8 +162,7 @@ final class TodayModel {
     /// accessory, when the closet has one.
     var addableSlots: [OutfitSlot] {
         guard let look = current?.look else { return [] }
-        let pool = pool
-        return [OutfitSlot.shoes, .outerwear, .layer, .accessory].filter { look[$0] == nil && !pool.candidates(for: $0).isEmpty }
+        return [OutfitSlot.shoes, .outerwear, .layer, .accessory].filter { look[$0] == nil && !swapOptions(for: $0).isEmpty }
     }
 
     // MARK: Lifecycle

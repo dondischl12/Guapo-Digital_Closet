@@ -1,3 +1,5 @@
+import { KindFilter } from "../shared/KindFilter";
+import { itemKind, kindKeys, type UpperKind } from "../../core/looks/layering";
 import { useId, useState } from "react";
 import { isNeutralColor, slotNoun, STALE_AFTER_DAYS } from "../../core";
 import type { Item, OutfitSlot } from "../../core";
@@ -84,17 +86,28 @@ function SwapContent({
     const look = today.current()?.look;
     const pieces = look ? today.pieces(look) : {};
     const current = pieces[slot];
-    const ranked = today.swapOptions(slot);
+    const [kind, setKind] = useState<UpperKind>();
+    const available = today.allOptions(slot);
+    const present = new Set(available.map(itemKind));
+    const kinds = kindKeys.filter((k) => present.has(k));
+    const active = kind && kinds.length > 1 && kinds.includes(kind) ? kind : undefined;
+    const ranked = today.swapOptions(slot).filter((o) => !active || itemKind(o.item) === active);
     const best = ranked.slice(0, 3);
     const rankedIds = new Set(ranked.map((option) => option.item.id));
     const others = [
         ...ranked.slice(best.length).map((option) => option.item),
-        ...today.allOptions(slot).filter((item) => !rankedIds.has(item.id)),
+        ...available.filter(
+            (item) => !rankedIds.has(item.id) && (!active || itemKind(item) === active),
+        ),
     ];
     const rest = leanFilter(others, lean, current);
     const pool = today.pool();
     const removable =
-        current !== undefined && slot !== "top" && slot !== "bottom" && slot !== "full_body";
+        !(slot === "layer" && pieces.top && itemKind(pieces.top) === "base") &&
+        current !== undefined &&
+        slot !== "top" &&
+        slot !== "bottom" &&
+        slot !== "full_body";
 
     const shown = { ...pieces };
     if (!comparing && pending) {
@@ -136,10 +149,7 @@ function SwapContent({
                             <Button
                                 disabled={
                                     comparing ||
-                                    (!!preview &&
-                                        ![...ranked.map((r) => r.item), ...others].some(
-                                            (i) => i.id === preview.id,
-                                        ))
+                                    (!!preview && !available.some((i) => i.id === preview.id))
                                 }
                                 onClick={() => {
                                     today.swap(slot, preview);
@@ -158,6 +168,7 @@ function SwapContent({
                 </div>
             </header>
 
+            <KindFilter kinds={kinds} value={active} select={setKind} />
             {ranked.length === 0 && others.length === 0 ? (
                 <p className={styles.empty}>
                     Nothing else in your closet fits this spot right now.

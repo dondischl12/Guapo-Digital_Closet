@@ -23,17 +23,18 @@ struct TagEditor: View {
                 Hairline()
             }
 
-            section("Category") {
-                FlowLayout {
-                    ForEach(GarmentCategory.allCases) { category in
-                        ChoiceChip(title: category.label, isSelected: draft.category == category) {
-                            draft.category = category
-                            if category != .shoes { draft.singleShoe = false }
-                        }
-                    }
+            DisclosureGroup(isExpanded: $changingType) {
+                typePicker.padding(.top, Spacing.m)
+            } label: {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Kicker("Garment · Change")
+                    Text(draft.subcategory.isEmpty ? draft.category.label : draft.subcategory.capitalized)
+                        .font(Typography.bodyEmphasis)
+                    if let kind { Text(kind.use).font(Typography.small).foregroundStyle(Palette.taupe) }
                 }
             }
-
+            .tint(Palette.ink)
+            .onAppear { if draft.subcategory.isEmpty { changingType = true } }
             if draft.category == .shoes {
                 section("The photo shows", note: "One shoe is drawn as a pair in your looks.") {
                     HStack(spacing: Spacing.xs) {
@@ -43,34 +44,15 @@ struct TagEditor: View {
                 }
             }
 
-            section("Type") {
-                TextField(draft.category.suggestedSubcategories.first ?? "type", text: $draft.subcategory)
-                    .font(Typography.body)
-                    .textInputAutocapitalization(.never)
-                    .focused($focus, equals: .subcategory)
-                Hairline()
-                // One scrolling row: tops alone have 16 suggestions, which
-                // would otherwise stack six rows deep.
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal) {
-                        HStack(spacing: Spacing.xs) {
-                            ForEach(draft.category.suggestedSubcategories, id: \.self) { suggestion in
-                                ChoiceChip(title: suggestion, isSelected: draft.subcategory.lowercased() == suggestion) {
-                                    draft.subcategory = suggestion
-                                }
-                                .id(suggestion)
-                            }
+            section("Warmth", note: draft.warmth.map(Warmth.label)) {
+                FlowLayout {
+                    ForEach(Array(Warmth.range), id: \.self) { level in
+                        ChoiceChip(title: Warmth.label(level), isSelected: draft.warmth == level) {
+                            draft.warmth = draft.warmth == level ? nil : level
                         }
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollClipDisabled()
-                    .onAppear { proxy.scrollTo(draft.subcategory.lowercased(), anchor: .center) }
-                    .onChange(of: draft.category) {
-                        proxy.scrollTo(draft.category.suggestedSubcategories.first, anchor: .leading)
                     }
                 }
             }
-
             section("Colors", note: "Up to \(ItemDraft.maxColors). Pick the main color first.") {
                 FlowLayout(spacing: Spacing.xxs, lineSpacing: Spacing.xxs) {
                     ForEach(GarmentColor.allCases, id: \.self) { color in
@@ -84,6 +66,105 @@ struct TagEditor: View {
                 }
             }
 
+            DisclosureGroup("Fit, fabric & other details") {
+                details.padding(.top, Spacing.l)
+            }
+            .font(Typography.bodyEmphasis).tint(Palette.ink)
+            if showsIssues, !draft.issues.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    ForEach(draft.issues, id: \.self) { issue in
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                            AccentDot()
+                            Text(issue.message).font(Typography.small)
+                        }
+                    }
+                }
+                .foregroundStyle(Palette.ink)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focus = nil }
+            }
+        }
+    }
+
+    @State private var changingType = false
+
+    private var kind: UpperKind? {
+        UpperKind.infer(draft.category, type: draft.subcategory, name: draft.name)
+    }
+
+    private var suggestions: [String] { kind?.types ?? draft.category.suggestedSubcategories }
+
+    private func choose(_ type: String) {
+        guard type != draft.subcategory else { return }
+        if draft.subcategory == draft.fabric + " jacket", ["denim", "leather", "suede"].contains(draft.fabric) { draft.fabric = "" }
+        draft.subcategory = type
+        if let kind {
+            draft.category = kind.slot.category
+            draft.warmth = kind.defaultWarmth
+            if type == "suede jacket" { draft.fabric = "suede" }
+            if type == "leather jacket" { draft.fabric = "leather" }
+            if type == "denim jacket" { draft.fabric = "denim" }
+            if type == "rain shell" || type == "windbreaker" { draft.warmth = 2 }
+            if type == "parka" || type == "puffer" { draft.warmth = 5 }
+        }
+    }
+
+    private var typePicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            FlowLayout {
+                ForEach(UpperKind.allCases) { group in
+                    ChoiceChip(title: group.title, isSelected: kind == group) {
+                        guard kind != group || draft.subcategory.isEmpty else { return }
+                        draft.category = group.slot.category
+                        draft.singleShoe = false
+                        choose(group.types[0])
+                    }
+                }
+                ForEach(GarmentCategory.allCases.filter { $0 != .top && $0 != .outerwear }) { category in
+                    ChoiceChip(title: category.label, isSelected: draft.category == category) {
+                        guard draft.category != category else { return }
+                        draft.category = category
+                        draft.subcategory = ""
+                        draft.singleShoe = false
+                        draft.warmth = nil
+                    }
+                }
+            }
+            section("Type") {
+                TextField(suggestions.first ?? "type", text: $draft.subcategory)
+                    .font(Typography.body)
+                    .textInputAutocapitalization(.never)
+                    .focused($focus, equals: .subcategory)
+                Hairline()
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: Spacing.xs) {
+                            ForEach(suggestions, id: \.self) { suggestion in
+                                ChoiceChip(title: suggestion, isSelected: draft.subcategory.lowercased() == suggestion) {
+                                    choose(suggestion)
+                                }
+                                .id(suggestion)
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                    .onAppear { proxy.scrollTo(draft.subcategory.lowercased(), anchor: .center) }
+                    .onChange(of: suggestions) {
+                        proxy.scrollTo(suggestions.first, anchor: .leading)
+                    }
+                }
+            }
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: Spacing.xl) {
             section("Pattern") {
                 FlowLayout {
                     ForEach(GarmentPattern.allCases) { pattern in
@@ -106,10 +187,6 @@ struct TagEditor: View {
 
             section("Formality", note: draft.formality.map(Formality.label)) {
                 scale(value: $draft.formality, range: Formality.range, label: "Formality")
-            }
-
-            section("Warmth", note: draft.warmth.map(Warmth.label)) {
-                scale(value: $draft.warmth, range: Warmth.range, label: "Warmth")
             }
 
             section("Seasons") {
@@ -160,25 +237,6 @@ struct TagEditor: View {
                         .focused($focus, equals: .fitNotes)
                     Hairline()
                 }
-            }
-
-            if showsIssues, !draft.issues.isEmpty {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    ForEach(draft.issues, id: \.self) { issue in
-                        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                            AccentDot()
-                            Text(issue.message).font(Typography.small)
-                        }
-                    }
-                }
-                .foregroundStyle(Palette.ink)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { focus = nil }
             }
         }
     }
@@ -353,4 +411,25 @@ struct EditItemSheet: View {
             .padding(Spacing.gutter)
     }
     .background(Palette.ground)
+}
+
+struct GarmentFilters: View {
+    let groups: [UpperKind]
+    @Binding var selection: UpperKind?
+
+    var body: some View {
+        if groups.count > 1 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.xs) {
+                    ChoiceChip(title: "All types", isSelected: selection == nil) { selection = nil }
+                    ForEach(groups) { kind in
+                        ChoiceChip(title: kind.title, isSelected: selection == kind) {
+                            selection = selection == kind ? nil : kind
+                        }
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
 }

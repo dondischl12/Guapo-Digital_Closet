@@ -1,3 +1,5 @@
+import { garmentRole } from "../../core/looks/layering";
+import { slotCategory } from "../../core/flat-lay/outfit-slot";
 import {
   categoryLabel,
   categoryPluralLabel,
@@ -54,7 +56,7 @@ export interface CategoryOption {
 
 /** "All", then each category the closet actually holds, in taxonomy order. */
 export function categoryOptions(items: readonly Item[]): CategoryOption[] {
-  const present = new Set(items.map((item) => item.category));
+  const present = new Set(items.map((item) => slotCategory(garmentRole(item))));
   return [
     { value: null, title: "All" },
     ...GARMENT_CATEGORIES.filter((category) => present.has(category)).map((category) => ({
@@ -68,8 +70,8 @@ export function categoryOptions(items: readonly Item[]): CategoryOption[] {
 export function itemKicker(item: Item): string {
   const subcategory = item.subcategory === null ? "" : trimmed(item.subcategory);
   return subcategory === ""
-    ? categoryLabel(item.category)
-    : `${categoryLabel(item.category)} · ${subcategory}`;
+    ? categoryLabel(slotCategory(garmentRole(item)))
+    : `${categoryLabel(slotCategory(garmentRole(item)))} · ${subcategory}`;
 }
 
 /** "Worn 3 times · Last worn 4 days ago", or just "Never worn". */
